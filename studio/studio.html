@@ -268,6 +268,8 @@ function render(drafts) {
       ${d.bundle ? `<div class="row"><button data-act="bundle-ai-all">🤖 KI-Fotos für alle Angebote</button></div><div class="row"><span>🤖 Neues KI-Foto für:</span>
         <button class="ghost" data-act="bundle-photo-ai" data-n="-1">Cover</button>
         ${d.offers.map((o, n) => `<button class="ghost" data-act="bundle-photo-ai" data-n="${n}">${n + 1}. ${esc(o.to.name)}</button>`).join('')}</div>
+        <div class="row hookrow"><span>✨ Hook (Cover):</span>${(d.langs || ['de']).map((l) => `<input data-hook="${l}" maxlength="40" dir="auto" value="${esc((d.hooks || {})[l] || '')}" placeholder="${LANG[l]}" style="min-width:220px">`).join('')}
+          <button class="ghost" data-act="hook-set">Übernehmen</button><button class="ghost" data-act="hook-ai">✨ Neuer KI-Hook</button></div>
         <div class="row"><span>📚 Aus Bibliothek:</span><button class="ghost" data-act="bundle-lib-list" data-n="-1">Cover</button>
         ${d.offers.map((o, n) => `<button class="ghost" data-act="bundle-lib-list" data-n="${n}">${n + 1}. ${esc((o.from && o.from.name) || '')} → ${esc(o.to.name)}</button>`).join('')}</div>
         <div class="row"><span>💾 In Bibliothek speichern:</span><button class="ghost" data-act="bundle-lib-save" data-n="-1">Cover</button>
@@ -782,6 +784,8 @@ $('#list').onclick = async (e) => {
     catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; }
     return;
   }
+  if (act === 'hook-ai') return regen(box, 'bundle-hook-ai');
+  if (act === 'hook-set') return regen(box, 'bundle-hook-set', Object.fromEntries([...box.querySelectorAll('[data-hook]')].map((i) => [i.dataset.hook, i.value])));
   if (act === 'to-simple') return regen(box, 'style', 'flight-simple');
   if (act === 'bundle-photo-pick') return regen(box, 'bundle-photo-pick', { n: Number(b.dataset.n), id: pidOf(b.dataset.pid) });
   if (['photo', 'photo-auto', 'photo-ai', 'text', 'all'].includes(act)) return regen(box, act);

@@ -146,6 +146,8 @@ async function renderSlide(post, size, slide) {
     // Magazine cover lines: escaped text in fixed markup.
     // Up to six cover lines (client); five or six get the compact size so they never reach the headline.
     .replace(/%%COVERLINES%%/g, ((post.cover && post.cover.lines) || []).map(([a, b]) => `<div class="cl"><i></i><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join(''))
+    // Long cover hooks get a smaller headline so they fit in two or three lines.
+    .replace('<div class="h">', post.cover && String(post.cover.title || '').length > 14 ? '<div class="h long">' : '<div class="h">')
     .replace('class="clines"', ((post.cover && post.cover.lines) || []).length > 4 ? 'class="clines many"' : 'class="clines"')
     .replace(/\{\{photo\}\}/g, validPhoto(post.photo) ? post.photo : '');
   // Stars as drawn icons: the server has no font with the "★" glyph (it rendered as boxes).

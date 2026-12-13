@@ -171,3 +171,9 @@ decision needed.
 - 2026-11-24: place search tightened: 3/4 famous icons, recognisable by locals, joyful; no memorials,
   war/persecution museums, cemeteries, prisons, bunkers, anonymous alleys (prompt + name filter).
   The 🧹 button also clears cache/studio-places.json. Zoom button moved to the bottom corner.
+- 2026-12-13: **Cover hook written by AI per post** (`studio/hook.js`, model gemini-3.5-flash, thinking low):
+  the hook is the big cover headline (destination moves into the gold kicker), one per language
+  (de, ar, Badini ckb), editable in the draft ("Übernehmen", "✨ Neuer KI-Hook"). Rules in the
+  prompt and in code: no numbers/prices, no airline names, no emojis, no false urgency. Client
+  rejected: a price stamp ("Tagespreis") and fixed sentences / tables per occasion or destination.
+  Badini: "وەلات" for homeland (client correction).

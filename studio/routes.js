@@ -212,7 +212,9 @@ module.exports = function mountStudio(app) {
     const draft = store.getDraft(req.params.id);
     if (!draft) return res.status(404).json({ error: 'not found' });
     const { what, value } = req.body || {};
-    if (!['offer-next', 'offer-pick', 'photo', 'photo-pick', 'photo-auto', 'photo-ai', 'text', 'all', 'style', 'langs', 'photo-upload', 'bundle-photos', 'bundle-photo-pick', 'bundle-photo-upload', 'bundle-photo-ai', 'bundle-photo-ai-all', 'bundle-lib-save', 'bundle-lib-list', 'bundle-lib-pick'].includes(what)) return res.status(400).json({ error: 'bad request' });
+    if (!['offer-next', 'offer-pick', 'photo', 'photo-pick', 'photo-auto', 'photo-ai', 'text', 'all', 'style', 'langs', 'photo-upload', 'bundle-photos', 'bundle-photo-pick', 'bundle-photo-upload', 'bundle-photo-ai', 'bundle-photo-ai-all', 'bundle-lib-save', 'bundle-lib-list', 'bundle-lib-pick', 'bundle-hook-ai', 'bundle-hook-set'].includes(what)) return res.status(400).json({ error: 'bad request' });
+    if (what === 'bundle-hook-set' && !(value && typeof value === 'object' && Object.values(value).every((v) => typeof v === 'string' && v.length <= 80))) return res.status(400).json({ error: 'bad hook' });
+    if (what.startsWith('bundle-hook') && !draft.bundle) return res.status(400).json({ error: 'bad request' });
     if (what === 'photo-upload' && !(typeof value === 'string' && value.length < 12000000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value))) {
       return res.status(400).json({ error: 'bad image' });
     }

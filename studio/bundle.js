@@ -90,11 +90,13 @@ function coverTexts(draft, lang, date = new Date()) {
     // departure city ("Düsseldorf → Erbil"), never "Erbil, Erbil, Erbil".
     : draft.offers.slice(0, 6).map((o) => [repeated(o) ? `${local(o.from, lang)} → ${local(o.to, lang)}` : local(o.to, lang), withDate(o)]);
   const theme = themeFor(draft, date);
+  const hook = draft.hooks && draft.hooks[lang];
   return {
     // The month on the cover is the TRAVEL month the offers were filtered by (client); none when not filtered.
     issueL: 'TRAVEL & TOURISM', issueR: draft.month ? `${(MONTHS[lang] || MONTHS.de)[Number(draft.month.slice(5)) - 1]} ${draft.month.slice(0, 4)}` : '',
-    kick: one ? (pkg ? w.packages : w.flights) : w.issue,
-    title: one ? local(one.to, lang) : (THEME_TITLES[theme] || THEME_TITLES.autumn)[lang],
+    // With a hook the headline is the hook; the destination moves into the kicker.
+    kick: hook && one ? `${pkg ? w.packages : w.flights} · ${local(one.to, lang).toUpperCase()}` : one ? (pkg ? w.packages : w.flights) : w.issue,
+    title: hook || (one ? local(one.to, lang) : (THEME_TITLES[theme] || THEME_TITLES.autumn)[lang]),
     sub: one ? price(min) + (!pkg && one.returnDate ? ' · ' + TRIP_WORD[lang] : '') : `${draft.offers.length} ${w.offers} · ${price(min)}`,
     lines,
   };
@@ -352,6 +354,8 @@ async function createBundleDraft({ kind, keys, style, theme, coverKeyword = '', 
     titleIndex: Math.floor(Math.random() * TITLES[kind].length), offers, offer: offers[0], langs, texts: {}, versions: [],
   };
   for (const l of langs) draft.texts[l] = { caption: bundleCaption(offers, l, titleOf(draft, l)) };
+  // Cover hook written by the AI for this post (client 2026-12-13); editable in the studio.
+  draft.hooks = await require('./hook').writeHooks(draft);
   await pickPhotosAiFirst(draft, queriesFor, choosePhoto);
   return renderBundle(draft);
 }
@@ -382,6 +386,17 @@ async function slotCandidates(draft, n, queriesFor) {
  *  'bundle-photo-pick' ({ n, id }), 'bundle-photo-upload' ({ n, data }), 'bundle-photo-ai' (n; -1 = AI cover),
  *  'bundle-photo-ai-all' (value = optional progress callback). */
 async function regenerateBundle(draft, what, value, queriesFor, choosePhoto, LANGS) {
+  // Cover hook (client 2026-12-13): a new AI hook, or the client's own wording.
+  if (what === 'bundle-hook-ai') {
+    const hooks = await require('./hook').writeHooks(draft);
+    if (!hooks) throw new Error('KI-Hook nicht verfügbar – bitte erneut versuchen oder selbst schreiben.');
+    draft.hooks = hooks;
+    return renderBundle(draft);
+  }
+  if (what === 'bundle-hook-set') {
+    draft.hooks = require('./hook').cleanHooks(value);
+    return renderBundle(draft);
+  }
   // Photo library (client 2026-11-05): save the photo of a slide, list saved photos, use one.
   if (what === 'bundle-lib-save') {
     if (!validSlot(draft, value)) throw new Error('bad slide');
