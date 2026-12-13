@@ -170,9 +170,38 @@ function parsePackageBox(html) {
   return offers;
 }
 
+// Boxes added in the website's admin panel (client 2026-12-13: one list for site and studio, no
+// code change per box). Read from the site's public JSON (keys and labels only), cached 10 minutes;
+// on any error the built-in lists below are used alone.
+const SITE_BOXES_URL = process.env.SITE_BOXES_URL || 'https://media-travels.com/api/offer-boxes';
+const BOX_KEY = /^[a-f0-9]{32}$/;
+const ROUTE = /^[A-Z]{3}-[A-Z]{3}$/;
+let siteBoxes = { at: 0, flight: [], package: [] };
+async function boxesFromSite() {
+  if (Date.now() - siteBoxes.at < 10 * 60 * 1000) return siteBoxes;
+  try {
+    const res = await fetch(SITE_BOXES_URL, { signal: AbortSignal.timeout(8000) });
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    const list = (rows) => (Array.isArray(rows) ? rows : []).filter((b) => b && BOX_KEY.test(b.key) && typeof b.label === 'string');
+    siteBoxes = {
+      at: Date.now(),
+      // A flight box label is "DUS-EBL" (or several routes); the first route filters the box.
+      flight: list(data.flight).map((b) => ({ route: b.label.split(',')[0].trim(), key: b.key })).filter((b) => ROUTE.test(b.route)),
+      package: list(data.package).map((b) => ({ name: b.label.slice(0, 60), key: b.key })),
+    };
+  } catch (err) {
+    console.error('studio site boxes:', err.message);
+    siteBoxes = { ...siteBoxes, at: Date.now() };
+  }
+  return siteBoxes;
+}
+const merge = (builtIn, extra) => [...builtIn, ...extra.filter((b) => !builtIn.some((x) => x.key === b.key))];
+
 /** Live offers of all package boxes (cheapest first). */
 async function getPackageBoxOffers() {
-  const pages = await Promise.all(PACKAGE_BOXES.map((b) => fetchText(PACKAGE_BOX_BASE + '?access=' + b.key)));
+  const boxes = merge(PACKAGE_BOXES, (await boxesFromSite()).package);
+  const pages = await Promise.all(boxes.map((b) => fetchText(PACKAGE_BOX_BASE + '?access=' + b.key)));
   return pages.flatMap((html) => (html ? parsePackageBox(html) : [])).sort((a, b) => a.price - b.price);
 }
 
@@ -229,10 +258,11 @@ async function fetchText(url) {
 /** Live flight offers: cheapest per route over all offer boxes, future departures only. */
 /** `month` ('YYYY-MM', optional): only departures in that month, cheapest date per route inside it. */
 async function getFlightOffers(month = '') {
-  const pages = await Promise.all(FLIGHT_BOXES.map((b) => fetchText(FLIGHT_BOX_BASE + '?access=' + b.key)));
+  const boxes = merge(FLIGHT_BOXES, (await boxesFromSite()).flight);
+  const pages = await Promise.all(boxes.map((b) => fetchText(FLIGHT_BOX_BASE + '?access=' + b.key)));
   const today = new Date().toISOString().slice(0, 10);
   const all = pages.flatMap((html, i) => (html ? parseFlightOffers(html) : [])
-    .filter((o) => o.from.code + '-' + o.to.code === FLIGHT_BOXES[i].route)); // only the box's own route
+    .filter((o) => o.from.code + '-' + o.to.code === boxes[i].route)); // only the box's own route
   return cheapestPerRoute(all.filter((o) => o.departureDate > today && (!month || o.departureDate.startsWith(month)))).sort((a, b) => a.price - b.price);
 }
 
