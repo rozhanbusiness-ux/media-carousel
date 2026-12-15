@@ -213,3 +213,16 @@ decision needed.
    season; standard text should end with the website link and "Preise pro Person, freibleibend,
    Verfügbarkeit vorbehalten." instead of "Link in der Bio".
 5. TikTok: developer app exists (see website memory), build the Sandbox flow, record the demo video.
+
+## 2026-12-15: plan for the next session (agreed with the client)
+Three tracks, one step per message, in this order:
+1. **Content strategy first** (it decides the rest): target groups (travellers to Iraq,
+   Kurdistan, Turkey; families; holidays), post types and their share (flight offers,
+   packages, travel tips, trust / customer reviews), posts per week and times, language per
+   platform, seasonal calendar (holidays, school breaks), weekly measurement sheet before any
+   paid ads.
+2. **Studio improvements:** items 2-4 of "Next" above (5 hooks, price guard + nights,
+   standard caption fix).
+3. **Publishing:** scheduling (item 1 above), then TikTok, then Google after API approval
+   (case 4-4031000041536).
+Reminder: the client tops up the Gemini credit before the session.
