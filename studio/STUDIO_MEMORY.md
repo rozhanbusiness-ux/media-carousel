@@ -239,3 +239,44 @@ Goal: reach and many more sales by posting useful, trustworthy content steadily,
   attribution). Never copy articles: take the idea, write our own text, link the source.
 - Plug the sources into "Ideen des Tages"; the studio drafts, the client approves, then auto-publish.
 - Weekly measurement sheet is required; expect growth over months, not instantly.
+
+### Strategy decisions (2026-12-15, continued)
+- Compete on service quality and trust, never on price.
+- One account per platform, languages rotate (one language per post, every post a different offer).
+  Flights: German, Arabic, Kurdish (Badini) on Facebook/Instagram/TikTok. Packages and river
+  cruises: German only. Google posts: German only. Turkish community not targeted.
+- WhatsApp status stays separate: offers daily / every other day + important news, by hand.
+- Posting almost daily, prepared weekly in one sitting and scheduled; a weak post is skipped.
+- TikTok: photo carousels are the base, video is an extra. Q&A carousels (question on slide 1,
+  answer, WhatsApp call to action) to raise time on post.
+- Ideas accepted: weekly "price of the week", seasonal countdown series, behind the scenes,
+  "von Halle nach ...", save-worthy checklists, weekly "ask us" carousel; customer questions
+  become posts + short German website articles (SEO).
+- Analytics later: import Meta/TikTok/Google stats into the studio and link them to sales;
+  comments/DMs stay in Meta Business Suite (no own inbox).
+
+### Sales baseline (Zoho Books export, aggregated only; files never stored)
+Jul 2025 - 12 Dec 2026: 464 invoices, 342,161 EUR, average 737 EUR, median 500 EUR.
+Jul-Nov 2026 vs 2025: 130,586 vs 76,094 EUR (+72 %). 2026 by month (EUR): Jan 4,232, Feb 25,107,
+Mar 5,745, Apr 4,467, May 25,968, Jun 41,599, Jul 32,711, Aug 20,214, Sep 27,561, Oct 26,278,
+Nov 23,823. Repeat customers: 86 of 166 made 83 % of invoices. Flight tickets > 95 % of revenue
+(hotel, insurance, visa, car almost nil -> add-on opportunity; packages/cruises not yet sold).
+**Goal 2027 (agreed): +25-30 % = about 350-370k EUR.** Monthly targets still to be set.
+
+### Season calendar 2027 (campaign starts ~1 month before)
+| Occasion | 2027 date | campaign start |
+|---|---|---|
+| Ramadan / Eid al-Fitr | Fitr ~9-10 Mar (estimate) | early Jan |
+| NRW Easter holidays | 22 Mar - 3 Apr | mid Feb |
+| Newroz | 21 Mar | mid Feb |
+| Easter | 28 Mar (Western), 2 May (Eastern) | Feb / Mar |
+| Yezidi New Year (Carsema Sor) | a Wednesday in April - client to confirm | Mar |
+| Eid al-Adha | ~16-17 May (estimate) | mid Apr |
+| NRW summer holidays | 19 Jul - 31 Aug | Apr |
+| Yezidi Tawaf in Armenia | last third of Sep | Aug |
+| Cejna Cemaye, Lalish | ~6-13 Oct | Sep |
+| NRW autumn holidays | 23 Oct - 6 Nov | Sep |
+| Yezidi fast / Eida Ezi | Dec - client to confirm | Nov |
+| Christmas + NRW winter holidays | 25 Dec; 24 Dec - 8 Jan 2028 | Nov |
+Main campaigns: Fitr (Jan), Adha + summer (Apr). March/April is crowded - set priorities.
+Open: Yezidi dates, other Iraqi Christian occasions, monthly targets.
