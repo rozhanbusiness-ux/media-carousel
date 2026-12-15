@@ -280,3 +280,12 @@ Nov 23,823. Repeat customers: 86 of 166 made 83 % of invoices. Flight tickets > 
 | Christmas + NRW winter holidays | 25 Dec; 24 Dec - 8 Jan 2028 | Nov |
 Main campaigns: Fitr (Jan), Adha + summer (Apr). March/April is crowded - set priorities.
 Open: Yezidi dates, other Iraqi Christian occasions, monthly targets.
+
+### Google Business Profile API approved (2026-12-15, 20:46)
+Case 4-4031000041536: project 1023297132850 (`media-travel-posts`, under the personal account)
+allowlisted, default quota 300 QPM. Still to do: enable the needed APIs in Cloud Console
+(posting uses the v4 localPosts API plus account/business information APIs), give the company
+account that manages the Business Profile access to the project (or authorise with it),
+then build German-only Google posting in the studio, later read performance stats.
+Do not claim a Google partnership or endorsement publicly (policy).
+Next session: scheduling + Google posting.
