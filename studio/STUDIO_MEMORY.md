@@ -177,3 +177,39 @@ decision needed.
   prompt and in code: no numbers/prices, no airline names, no emojis, no false urgency. Client
   rejected: a price stamp ("Tagespreis") and fixed sentences / tables per occasion or destination.
   Badini: "وەلات" for homeland (client correction).
+
+## 2026-12-15: automatic publishing to Facebook + Instagram (live)
+- Meta developer account works now (earlier attempts failed: a private browser window is treated
+  as an unknown device and blocks the e-mail confirmation; use the normal browser).
+- Meta app "Media Travel Publisher" (app id 1900180241401747), Live mode, in the client's own
+  Business portfolio "Rozhan Deeno". Use cases: "Alles auf deiner Seite verwalten" +
+  "Messaging und Content auf Instagram verwalten"; no app review needed (own assets only).
+  App icon upload failed in Meta's settings (optional; retry later).
+- System user `media-travel-publisher` (Employee role): page "Media Travel" with "Inhalte" only,
+  app with "App entwickeln". Never-expiring token, scopes pages_manage_posts,
+  pages_read_engagement, pages_show_list, instagram_basic, instagram_content_publish. Stored only
+  as `META_PAGE_TOKEN` in `/opt/media-carousel/.env` (entered with `read -s`, never shown).
+  Page id 1581292911732938, Instagram id 17841472932302050. Careful: Graph responses contain
+  paging URLs with the token - only print filtered fields.
+- Code (`f4bb9fd`): `studio/meta.js` (Graph v24.0; token only in the Authorization header; errors
+  stripped of tokens), `studio/pub.js` (one-hour random public links `/pub/<64 hex>.jpg` for
+  Instagram, files in output/ only, revoked after publishing), route
+  `POST /api/studio/drafts/:id/publish` (approved drafts only, confirmation in the page, never twice
+  per language and platform; result stored in `draft.published`). Buttons "Auf Facebook /
+  Instagram veröffentlichen" need square (Format "Story + Feed") slides.
+- Nginx `/etc/nginx/sites-available/carousel`: regex location `^/pub/[a-f0-9]{64}\.jpg$` without
+  Basic Auth, GET only (backup `/root/carousel.nginx.bak-2026-12-15`).
+- `753a31e`: square cover shows the city lines in two columns (4+ cities were hidden behind the hook).
+- First real posts 2026-12-15: Facebook + Instagram carousel (4 flights, January 2027), both public.
+- Gemini credit was used up (hooks/captions fell back to standard texts, photos unchecked); the
+  client tops it up in Google AI Studio.
+
+### Next (agreed order)
+1. Scheduling: date/time + "Planen" (Facebook natively, Instagram via a minute timer in the studio).
+2. Better hooks: 5 different AI hooks in one call, the client picks one.
+3. Price guard in the studio (same limits as the website) and nights shown in the offer list
+   (packages at 97-129 EUR looked implausible).
+4. Standard caption starts with an incomplete "Abheben nach"; `#Herbsturlaub` hashtag appears out of
+   season; standard text should end with the website link and "Preise pro Person, freibleibend,
+   Verfügbarkeit vorbehalten." instead of "Link in der Bio".
+5. TikTok: developer app exists (see website memory), build the Sandbox flow, record the demo video.
