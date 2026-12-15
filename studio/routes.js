@@ -1,8 +1,9 @@
 // ============================================================
 //  studio/routes.js — studio API + page (added to the existing app
 //  with one line in server.js). Protected by the same Nginx login as
-//  the rest of Carousel. Inputs are validated; nothing is published
-//  from here (phase 1: approve, then download/copy manually).
+//  the rest of Carousel. Inputs are validated; publishing to the
+//  company's Facebook Page / Instagram happens only on the client's
+//  click + confirmation (studio/meta.js); everything else is manual.
 // ============================================================
 
 const path = require('path');
@@ -16,12 +17,15 @@ const { FEATURES, BOARD_KEYS } = require('./packages');
 const { createBundleDraft, createPickedDraft, offerChoices, createPackageDraft, saveToLibrary, deleteDraft, createDailyDraft, createManualDraft, regenerate } = require('./planner');
 const { STYLES } = require('./render');
 const { getFlightOffers } = require('./offers');
+const meta = require('./meta');
+const pub = require('./pub');
 
 const ID = /^[a-f0-9]{12}$/;
 const LANG_SET = ['de', 'ar', 'ckb'];
 const cleanMonth = (v) => (typeof v === 'string' && /^\d{4}-(0[1-9]|1[0-2])$/.test(v) ? v : '');
 const cleanLangs = (v) => (Array.isArray(v) && v.length && v.length <= 3 && v.every((l) => LANG_SET.includes(l)) ? [...new Set(v)] : null);
 let generating = false;
+let publishing = false;
 let bundleJob = { running: false, error: null, id: null };
 let aiJob = { running: false, error: null, done: 0, total: 0, id: null };
 
@@ -269,6 +273,52 @@ module.exports = function mountStudio(app) {
     res.json(store.upsertDraft(draft));
   });
 
+  // Publish one language version to the company's Facebook Page or Instagram account.
+  // Only on the client's click + confirmation; only approved drafts; never twice.
+  router.get('/meta-status', (req, res) => res.json({ configured: meta.configured() }));
+  router.post('/drafts/:id/publish', async (req, res) => {
+    if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
+    const { lang, platform, caption } = req.body || {};
+    if (!LANG_SET.includes(lang) || !['facebook', 'instagram'].includes(platform)) return res.status(400).json({ error: 'bad request' });
+    if (typeof caption !== 'string' || !caption.trim() || caption.length > meta.CAPTION_MAX) return res.status(400).json({ error: 'bad caption' });
+    if (!meta.configured()) return res.status(503).json({ error: 'Meta ist nicht eingerichtet' });
+    const draft = store.getDraft(req.params.id);
+    if (!draft) return res.status(404).json({ error: 'not found' });
+    if (draft.status !== 'approved') return res.status(409).json({ error: 'Erst freigeben, dann veröffentlichen' });
+    const v = draft.versions.find((x) => x.lang === lang);
+    if (!v) return res.status(404).json({ error: 'not found' });
+    const done = ((draft.published || {})[lang] || {})[platform];
+    if (done) return res.status(409).json({ error: 'Schon veröffentlicht', ...done });
+    const size = v.files.some((f) => f.size === 'square') ? 'square' : 'portrait';
+    const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide).map((f) => path.basename(f.url));
+    if (!files.length) return res.status(400).json({ error: 'Kein Beitragsbild (nur Story)' });
+    if (publishing) return res.status(429).json({ error: 'busy' });
+    publishing = true;
+    const tokens = [];
+    try {
+      let result;
+      if (platform === 'facebook') result = await meta.publishFacebook(files, caption);
+      else {
+        const base = (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
+        for (const f of files) tokens.push(pub.create(f));
+        result = await meta.publishInstagram(files, tokens.map((t) => `${base}/pub/${t}.jpg`), caption);
+      }
+      const fresh = store.getDraft(draft.id) || draft;
+      fresh.published = fresh.published || {};
+      fresh.published[lang] = { ...(fresh.published[lang] || {}), [platform]: { ...result, at: new Date().toISOString() } };
+      const fv = fresh.versions.find((x) => x.lang === lang);
+      if (fv) fv.caption = caption;
+      store.upsertDraft(fresh);
+      res.json(fresh.published[lang][platform]);
+    } catch (err) {
+      console.error('studio publish:', platform, err.message);
+      res.status(502).json({ error: err.message });
+    } finally {
+      pub.revoke(tokens);
+      publishing = false;
+    }
+  });
+
   // Delete a draft; only rejected drafts can be deleted.
   router.delete('/drafts/:id', (req, res) => {
     if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
@@ -437,6 +487,7 @@ module.exports = function mountStudio(app) {
   });
 
   app.use('/api/studio', express.json({ limit: '15mb' }), router);
+  pub.mount(app); // /pub/<token>.jpg: one-hour public image links for Instagram
   // no-cache: after an update the browser must load the new page, not an old copy
   // Logout helper: always 401 for the Basic Auth realm, so the browser forgets the saved login.
   app.get('/studio/logout', (req, res) => res.set('WWW-Authenticate', 'Basic realm="Restricted"').set('Cache-Control', 'no-store').status(401).send('Abgemeldet'));

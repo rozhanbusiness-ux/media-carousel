@@ -314,12 +314,32 @@ function render(drafts) {
           ${v.files.some((f) => f.size !== 'story') ? [['📷 Instagram-Beitrag'], ['🎵 TikTok-Beitrag'], ['👍 Facebook-Beitrag']].map(([label]) => `<button class="ok" data-act="share" data-kind="${v.files.some((f) => f.size === 'square') ? 'square' : 'portrait'}" data-lang="${esc(v.lang)}">${label}</button>`).join('') : ''}
           <button class="ok" data-act="share" data-kind="story" data-lang="${esc(v.lang)}">📲 Story</button>
           <button class="ok" data-act="share" data-kind="reel" data-lang="${esc(v.lang)}">🎬 Reel</button>
-        </div>`).join('')}
+        </div>
+        ${metaReady && v.files.some((f) => f.size !== 'story') ? `<div class="row">${[['facebook', '👍 Auf Facebook veröffentlichen'], ['instagram', '📷 Auf Instagram veröffentlichen']].map(([p, label]) => {
+          const done = ((d.published || {})[v.lang] || {})[p];
+          return done ? `<a class="ghost" href="${esc(done.url || '#')}" target="_blank" rel="noopener">✓ ${p === 'facebook' ? 'Facebook' : 'Instagram'} · ${esc(new Date(done.at).toLocaleString('de-DE'))}</a>`
+            : `<button class="ok" data-act="publish" data-platform="${p}" data-lang="${esc(v.lang)}" ${d.status === 'approved' ? '' : 'disabled title="Erst freigeben"'}>${label}</button>`;
+        }).join('')}</div>` : ''}`).join('')}
       <div class="row"><button class="ok" data-act="approved">Freigeben</button><button class="no" data-act="rejected">Ablehnen</button>${d.status === 'rejected' ? '<button class="no" data-act="delete">🗑 Löschen</button>' : ''}</div>
     </div>`).join('') || '<p>Noch keine Entwürfe.</p>';
 }
 
 let drafts = [];
+// Publishing to the company's own Facebook Page / Instagram (only shown when the server has a Meta token).
+let metaReady = false;
+api('/api/studio/meta-status').then((r) => { metaReady = !!r.configured; if (drafts.length) render(drafts); }).catch(() => {});
+async function publishPost(b, box) {
+  const d = drafts.find((x) => x.id === box.dataset.id);
+  const caption = box.querySelector(`textarea[data-lang="${b.dataset.lang}"]`).value;
+  const name = b.dataset.platform === 'facebook' ? 'Facebook' : 'Instagram';
+  if (!d || !confirm(`Jetzt auf ${name} veröffentlichen (${LANG[b.dataset.lang] || b.dataset.lang})?\nDas ist sofort öffentlich sichtbar.`)) return;
+  b.disabled = true; $('#msg').textContent = `Wird auf ${name} veröffentlicht … (bis zu 1 Minute)`;
+  try {
+    const r = await api(`/api/studio/drafts/${d.id}/publish`, { method: 'POST', body: JSON.stringify({ lang: b.dataset.lang, platform: b.dataset.platform, caption }) });
+    d.published = d.published || {}; d.published[b.dataset.lang] = { ...(d.published[b.dataset.lang] || {}), [b.dataset.platform]: r };
+    render(drafts); $('#msg').textContent = `✓ Auf ${name} veröffentlicht.`;
+  } catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; b.disabled = false; }
+}
 // ---- Reel music: the client's own licensed MP3s, tagged by offer type and mood ----
 // Selection rules (client): a track for this post type, not used in the last 3 Reels; the
 // best-balanced part of it (no weak intro), starting on a beat; soft fades; equal loudness.
@@ -791,6 +811,7 @@ $('#list').onclick = async (e) => {
   if (['photo', 'photo-auto', 'photo-ai', 'text', 'all'].includes(act)) return regen(box, act);
   if (act === 'langs') return regen(box, 'langs', [...box.querySelectorAll('[data-lang-box]:checked')].map((i) => i.value));
   if (act === 'share') return shareSlides(b, box);
+  if (act === 'publish') return publishPost(b, box);
   if (act === 'offer-next') return regen(box, 'offer-next');
   if (act === 'offer-list') {
     const sel = box.querySelector('select[data-act="offer-pick"]');
