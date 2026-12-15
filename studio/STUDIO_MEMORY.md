@@ -226,3 +226,16 @@ Three tracks, one step per message, in this order:
 3. **Publishing:** scheduling (item 1 above), then TikTok, then Google after API approval
    (case 4-4031000041536).
 Reminder: the client tops up the Gemini credit before the session.
+
+### Content strategy idea (client, 2026-12-15) - basis for track 1
+Goal: reach and many more sales by posting useful, trustworthy content steadily, next to offers.
+- Mix to start: ~60 % useful content, ~40 % offers; adjust after one month by the numbers.
+- Useful content only from official/reliable sources; the client reviews every info post
+  before publishing (a wrong visa/entry rule destroys trust).
+- Every useful post ends with a clear step: website link or WhatsApp number.
+- Sources (no leaked "free key" lists, ever): Auswaertiges Amt open data (travel warnings,
+  entry rules, no key), RSS of German travel news sites and Google News topic feeds,
+  NewsAPI/GNews free tiers only after checking commercial-use terms, Wikivoyage (reuse with
+  attribution). Never copy articles: take the idea, write our own text, link the source.
+- Plug the sources into "Ideen des Tages"; the studio drafts, the client approves, then auto-publish.
+- Weekly measurement sheet is required; expect growth over months, not instantly.
