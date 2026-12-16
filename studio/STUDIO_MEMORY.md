@@ -319,3 +319,17 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
 - Avoid: party flags, politicians, party colours, independence/border messages; mosques,
   minarets and religious symbols; airline names; false urgency; customer/children photos
   without written consent; mixing Sorani with Badini.
+
+### Further ideas (accepted 2026-12-16; priority 1 and 3)
+1. Campaign WhatsApp link: each campaign has its own prefilled WhatsApp message (e.g. "Newroz li
+   Welat") to count real sales per campaign, not likes.
+2. Community ambassadors: repeat customers share a photo/sentence after their trip (written
+   consent), thanked with a small gift or discount.
+3. Return reminder: two months before a season, a personal WhatsApp message to customers who
+   travelled in the same season last year (data from Zoho) - only to those who agreed to be
+   contacted (GDPR).
+4. Own photo library: real Newroz photos from Zakho, Duhok, Akre, Erbil this year (with
+   permission) for next year's campaign.
+5. After every campaign a short review: what worked, what failed, sales vs target; record it here.
+6. Trust moment: every campaign has at least one post showing service, not price (e.g. how we
+   helped a customer whose flight was delayed).
