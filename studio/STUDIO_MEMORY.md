@@ -261,7 +261,8 @@ Jul-Nov 2026 vs 2025: 130,586 vs 76,094 EUR (+72 %). 2026 by month (EUR): Jan 4,
 Mar 5,745, Apr 4,467, May 25,968, Jun 41,599, Jul 32,711, Aug 20,214, Sep 27,561, Oct 26,278,
 Nov 23,823. Repeat customers: 86 of 166 made 83 % of invoices. Flight tickets > 95 % of revenue
 (hotel, insurance, visa, car almost nil -> add-on opportunity; packages/cruises not yet sold).
-**Goal 2027 (agreed): +25-30 % = about 350-370k EUR.** Monthly targets still to be set.
+**Goal 2027 (agreed): +25-30 %.** (Corrected 2026-12-16: 342k covered 17.5 months; 2026 is about
+258k incl. an estimated Dec of ~20k, so the 2027 goal is about **325k EUR**, not 350-370k.)
 
 ### Season calendar 2027 (campaign starts ~1 month before)
 | Occasion | 2027 date | campaign start |
@@ -289,3 +290,13 @@ account that manages the Business Profile access to the project (or authorise wi
 then build German-only Google posting in the studio, later read performance stats.
 Do not claim a Google partnership or endorsement publicly (policy).
 Next session: scheduling + Google posting.
+
+### Monthly targets 2027 (agreed 2026-12-16; 2026 +27 %, Islamic holidays ~11 days earlier)
+Jan 9,000 | Feb 30,000 | Mar 8,000 | Apr 14,000 | May 30,000 | Jun 48,000 | Jul 40,000 |
+Aug 25,000 | Sep 33,000 | Oct 32,000 | Nov 30,000 | Dec 26,000 = about 325,000 EUR (+26 %).
+Compare actual vs target after every month and adjust.
+
+### Campaign decision (2026-12-16)
+Eid al-Fitr 2027: no big campaign (too little preparation time); runs as usual through WhatsApp
+status and repeat customers. **Newroz (21 Mar) is the first full campaign** of the new strategy,
+teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar).
