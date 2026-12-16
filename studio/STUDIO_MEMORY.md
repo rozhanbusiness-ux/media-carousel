@@ -338,3 +338,5 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
 - The client chooses every campaign name himself (2-3 very emotional words). Claude does not
   propose names unless asked; it only reviews them against the "avoid" rules.
 - Later topic: occasions and holidays in Germany that target people coming to Germany.
+
+**The fixed content strategy (the constitution) lives in `studio/CONTENT_STRATEGY.md`.**

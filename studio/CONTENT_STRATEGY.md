@@ -1,0 +1,111 @@
+# Content strategy - Media Travel & Tourism (the constitution)
+
+Agreed with the client on 2026-12-15/16. This is the fixed base strategy: we never deviate from
+it. Campaigns are a temporary layer on top (see the end). Changes only with the client's explicit
+decision, recorded here with a date.
+
+## 1. Foundation
+- **Goal:** reach and many more sales. 2027 target about 325,000 EUR (+26 %); monthly targets in
+  `STUDIO_MEMORY.md`.
+- **Positioning:** we compete on service quality and trust, never on price. Every post should
+  prove this.
+- **Audience:** the Badini Kurdish and Iraqi community in Germany (flights home, families,
+  holidays); Germans for packages and river cruises. The Turkish community is not targeted.
+- **Languages:** German is the base. Flight offers in German, Arabic and Kurdish (Badini) on
+  Facebook, Instagram and TikTok. Packages and river cruises in German only. Google and website
+  in German only. One language per post; languages rotate; every post is a different offer.
+  One account per platform (no separate accounts per language).
+
+## 2. Four content pillars
+Every post belongs to exactly one pillar; a post that fits none is not published.
+
+| Pillar | Share | Purpose | Examples |
+|---|---|---|---|
+| 1. Offers | 40 % | direct sales | flight offers, packages, "price of the week" |
+| 2. Useful information | 30 % | saves, shares, reach | entry rules, tips, Q&A carousels, checklists |
+| 3. Trust and service | 20 % | reassurance, decision | customer stories, behind the scenes, why book with us |
+| 4. Closeness and identity | 10 % | loyalty, engagement | occasions, memories, "from Halle to ..." |
+
+Shares are adjusted only by the numbers, after the monthly review.
+
+## 3. Voice
+The page speaks like **a trusted relative who works in travel**: warm, honest, clear, calm and
+confident.
+- Do: start with what matters to the customer, not with what we sell; end every post with one
+  clear step ("write us on WhatsApp"); "ab" with every price plus "Preise pro Person,
+  freibleibend, Verfügbarkeit vorbehalten."; use "we" and "you".
+- Don't: "last chance!", "don't miss!", "cheapest in Germany!"; more than one exclamation mark;
+  more than one or two emojis; criticise competitors by name; airline names.
+- Kurdish (Badini): warmest, the language of home and family. Arabic: warm and respectful,
+  simple Arabic understood by all Iraqis. German: friendly and professional, "du" on Instagram
+  and TikTok, "Sie" on Google and the website.
+- Example. Wrong: "Unglaubliches Angebot!!! Erbil zum Hammerpreis 🔥🔥 Jetzt buchen bevor alles
+  weg ist!!!" Right: "Zum Fest in Erbil sein? Wir haben Flüge ab 299 € gefunden. Schreib uns auf
+  WhatsApp, wir kümmern uns um alles."
+
+## 4. Platform rules
+| Platform | Posts | Main format | Start time | Language |
+|---|---|---|---|---|
+| Facebook | almost daily | carousel, single image | 19-21 h | rotating de/ar/kmr |
+| Instagram | almost daily | carousel; Reels as an extra | 19-21 h | rotating de/ar/kmr |
+| TikTok | 3-5 per week | photo carousel; video as an extra | 19-22 h | rotating de/ar/kmr |
+| Google | twice a week | image + short text | 9-11 h | German |
+| Website | with every Google post | same content in "Aktuelles" | - | German |
+| WhatsApp status | daily / every other day | offers, important news | as now | separate, by hand |
+
+- At most one post per day per platform.
+- The same post goes to Facebook, Instagram and TikTok; Google and the website have their own
+  short German content (every Google post is mirrored to the website automatically).
+- Longer website articles only when a real customer question deserves a full answer.
+- Offers on the website disappear automatically after the end date we set when publishing.
+- Format follows the information: one short fact = one image (fine on Facebook); steps or
+  question/answer = carousel of 3-6 slides. On TikTok and Instagram prefer a carousel, even with
+  two slides (question, answer).
+- Prepared once a week in one sitting and scheduled; no daily work. Sunday is a rest day or a
+  repeat of the week's best post.
+- Times are a start only; after one month they are set by our own numbers.
+- A weak post is not published: a day without a post is better than a bad post.
+
+## 5. Measurement
+Weekly sheet, six numbers:
+1. Sales (number and sum of invoices) - Zoho.
+2. New WhatsApp chats.
+3. Source of each new customer ("Woher kennen Sie uns?" + campaign WhatsApp link).
+4. Reach (Meta, TikTok, Google).
+5. Saves and sends (Meta, TikTok).
+6. Best and weakest post of the week.
+
+Rhythm: weekly 10 minutes; monthly 30 minutes (sales vs. target, adjust pillars/times); a short
+review after every campaign. Likes and follower counts alone are not a success measure.
+Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho report.
+
+## 6. Working method
+1. Monday, 30 minutes: the week's drafts are ready in the studio (offers, information from
+   official sources, ideas).
+2. The client reviews, approves or rejects; he checks every information post himself.
+3. Approved posts are scheduled automatically (times, language rotation).
+4. Sunday, 10 minutes: the measurement sheet.
+
+## 7. Red lines (never)
+- Nothing is published without the client's approval. AI suggests, the client decides.
+- No information without an official, reliable source.
+- No invented prices: every price is real, with "ab" and the legal notice.
+- No false urgency, no exaggeration.
+- No airline names; no mosques, minarets or religious symbols in photos.
+- No politics: no party flags, politicians, party colours, border or independence messages.
+- No photos of customers or children without written consent.
+- No imitation of other people's designs.
+- No copied articles: our own text, source named.
+- Western digits in all languages.
+- No leaked "free API key" lists, ever.
+
+## 8. Campaigns (temporary layer)
+- A campaign sits on top of the base strategy and takes at most about one third of the posts in
+  its period; the base strategy keeps running unchanged.
+- Every campaign has a name chosen by the client (2-3 very emotional words), used as a fixed
+  hashtag and a fixed small campaign design, repeated every year.
+- Start early (teaser about 6-7 weeks before, offers about 7 weeks before the occasion).
+- Every campaign has its own WhatsApp message to count real sales, at least one trust post, and
+  a short review afterwards.
+- Season calendar, rules of the first campaign (Newroz 2027) and further ideas:
+  `STUDIO_MEMORY.md`.
