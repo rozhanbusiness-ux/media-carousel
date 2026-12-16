@@ -18,6 +18,7 @@ const { createBundleDraft, createPickedDraft, offerChoices, createPackageDraft, 
 const { STYLES } = require('./render');
 const { getFlightOffers } = require('./offers');
 const meta = require('./meta');
+const tiktok = require('./tiktok');
 const pub = require('./pub');
 
 const ID = /^[a-f0-9]{12}$/;
@@ -276,12 +277,32 @@ module.exports = function mountStudio(app) {
   // Publish one language version to the company's Facebook Page or Instagram account.
   // Only on the client's click + confirmation; only approved drafts; never twice.
   router.get('/meta-status', (req, res) => res.json({ configured: meta.configured() }));
+
+  // TikTok (studio/tiktok.js): connect the company account once, then post photo carousels.
+  router.get('/tiktok/status', (req, res) => res.json(tiktok.status()));
+  router.get('/tiktok/connect', (req, res) => {
+    try { res.redirect(tiktok.authorizeUrl()); } catch (err) { res.status(503).send(err.message); }
+  });
+  router.get('/tiktok/callback', async (req, res) => {
+    const back = (msg) => res.redirect('/studio?tiktok=' + encodeURIComponent(msg));
+    if (req.query.error) return back('abgebrochen');
+    try { await tiktok.handleCallback({ code: req.query.code, state: req.query.state }); back('verbunden'); } catch (err) {
+      console.error('studio tiktok login:', err.message);
+      back('fehler');
+    }
+  });
+  router.post('/tiktok/disconnect', (req, res) => { tiktok.disconnect(); res.json({ ok: true }); });
+  router.get('/tiktok/creator', async (req, res) => {
+    try { res.json(await tiktok.creatorInfo()); } catch (err) { res.status(502).json({ error: err.message }); }
+  });
   router.post('/drafts/:id/publish', async (req, res) => {
     if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
-    const { lang, platform, caption } = req.body || {};
-    if (!LANG_SET.includes(lang) || !['facebook', 'instagram'].includes(platform)) return res.status(400).json({ error: 'bad request' });
-    if (typeof caption !== 'string' || !caption.trim() || caption.length > meta.CAPTION_MAX) return res.status(400).json({ error: 'bad caption' });
-    if (!meta.configured()) return res.status(503).json({ error: 'Meta ist nicht eingerichtet' });
+    const { lang, platform, caption, tiktok: tt } = req.body || {};
+    if (!LANG_SET.includes(lang) || !['facebook', 'instagram', 'tiktok'].includes(platform)) return res.status(400).json({ error: 'bad request' });
+    const max = platform === 'tiktok' ? tiktok.DESC_MAX : meta.CAPTION_MAX;
+    if (typeof caption !== 'string' || !caption.trim() || caption.length > max) return res.status(400).json({ error: 'bad caption' });
+    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) return res.status(503).json({ error: `${platform === 'tiktok' ? 'TikTok' : 'Meta'} ist nicht eingerichtet` });
+    if (platform === 'tiktok' && (!tt || typeof tt !== 'object')) return res.status(400).json({ error: 'bad request' });
     const draft = store.getDraft(req.params.id);
     if (!draft) return res.status(404).json({ error: 'not found' });
     if (draft.status !== 'approved') return res.status(409).json({ error: 'Erst freigeben, dann veröffentlichen' });
@@ -301,7 +322,16 @@ module.exports = function mountStudio(app) {
       else {
         const base = (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
         for (const f of files) tokens.push(pub.create(f));
-        result = await meta.publishInstagram(files, tokens.map((t) => `${base}/pub/${t}.jpg`), caption);
+        const urls = tokens.map((t) => `${base}/pub/${t}.jpg`);
+        if (platform === 'instagram') result = await meta.publishInstagram(files, urls, caption);
+        else {
+          result = await tiktok.publishPhotos(files, urls, {
+            title: String(tt.title || '').slice(0, tiktok.TITLE_MAX), description: caption, privacy: tt.privacy,
+            allowComments: !!tt.allowComments, brandOrganic: !!tt.brandOrganic, brandContent: !!tt.brandContent,
+          });
+          // TikTok may still be fetching the images: keep the one-hour links alive in that case.
+          if (result.pending) tokens.length = 0;
+        }
       }
       const fresh = store.getDraft(draft.id) || draft;
       fresh.published = fresh.published || {};

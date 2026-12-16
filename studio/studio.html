@@ -227,6 +227,7 @@
     <div id="newsList"></div>
   </details>
   <p id="aiWarn" class="warn" hidden></p>
+  <div id="tiktokBar" class="row"></div>
   <div id="msg"></div>
   <div id="list"></div>
 </main>
@@ -315,9 +316,10 @@ function render(drafts) {
           <button class="ok" data-act="share" data-kind="story" data-lang="${esc(v.lang)}">📲 Story</button>
           <button class="ok" data-act="share" data-kind="reel" data-lang="${esc(v.lang)}">🎬 Reel</button>
         </div>
-        ${metaReady && v.files.some((f) => f.size !== 'story') ? `<div class="row">${[['facebook', '👍 Auf Facebook veröffentlichen'], ['instagram', '📷 Auf Instagram veröffentlichen']].map(([p, label]) => {
+        ${(metaReady || tiktokState.connected) && v.files.some((f) => f.size !== 'story') ? `<div class="row">${[['facebook', '👍 Auf Facebook veröffentlichen'], ['instagram', '📷 Auf Instagram veröffentlichen'], ['tiktok', '🎵 Auf TikTok veröffentlichen']]
+          .filter(([p]) => (p === 'tiktok' ? tiktokState.connected : metaReady)).map(([p, label]) => {
           const done = ((d.published || {})[v.lang] || {})[p];
-          return done ? `<a class="ghost" href="${esc(done.url || '#')}" target="_blank" rel="noopener">✓ ${p === 'facebook' ? 'Facebook' : 'Instagram'} · ${esc(new Date(done.at).toLocaleString('de-DE'))}</a>`
+          return done ? `<a class="ghost" href="${esc(done.url || '#')}" target="_blank" rel="noopener">✓ ${PLATFORM[p]}${done.privacy === 'SELF_ONLY' ? ' (privat)' : ''} · ${esc(new Date(done.at).toLocaleString('de-DE'))}</a>`
             : `<button class="ok" data-act="publish" data-platform="${p}" data-lang="${esc(v.lang)}" ${d.status === 'approved' ? '' : 'disabled title="Erst freigeben"'}>${label}</button>`;
         }).join('')}</div>` : ''}`).join('')}
       <div class="row"><button class="ok" data-act="approved">Freigeben</button><button class="no" data-act="rejected">Ablehnen</button>${d.status === 'rejected' ? '<button class="no" data-act="delete">🗑 Löschen</button>' : ''}</div>
@@ -328,16 +330,87 @@ let drafts = [];
 // Publishing to the company's own Facebook Page / Instagram (only shown when the server has a Meta token).
 let metaReady = false;
 api('/api/studio/meta-status').then((r) => { metaReady = !!r.configured; if (drafts.length) render(drafts); }).catch(() => {});
+const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+// TikTok: the company account is connected once (TikTok login); state comes from the server.
+let tiktokState = { configured: false, connected: false, name: '' };
+function renderTiktokBar() {
+  const el = $('#tiktokBar');
+  if (!el) return;
+  el.innerHTML = !tiktokState.configured ? ''
+    : tiktokState.connected ? `🎵 TikTok verbunden${tiktokState.name ? ': ' + esc(tiktokState.name) : ''} <button class="ghost" id="ttOff">Trennen</button>`
+      : '🎵 TikTok: <a class="ghost" href="/api/studio/tiktok/connect">Konto verbinden</a>';
+  const off = $('#ttOff');
+  if (off) off.onclick = async () => { if (!confirm('TikTok-Konto trennen?')) return; await api('/api/studio/tiktok/disconnect', { method: 'POST' }); loadTiktok(); };
+}
+function loadTiktok() {
+  api('/api/studio/tiktok/status').then((r) => { tiktokState = r; renderTiktokBar(); if (drafts.length) render(drafts); }).catch(() => {});
+}
+loadTiktok();
+{
+  const q = new URLSearchParams(location.search).get('tiktok');
+  if (q) {
+    $('#msg').textContent = { verbunden: '✓ TikTok-Konto verbunden.', abgebrochen: 'TikTok-Verbindung abgebrochen.', fehler: 'TikTok-Verbindung fehlgeschlagen. Bitte erneut versuchen.' }[q] || '';
+    history.replaceState(null, '', location.pathname);
+  }
+}
+const PRIVACY = { PUBLIC_TO_EVERYONE: 'Öffentlich', MUTUAL_FOLLOW_FRIENDS: 'Freunde', FOLLOWER_OF_CREATOR: 'Follower', SELF_ONLY: 'Nur ich (privat)' };
+// TikTok's Direct Post rules: show the account, let the client choose privacy (no default),
+// comments and the commercial-content disclosure, and show the music usage confirmation.
+async function tiktokDialog(caption) {
+  const info = await api('/api/studio/tiktok/creator');
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.innerHTML = `<form method="dialog" style="max-width:420px">
+      <h3>Auf TikTok veröffentlichen</h3>
+      <p>Konto: <b>${esc(info.nickname || info.username || '')}</b></p>
+      <label>Titel (max. 90 Zeichen)<br><input name="title" maxlength="90" style="width:100%"></label>
+      <p>Beschreibung: der Text des Beitrags (${caption.length} Zeichen).</p>
+      <label>Wer darf den Beitrag sehen?<br><select name="privacy" required><option value="">– bitte wählen –</option>
+        ${info.privacyOptions.map((p) => `<option value="${esc(p)}">${esc(PRIVACY[p] || p)}</option>`).join('')}</select></label>
+      <p><label><input type="checkbox" name="comments" ${info.commentDisabled ? 'disabled' : 'checked'}> Kommentare erlauben</label></p>
+      <p><label><input type="checkbox" name="commercial"> Dieser Beitrag bewirbt ein Unternehmen</label><br>
+        <span class="cm" hidden><label><input type="checkbox" name="organic" checked> Eigenes Unternehmen (Media Travel)</label><br>
+        <label><input type="checkbox" name="branded"> Bezahlte Partnerschaft (Marke eines Dritten)</label></span></p>
+      <p class="note"></p>
+      <p style="font-size:.85em">Mit dem Veröffentlichen stimmst du der <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a> von TikTok zu.</p>
+      <div class="row"><button value="cancel" class="ghost">Abbrechen</button><button value="ok" class="ok">Veröffentlichen</button></div></form>`;
+    document.body.append(dlg);
+    const f = dlg.querySelector('form');
+    const sync = () => {
+      const on = f.commercial.checked;
+      f.querySelector('.cm').hidden = !on;
+      const lbl = on ? (f.branded.checked ? 'Wird als „Bezahlte Partnerschaft“ gekennzeichnet.' : f.organic.checked ? 'Wird als „Werbeinhalt“ gekennzeichnet.' : 'Bitte mindestens eine Option wählen.') : '';
+      f.querySelector('.note').textContent = lbl;
+      const priv = f.privacy.querySelector('option[value="SELF_ONLY"]');
+      if (priv) priv.disabled = on && f.branded.checked;
+      if (on && f.branded.checked && f.privacy.value === 'SELF_ONLY') f.privacy.value = '';
+    };
+    f.onchange = sync; sync();
+    dlg.onclose = () => {
+      const ok = dlg.returnValue === 'ok';
+      const res = ok ? { title: f.title.value.trim(), privacy: f.privacy.value, allowComments: f.comments.checked && !info.commentDisabled,
+        brandOrganic: f.commercial.checked && f.organic.checked, brandContent: f.commercial.checked && f.branded.checked } : null;
+      dlg.remove();
+      if (res && (!res.privacy || (f.commercial.checked && !res.brandOrganic && !res.brandContent))) { alert('Bitte Sichtbarkeit und Kennzeichnung wählen.'); return resolve(null); }
+      resolve(res);
+    };
+    dlg.showModal();
+  });
+}
 async function publishPost(b, box) {
   const d = drafts.find((x) => x.id === box.dataset.id);
   const caption = box.querySelector(`textarea[data-lang="${b.dataset.lang}"]`).value;
-  const name = b.dataset.platform === 'facebook' ? 'Facebook' : 'Instagram';
-  if (!d || !confirm(`Jetzt auf ${name} veröffentlichen (${LANG[b.dataset.lang] || b.dataset.lang})?\nDas ist sofort öffentlich sichtbar.`)) return;
-  b.disabled = true; $('#msg').textContent = `Wird auf ${name} veröffentlicht … (bis zu 1 Minute)`;
+  const name = PLATFORM[b.dataset.platform];
+  let tiktok;
+  if (b.dataset.platform === 'tiktok') {
+    try { tiktok = d && await tiktokDialog(caption); } catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; return; }
+    if (!tiktok) return;
+  } else if (!d || !confirm(`Jetzt auf ${name} veröffentlichen (${LANG[b.dataset.lang] || b.dataset.lang})?\nDas ist sofort öffentlich sichtbar.`)) return;
+  b.disabled = true; $('#msg').textContent = `Wird auf ${name} veröffentlicht … (bis zu 2 Minuten)`;
   try {
-    const r = await api(`/api/studio/drafts/${d.id}/publish`, { method: 'POST', body: JSON.stringify({ lang: b.dataset.lang, platform: b.dataset.platform, caption }) });
+    const r = await api(`/api/studio/drafts/${d.id}/publish`, { method: 'POST', body: JSON.stringify({ lang: b.dataset.lang, platform: b.dataset.platform, caption, tiktok }) });
     d.published = d.published || {}; d.published[b.dataset.lang] = { ...(d.published[b.dataset.lang] || {}), [b.dataset.platform]: r };
-    render(drafts); $('#msg').textContent = `✓ Auf ${name} veröffentlicht.`;
+    render(drafts); $('#msg').textContent = r.pending ? `TikTok verarbeitet den Beitrag noch – bitte in der TikTok-App prüfen.` : `✓ Auf ${name} veröffentlicht.`;
   } catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; b.disabled = false; }
 }
 // ---- Reel music: the client's own licensed MP3s, tagged by offer type and mood ----
