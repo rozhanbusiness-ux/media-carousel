@@ -300,3 +300,22 @@ Compare actual vs target after every month and adjust.
 Eid al-Fitr 2027: no big campaign (too little preparation time); runs as usual through WhatsApp
 status and repeat customers. **Newroz (21 Mar) is the first full campaign** of the new strategy,
 teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar).
+
+### Newroz 2027 campaign rules (agreed 2026-12-16)
+- Audience: Kurdish community only. Destinations Erbil, Duhok, Sulaymaniyah. Flight tickets only.
+- Start early: teaser from end of January, offers from 1 February (7 weeks before 21 Mar); Fitr
+  travellers in February may combine both holidays.
+- Every campaign gets a short, non-political name in Badini (+ German), used as a fixed hashtag
+  and a fixed small campaign design, repeated every year. Newroz proposal: "Newroz li Welat"
+  (Newroz in the homeland). Client examples: Lalish/Yezidi feasts, "Eid in our old village".
+- One intro post per region's celebration in turn (Zakho, Duhok, Akre, Erbil, Sulaymaniyah ...),
+  each ending with the nearest airport.
+- The base content strategy always runs unchanged; a campaign is a temporary layer on top and
+  takes at most about one third of the posts in its period.
+- Consider: mixed community (Muslim, Yezidi, Christian) - Newroz as a national spring feast;
+  Fitr close to Newroz; prices rise in March (say it honestly).
+- Watch: security/political situation (stop festive posts if celebrations are cancelled); never
+  promise the Akre festival (we sell flights only); check seat availability before an offer.
+- Avoid: party flags, politicians, party colours, independence/border messages; mosques,
+  minarets and religious symbols; airline names; false urgency; customer/children photos
+  without written consent; mixing Sorani with Badini.
