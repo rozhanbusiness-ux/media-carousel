@@ -306,8 +306,8 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
 - Start early: teaser from end of January, offers from 1 February (7 weeks before 21 Mar); Fitr
   travellers in February may combine both holidays.
 - Every campaign gets a short, non-political name in Badini (+ German), used as a fixed hashtag
-  and a fixed small campaign design, repeated every year. Newroz proposal: "Newroz li Welat"
-  (Newroz in the homeland). Client examples: Lalish/Yezidi feasts, "Eid in our old village".
+  and a fixed small campaign design, repeated every year. (Names proposed by Claude were
+  rejected; one "family" of names rejected.) Client examples: Lalish/Yezidi feasts, "Eid in our old village".
 - One intro post per region's celebration in turn (Zakho, Duhok, Akre, Erbil, Sulaymaniyah ...),
   each ending with the nearest airport.
 - The base content strategy always runs unchanged; a campaign is a temporary layer on top and
@@ -333,3 +333,8 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
 5. After every campaign a short review: what worked, what failed, sales vs target; record it here.
 6. Trust moment: every campaign has at least one post showing service, not price (e.g. how we
    helped a customer whose flight was delayed).
+
+### Campaign names and later topics (2026-12-16)
+- The client chooses every campaign name himself (2-3 very emotional words). Claude does not
+  propose names unless asked; it only reviews them against the "avoid" rules.
+- Later topic: occasions and holidays in Germany that target people coming to Germany.
