@@ -340,3 +340,17 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
 - Later topic: occasions and holidays in Germany that target people coming to Germany.
 
 **The fixed content strategy (the constitution) lives in `studio/CONTENT_STRATEGY.md`.**
+
+### Audience and season facts (client, 2026-12-16)
+- Most customers are Yezidi (Badini Kurdish); Christian and Muslim customers are very few but may
+  still be addressed.
+- Main campaigns: Yezidi feasts (New Year/Carsema Sor in April, Cejna Cemaye in Lalish in
+  October, Eida Ezi in December), Newroz and the NRW school holidays. Eid al-Fitr, Eid al-Adha
+  and Christian feasts: greetings and normal content only, no big campaign. Tawaf feasts and
+  Xidir Nebi: greetings only (few people travel for them).
+- The February peak is not Eid: fares are cheapest in February and the first half of March, and
+  people book then for the April holidays. February is the yearly "early booking season" (honest
+  message: prices are lowest now). The Newroz campaign (offers from 1 Feb) carries this message
+  together with the Easter holidays and Yezidi New Year. Feb target 30,000 stays; Jan 9,000 is
+  kept and reviewed after January.
+- Exact Yezidi dates for 2027: the client will confirm them later.
