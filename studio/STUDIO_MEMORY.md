@@ -354,3 +354,15 @@ teaser from mid-February; it meets the start of the NRW Easter holidays (22 Mar)
   together with the Easter holidays and Yezidi New Year. Feb target 30,000 stays; Jan 9,000 is
   kept and reviewed after January.
 - Exact Yezidi dates for 2027: the client will confirm them later.
+
+### Service expansion order (agreed 2026-12-16)
+Rule: sell more to the people who already trust us before looking for a new audience
+(margin about 7.6 %, flights > 95 % of sales).
+1. Now: add-ons for existing flight customers - travel insurance (only 3 sold vs 382 tickets in
+   17 months) and airport parking. Also supports the "we care about your whole trip" positioning.
+2. In parallel, slowly: river and ocean cruises in German (already on the website via specials);
+   long sales cycle, needs months of trust.
+3. Later: tailor-made city trips (flight/train/stay/activities) with a service fee - fits the
+   quality positioning but costs a lot of time per customer; after automation runs.
+4. Not now: Alpine holiday homes (competes with Booking/Airbnb, low commission; at most a partner
+   link on the website), occasions for people visiting Germany.
