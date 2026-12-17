@@ -67,4 +67,34 @@ async function closeBrowser() {
   if (_browser) { await _browser.close(); _browser = null; }
 }
 
-module.exports = { renderToPng, closeBrowser };
+/**
+ * Scale a JPEG down so its width is at most maxWidth (aspect ratio kept).
+ * Uses the same headless browser; returns a JPEG buffer.
+ * @param {Buffer} jpeg
+ * @param {number} maxWidth
+ */
+async function downscaleJpeg(jpeg, maxWidth = 1080) {
+  const browser = await getBrowser();
+  const page = await browser.newPage();
+  try {
+    await page.setContent('<html><body style="margin:0"><img id="i"></body></html>');
+    const dims = await page.evaluate(async (src, max) => {
+      const img = document.getElementById('i');
+      img.src = src;
+      await img.decode();
+      const scale = Math.min(1, max / img.naturalWidth);
+      const w = Math.round(img.naturalWidth * scale);
+      const h = Math.round(img.naturalHeight * scale);
+      img.style.width = w + 'px';
+      img.style.height = h + 'px';
+      img.style.display = 'block';
+      return { w, h };
+    }, 'data:image/jpeg;base64,' + Buffer.from(jpeg).toString('base64'), maxWidth);
+    await page.setViewport({ width: dims.w, height: dims.h, deviceScaleFactor: 1 });
+    return Buffer.from(await page.screenshot({ type: 'jpeg', quality: 90, clip: { x: 0, y: 0, width: dims.w, height: dims.h } }));
+  } finally {
+    await page.close();
+  }
+}
+
+module.exports = { renderToPng, downscaleJpeg, closeBrowser };

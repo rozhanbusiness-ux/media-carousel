@@ -20,6 +20,24 @@ const { getFlightOffers } = require('./offers');
 const meta = require('./meta');
 const tiktok = require('./tiktok');
 const pub = require('./pub');
+const { downscaleJpeg } = require('../src/render');
+
+// 1080 px wide copies of output/ images for TikTok (made once, then reused).
+async function tiktokCopies(files) {
+  const fsx = require('fs');
+  const out = path.join(__dirname, '..', 'output');
+  const copies = [];
+  for (const f of files) {
+    const name = f.replace(/\.jpe?g$/i, '') + '-tt1080.jpg';
+    const target = path.join(out, name);
+    if (!fsx.existsSync(target)) {
+      const buf = await downscaleJpeg(fsx.readFileSync(path.join(out, f)), 1080);
+      fsx.writeFileSync(target, buf);
+    }
+    copies.push(name);
+  }
+  return copies;
+}
 
 const ID = /^[a-f0-9]{12}$/;
 const LANG_SET = ['de', 'ar', 'ckb'];
@@ -321,11 +339,13 @@ module.exports = function mountStudio(app) {
       if (platform === 'facebook') result = await meta.publishFacebook(files, caption);
       else {
         const base = (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
-        for (const f of files) tokens.push(pub.create(f));
+        // TikTok accepts photos up to 1080 px wide; our slides are rendered at 2x.
+        const sent = platform === 'tiktok' ? await tiktokCopies(files) : files;
+        for (const f of sent) tokens.push(pub.create(f));
         const urls = tokens.map((t) => `${base}/pub/${t}.jpg`);
         if (platform === 'instagram') result = await meta.publishInstagram(files, urls, caption);
         else {
-          result = await tiktok.publishPhotos(files, urls, {
+          result = await tiktok.publishPhotos(sent, urls, {
             title: String(tt.title || '').slice(0, tiktok.TITLE_MAX), description: caption, privacy: tt.privacy,
             allowComments: !!tt.allowComments, brandOrganic: !!tt.brandOrganic, brandContent: !!tt.brandContent,
           });
