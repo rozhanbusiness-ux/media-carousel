@@ -366,3 +366,25 @@ Rule: sell more to the people who already trust us before looking for a new audi
    quality positioning but costs a lot of time per customer; after automation runs.
 4. Not now: Alpine holiday homes (competes with Booking/Airbnb, low commission; at most a partner
    link on the website), occasions for people visiting Germany.
+
+## 2026-12-17: TikTok publishing built, tested, submitted for review
+- Code: `studio/tiktok.js` (+ tests), routes `/api/studio/tiktok/{status,connect,callback,
+  disconnect,creator}`, publish route platform `tiktok`, dialog in `studio.html` (creator name,
+  privacy choice without default, comments, commercial-content disclosure, Music Usage
+  Confirmation). Tokens in `cache/tiktok-auth.json` (mode 600), refreshed automatically.
+- TikTok photos must be at most 1080 px wide (`picture_size_check_failed` for our 2x slides):
+  `downscaleJpeg` in `src/render.js` makes `<name>-tt1080.jpg` copies for TikTok only (3ae80be).
+- Portal: app "Media Travel Publisher", Sandbox "test" (cloned from the draft), products Login
+  Kit + Content Posting API (Direct Post on), redirect URI
+  `https://carousel.media-travels.com/api/studio/tiktok/callback`, domain media-travels.com
+  verified by a DNS TXT record at Hostinger (pull from /pub/ links), agency account added as
+  target user. Sandbox keys `TIKTOK_CLIENT_KEY/SECRET` in `/opt/media-carousel/.env`.
+- An unaudited app can only post to a PRIVATE account (`unaudited_client_can_only_post_to_private_accounts`);
+  making the account private needs "Anzeigen-Autorisierung" switched off first. Done for the
+  test only; the account is public again.
+- Test post published (private, "Werbeinhalt"), screen recording (89 s, 41 MB) uploaded and the
+  app submitted for review on 2026-12-17. Answer comes to admin@media-travels.com.
+- After approval: put the Production keys into the server .env (same hidden-input command),
+  recreate the container, connect the account again.
+- Deferred fixes: show TikTok's error reason clearly in the studio; end long waits with a clear
+  message (the browser waited a long time without feedback).
