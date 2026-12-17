@@ -57,6 +57,20 @@
   .tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 10px 0; padding: 10px; border-radius: 12px; background: rgba(0,0,0,.18); }
   .tools select { font: inherit; padding: 8px; border-radius: 8px; background: #08122b; color: #fff; border: 1px solid rgba(255,255,255,.2); }
   .busy { opacity: .5; pointer-events: none; }
+  .calgrid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-top: 10px; }
+  .calgrid .dh { font-size: 12px; color: #cfd6e6; text-align: center; }
+  .calgrid .day { min-height: 84px; background: rgba(0,0,0,.2); border-radius: 8px; padding: 4px; font-size: 11px; overflow: hidden; }
+  .calgrid .day.out { opacity: .35; } .calgrid .day.today { outline: 2px solid var(--gold); }
+  .calgrid .day b { display: block; font-size: 12px; color: #cfd6e6; }
+  .calgrid .ev { display: block; width: 100%; text-align: left; margin-top: 3px; padding: 3px 5px; border-radius: 6px; font-size: 11px; font-weight: 600; line-height: 1.25; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #fff; }
+  .p-facebook { background: #1f4fa3; } .p-instagram { background: #a3266f; } .p-tiktok { background: #1d1d1d; border: 1px solid #5ef0e8; }
+  .calgrid .ev.failed { outline: 2px solid #ff6b6b; } .calgrid .ev.published { opacity: .75; }
+  .calkey { font-size: 12px; color: #cfd6e6; } .calkey i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin: 0 3px 0 8px; }
+  .planned { font-size: 13px; margin-top: 6px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .planned span { padding: 5px 10px; border-radius: 999px; background: rgba(255,255,255,.1); }
+  .planned span.failed { background: #5a1f1f; color: #ffb3b3; }
+  .planned button { padding: 5px 10px; font-size: 12px; }
+  @media (max-width: 640px) { .calgrid .day { min-height: 60px; } .calgrid .ev { font-size: 0; padding: 0; height: 8px; } }
   .pick { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 </style>
 </head>
@@ -226,6 +240,12 @@
     <div class="row"><button class="ghost" id="newsRefresh">🔄 Neue Ideen</button></div>
     <div id="newsList"></div>
   </details>
+  <details class="manual" id="cal">
+    <summary>📅 Kalender (geplante und veröffentlichte Beiträge)</summary>
+    <div class="row" style="align-items:center"><button class="ghost" id="calPrev">‹</button><b id="calTitle"></b><button class="ghost" id="calNext">›</button>
+      <span class="calkey"><i class="p-facebook"></i>Facebook <i class="p-instagram"></i>Instagram <i class="p-tiktok"></i>TikTok · ✓ veröffentlicht · ⏰ geplant · ⚠ fehlgeschlagen</span></div>
+    <div id="calGrid" class="calgrid"></div>
+  </details>
   <p id="aiWarn" class="warn" hidden></p>
   <div id="tiktokBar" class="row"></div>
   <div id="msg"></div>
@@ -321,7 +341,8 @@ function render(drafts) {
           const done = ((d.published || {})[v.lang] || {})[p];
           return done ? `<a class="ghost" href="${esc(done.url || '#')}" target="_blank" rel="noopener">✓ ${PLATFORM[p]}${done.privacy === 'SELF_ONLY' ? ' (privat)' : ''} · ${esc(new Date(done.at).toLocaleString('de-DE'))}</a>`
             : `<button class="ok" data-act="publish" data-platform="${p}" data-lang="${esc(v.lang)}" ${d.status === 'approved' ? '' : 'disabled title="Erst freigeben"'}>${label}</button>`;
-        }).join('')}</div>` : ''}`).join('')}
+        }).join('')}</div>` : ''}
+        ${planRow(d, v)}`).join('')}
       <div class="row"><button class="ok" data-act="approved">Freigeben</button><button class="no" data-act="rejected">Ablehnen</button>${d.status === 'rejected' ? '<button class="no" data-act="delete">🗑 Löschen</button>' : ''}</div>
     </div>`).join('') || '<p>Noch keine Entwürfe.</p>';
 }
@@ -413,6 +434,123 @@ async function publishPost(b, box) {
     render(drafts); $('#msg').textContent = r.pending ? `TikTok verarbeitet den Beitrag noch – bitte in der TikTok-App prüfen.` : `✓ Auf ${name} veröffentlicht.`;
   } catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; b.disabled = false; }
 }
+// ---- Scheduling: plan a post for a date/time; the server publishes it then (studio/schedule.js) ----
+const fmtTime = (iso) => new Date(iso).toLocaleString('de-DE', { weekday: 'short', day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+const readyPlatforms = () => ['facebook', 'instagram', 'tiktok'].filter((p) => (p === 'tiktok' ? tiktokState.connected : metaReady));
+function planRow(d, v) {
+  if (!v.files.some((f) => f.size !== 'story')) return '';
+  const plans = Object.entries((d.schedule || {})[v.lang] || {}).sort((a, b) => a[1].at.localeCompare(b[1].at));
+  const open = readyPlatforms().filter((p) => !((d.published || {})[v.lang] || {})[p] && !((d.schedule || {})[v.lang] || {})[p]);
+  if (!plans.length && !open.length) return '';
+  return `<div class="planned">${plans.map(([p, e]) => `<span class="${e.state === 'failed' ? 'failed' : ''}" title="${esc(e.error || '')}">${e.state === 'failed' ? '⚠' : '⏰'} ${PLATFORM[p]} · ${esc(fmtTime(e.at))}${e.state === 'failed' ? ' · fehlgeschlagen: ' + esc(e.error || '') : ''}</span>
+      <button class="ghost" data-act="plan-now" data-platform="${p}" data-lang="${esc(v.lang)}">${e.state === 'failed' ? 'Erneut versuchen' : 'Jetzt veröffentlichen'}</button>
+      <button class="ghost" data-act="plan-cancel" data-platform="${p}" data-lang="${esc(v.lang)}" title="Planung löschen">✕</button>`).join('')}
+    ${open.length ? `<button class="ghost" data-act="plan" data-lang="${esc(v.lang)}" ${d.status === 'approved' ? '' : 'disabled title="Erst freigeben"'}>📅 Planen</button>` : ''}</div>`;
+}
+function localInput(date) {
+  const p = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${p(date.getMonth() + 1)}-${p(date.getDate())}T${p(date.getHours())}:${p(date.getMinutes())}`;
+}
+function planDialog(d, lang) {
+  const open = readyPlatforms().filter((p) => !((d.published || {})[lang] || {})[p] && !((d.schedule || {})[lang] || {})[p]);
+  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.innerHTML = `<form method="dialog" style="max-width:380px">
+      <h3>Beitrag planen (${esc(LANG[lang] || lang)})</h3>
+      <label>Datum und Uhrzeit (deutsche Zeit)<br><input type="datetime-local" name="at" required value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>
+      <p>${open.map((p) => `<label class="chk"><input type="checkbox" name="p" value="${p}" checked> ${PLATFORM[p]}</label>`).join(' ')}</p>
+      <p style="font-size:.85em">Der Text wird so gespeichert, wie er jetzt im Textfeld steht. Wird der Beitrag später geändert, wird die Planung gelöscht.</p>
+      <div class="row"><button value="cancel" class="ghost">Abbrechen</button><button value="ok" class="ok">Planen</button></div></form>`;
+    document.body.append(dlg);
+    const f = dlg.querySelector('form');
+    dlg.onclose = () => {
+      const res = dlg.returnValue === 'ok' ? { at: f.at.value, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) } : null;
+      dlg.remove();
+      resolve(res);
+    };
+    dlg.showModal();
+  });
+}
+async function planPost(b, box) {
+  const d = drafts.find((x) => x.id === box.dataset.id);
+  const lang = b.dataset.lang;
+  const caption = box.querySelector(`textarea[data-lang="${lang}"]`).value;
+  const choice = d && await planDialog(d, lang);
+  if (!choice || !choice.at || !choice.platforms.length) return;
+  const at = new Date(choice.at); // datetime-local is the browser's local (German) time
+  if (!(at.getTime() > Date.now() + 60000)) { alert('Bitte einen Zeitpunkt in der Zukunft wählen.'); return; }
+  let tt;
+  if (choice.platforms.includes('tiktok')) {
+    try { tt = await tiktokDialog(caption); } catch (err) { $('#msg').textContent = 'Fehler: ' + err.message; return; }
+    if (!tt) return;
+  }
+  const done = [];
+  try {
+    for (const p of choice.platforms) {
+      d.schedule = await api(`/api/studio/drafts/${d.id}/schedule`, { method: 'POST', body: JSON.stringify({ lang, platform: p, at: at.toISOString(), caption, tiktok: p === 'tiktok' ? tt : undefined }) });
+      done.push(PLATFORM[p]);
+    }
+    $('#msg').textContent = `📅 Geplant: ${done.join(', ')} · ${fmtTime(at.toISOString())}`;
+  } catch (err) { $('#msg').textContent = (done.length ? `Geplant: ${done.join(', ')}. ` : '') + 'Fehler: ' + err.message; }
+  render(drafts); loadCalendar();
+}
+async function planAction(act, b, box) {
+  const d = drafts.find((x) => x.id === box.dataset.id);
+  const { lang, platform } = b.dataset;
+  if (!d) return;
+  if (act === 'plan-cancel') {
+    if (!confirm(`Planung für ${PLATFORM[platform]} löschen?`)) return;
+    d.schedule = await api(`/api/studio/drafts/${d.id}/schedule/${lang}/${platform}`, { method: 'DELETE' }).catch((err) => { $('#msg').textContent = 'Fehler: ' + err.message; return d.schedule; });
+  } else {
+    if (!confirm(`Jetzt auf ${PLATFORM[platform]} veröffentlichen?\nDas ist sofort sichtbar.`)) return;
+    b.disabled = true; $('#msg').textContent = `Wird auf ${PLATFORM[platform]} veröffentlicht … (bis zu 2 Minuten)`;
+    try {
+      const r = await api(`/api/studio/drafts/${d.id}/schedule/${lang}/${platform}/now`, { method: 'POST' });
+      d.published = d.published || {}; d.published[lang] = { ...(d.published[lang] || {}), [platform]: r };
+      if (d.schedule && d.schedule[lang]) delete d.schedule[lang][platform];
+      $('#msg').textContent = `✓ Auf ${PLATFORM[platform]} veröffentlicht.`;
+    } catch (err) {
+      $('#msg').textContent = 'Fehler: ' + err.message;
+      const fresh = await api('/api/studio/drafts').catch(() => null);
+      if (Array.isArray(fresh)) drafts = fresh;
+    }
+  }
+  render(drafts); loadCalendar();
+}
+// Calendar: one month, Monday first; click an entry to jump to its draft.
+let calMonth = new Date(); calMonth.setDate(1);
+async function loadCalendar() {
+  const ym = `${calMonth.getFullYear()}-${String(calMonth.getMonth() + 1).padStart(2, '0')}`;
+  $('#calTitle').textContent = calMonth.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
+  let rows = [];
+  try { rows = await api(`/api/studio/schedule?month=${ym}`); } catch { /* empty calendar */ }
+  const byDay = {};
+  for (const r of rows) { const k = new Date(r.at).toDateString(); (byDay[k] = byDay[k] || []).push(r); }
+  const first = new Date(calMonth); const start = new Date(first); start.setDate(1 - ((first.getDay() + 6) % 7));
+  const today = new Date().toDateString();
+  let html = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((x) => `<div class="dh">${x}</div>`).join('');
+  for (let i = 0; i < 42; i++) {
+    const day = new Date(start); day.setDate(start.getDate() + i);
+    if (i >= 35 && day.getMonth() !== calMonth.getMonth()) break;
+    const evs = (byDay[day.toDateString()] || []).map((r) => {
+      const icon = r.state === 'published' ? '✓' : r.state === 'failed' ? '⚠' : '⏰';
+      const time = new Date(r.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+      return `<button class="ev p-${esc(r.platform)} ${esc(r.state)}" data-goto="${esc(r.id)}" title="${esc(`${PLATFORM[r.platform]} · ${LANG[r.lang] || r.lang} · ${time} · ${r.title}${r.error ? ' · ' + r.error : ''}`)}">${icon} ${time} ${esc(r.title)}</button>`;
+    }).join('');
+    html += `<div class="day ${day.getMonth() !== calMonth.getMonth() ? 'out' : ''} ${day.toDateString() === today ? 'today' : ''}"><b>${day.getDate()}</b>${evs}</div>`;
+  }
+  $('#calGrid').innerHTML = html;
+}
+$('#calPrev').onclick = () => { calMonth.setMonth(calMonth.getMonth() - 1); loadCalendar(); };
+$('#calNext').onclick = () => { calMonth.setMonth(calMonth.getMonth() + 1); loadCalendar(); };
+$('#cal').ontoggle = () => { if ($('#cal').open) loadCalendar(); };
+$('#calGrid').onclick = (e) => {
+  const b = e.target.closest('[data-goto]');
+  const el = b && document.querySelector(`.draft[data-id="${CSS.escape(b.dataset.goto)}"]`);
+  if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  else if (b) $('#msg').textContent = 'Dieser Entwurf ist nicht mehr in der Liste.';
+};
 // ---- Reel music: the client's own licensed MP3s, tagged by offer type and mood ----
 // Selection rules (client): a track for this post type, not used in the last 3 Reels; the
 // best-balanced part of it (no weak intro), starting on a beat; soft fades; equal loudness.
@@ -885,6 +1023,8 @@ $('#list').onclick = async (e) => {
   if (act === 'langs') return regen(box, 'langs', [...box.querySelectorAll('[data-lang-box]:checked')].map((i) => i.value));
   if (act === 'share') return shareSlides(b, box);
   if (act === 'publish') return publishPost(b, box);
+  if (act === 'plan') return planPost(b, box);
+  if (act === 'plan-cancel' || act === 'plan-now') return planAction(act, b, box);
   if (act === 'offer-next') return regen(box, 'offer-next');
   if (act === 'offer-list') {
     const sel = box.querySelector('select[data-act="offer-pick"]');

@@ -20,6 +20,7 @@ const { getFlightOffers } = require('./offers');
 const meta = require('./meta');
 const tiktok = require('./tiktok');
 const pub = require('./pub');
+const schedule = require('./schedule');
 const { downscaleJpeg } = require('../src/render');
 
 // 1080 px wide copies of output/ images for TikTok (made once, then reused).
@@ -253,6 +254,8 @@ module.exports = function mountStudio(app) {
     if (what === 'bundle-photo-upload' && !(value && slot(value.n) && typeof value.data === 'string' && value.data.length < 12000000
       && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(value.data))) return res.status(400).json({ error: 'bad image' });
     if (generating) return res.status(429).json({ error: 'already generating' });
+    // Any change to the post cancels its plans: nothing is published that was not reviewed.
+    if (!['bundle-lib-list', 'bundle-lib-save'].includes(what) && schedule.cancel(draft)) store.upsertDraft(draft);
     generating = true;
     if (what === 'bundle-photo-ai-all') {
       if (!draft.bundle) { generating = false; return res.status(400).json({ error: 'bad request' }); }
@@ -279,6 +282,7 @@ module.exports = function mountStudio(app) {
       if (!['pending', 'approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'bad status' });
       draft.status = status;
       draft.decidedAt = new Date().toISOString();
+      if (status !== 'approved') schedule.cancel(draft); // only approved posts stay planned
       if (status === 'approved') {
         try { saveToLibrary(draft); } catch (err) { console.error('studio library:', err.message); }
       }
@@ -286,6 +290,7 @@ module.exports = function mountStudio(app) {
     if (caption !== undefined) {
       const v = draft.versions.find((x) => x.lang === lang);
       if (!v || typeof caption !== 'string' || caption.length > 2200) return res.status(400).json({ error: 'bad caption' });
+      if (v.caption !== caption) schedule.cancel(draft, lang); // changed text: plan again after review
       v.caption = caption;
       if (draft.texts && draft.texts[lang]) draft.texts[lang].caption = caption;
     }
@@ -313,25 +318,26 @@ module.exports = function mountStudio(app) {
   router.get('/tiktok/creator', async (req, res) => {
     try { res.json(await tiktok.creatorInfo()); } catch (err) { res.status(502).json({ error: err.message }); }
   });
-  router.post('/drafts/:id/publish', async (req, res) => {
-    if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
-    const { lang, platform, caption, tiktok: tt } = req.body || {};
-    if (!LANG_SET.includes(lang) || !['facebook', 'instagram', 'tiktok'].includes(platform)) return res.status(400).json({ error: 'bad request' });
+  // One publish, used by the button ("now") and by the schedule timer. Throws with a
+  // status code on refusals; checks approval, readiness and "never twice" every time.
+  const refuse = (status, error, extra) => Object.assign(new Error(error), { status, extra });
+  async function publishVersion(id, lang, platform, caption, tt) {
+    if (!LANG_SET.includes(lang) || !schedule.PLATFORMS.includes(platform)) throw refuse(400, 'bad request');
     const max = platform === 'tiktok' ? tiktok.DESC_MAX : meta.CAPTION_MAX;
-    if (typeof caption !== 'string' || !caption.trim() || caption.length > max) return res.status(400).json({ error: 'bad caption' });
-    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) return res.status(503).json({ error: `${platform === 'tiktok' ? 'TikTok' : 'Meta'} ist nicht eingerichtet` });
-    if (platform === 'tiktok' && (!tt || typeof tt !== 'object')) return res.status(400).json({ error: 'bad request' });
-    const draft = store.getDraft(req.params.id);
-    if (!draft) return res.status(404).json({ error: 'not found' });
-    if (draft.status !== 'approved') return res.status(409).json({ error: 'Erst freigeben, dann veröffentlichen' });
+    if (typeof caption !== 'string' || !caption.trim() || caption.length > max) throw refuse(400, 'bad caption');
+    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) throw refuse(503, `${platform === 'tiktok' ? 'TikTok' : 'Meta'} ist nicht eingerichtet`);
+    if (platform === 'tiktok' && (!tt || typeof tt !== 'object')) throw refuse(400, 'bad request');
+    const draft = store.getDraft(id);
+    if (!draft) throw refuse(404, 'not found');
+    if (draft.status !== 'approved') throw refuse(409, 'Erst freigeben, dann veröffentlichen');
     const v = draft.versions.find((x) => x.lang === lang);
-    if (!v) return res.status(404).json({ error: 'not found' });
+    if (!v) throw refuse(404, 'not found');
     const done = ((draft.published || {})[lang] || {})[platform];
-    if (done) return res.status(409).json({ error: 'Schon veröffentlicht', ...done });
+    if (done) throw refuse(409, 'Schon veröffentlicht', done);
     const size = v.files.some((f) => f.size === 'square') ? 'square' : 'portrait';
     const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide).map((f) => path.basename(f.url));
-    if (!files.length) return res.status(400).json({ error: 'Kein Beitragsbild (nur Story)' });
-    if (publishing) return res.status(429).json({ error: 'busy' });
+    if (!files.length) throw refuse(400, 'Kein Beitragsbild (nur Story)');
+    if (publishing) throw refuse(429, 'busy');
     publishing = true;
     const tokens = [];
     try {
@@ -356,18 +362,91 @@ module.exports = function mountStudio(app) {
       const fresh = store.getDraft(draft.id) || draft;
       fresh.published = fresh.published || {};
       fresh.published[lang] = { ...(fresh.published[lang] || {}), [platform]: { ...result, at: new Date().toISOString() } };
+      schedule.cancel(fresh, lang, platform); // a plan for this post is done
       const fv = fresh.versions.find((x) => x.lang === lang);
       if (fv) fv.caption = caption;
       store.upsertDraft(fresh);
-      res.json(fresh.published[lang][platform]);
-    } catch (err) {
-      console.error('studio publish:', platform, err.message);
-      res.status(502).json({ error: err.message });
+      return fresh.published[lang][platform];
     } finally {
       pub.revoke(tokens);
       publishing = false;
     }
+  }
+
+  router.post('/drafts/:id/publish', async (req, res) => {
+    if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
+    const { lang, platform, caption, tiktok: tt } = req.body || {};
+    try { res.json(await publishVersion(req.params.id, lang, platform, caption, tt)); } catch (err) {
+      if (err.status) return res.status(err.status).json({ error: err.message, ...(err.extra || {}) });
+      console.error('studio publish:', platform, err.message);
+      res.status(502).json({ error: err.message });
+    }
   });
+
+  // ---- Scheduling (studio/schedule.js): plan, cancel, publish a planned post now, calendar ----
+  router.post('/drafts/:id/schedule', (req, res) => {
+    if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
+    const { lang, platform, at, caption, tiktok: tt } = req.body || {};
+    if (!LANG_SET.includes(lang)) return res.status(400).json({ error: 'bad request' });
+    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) return res.status(503).json({ error: 'Plattform ist nicht eingerichtet' });
+    const draft = store.getDraft(req.params.id);
+    if (!draft) return res.status(404).json({ error: 'not found' });
+    try { schedule.plan(draft, { lang, platform, at, caption, tiktok: tt }); } catch (err) { return res.status(400).json({ error: err.message }); }
+    store.upsertDraft(draft);
+    res.json(draft.schedule);
+  });
+  router.delete('/drafts/:id/schedule/:lang/:platform', (req, res) => {
+    const { id, lang, platform } = req.params;
+    if (!ID.test(id) || !LANG_SET.includes(lang) || !schedule.PLATFORMS.includes(platform)) return res.status(400).json({ error: 'bad request' });
+    const draft = store.getDraft(id);
+    if (!draft) return res.status(404).json({ error: 'not found' });
+    if (schedule.cancel(draft, lang, platform)) store.upsertDraft(draft);
+    res.json(draft.schedule || {});
+  });
+  router.post('/drafts/:id/schedule/:lang/:platform/now', async (req, res) => {
+    const { id, lang, platform } = req.params;
+    if (!ID.test(id) || !LANG_SET.includes(lang) || !schedule.PLATFORMS.includes(platform)) return res.status(400).json({ error: 'bad request' });
+    const draft = store.getDraft(id);
+    const e = draft && ((draft.schedule || {})[lang] || {})[platform];
+    if (!e) return res.status(404).json({ error: 'not found' });
+    try { res.json(await publishVersion(id, lang, platform, e.caption, e.tiktok)); } catch (err) {
+      const fresh = store.getDraft(id);
+      if (fresh && err.status !== 429 && schedule.markFailed(fresh, lang, platform, err.message)) store.upsertDraft(fresh);
+      if (err.status) return res.status(err.status).json({ error: err.message });
+      console.error('studio publish now:', platform, err.message);
+      res.status(502).json({ error: err.message });
+    }
+  });
+  router.get('/schedule', (req, res) => {
+    const ym = String(req.query.month || '');
+    if (!/^\d{4}-(0[1-9]|1[0-2])$/.test(ym)) return res.status(400).json({ error: 'bad month' });
+    res.json(schedule.month(store.listDrafts(), ym));
+  });
+
+  // The timer: once a minute, publish every planned post whose time has come (one at a time).
+  // A failure is kept on the entry (state "failed", reason) and never retried automatically.
+  async function runDue() {
+    if (publishing) return;
+    for (const e of schedule.due(store.listDrafts())) {
+      try {
+        const r = await publishVersion(e.id, e.lang, e.platform, e.caption, e.tiktok);
+        if (Date.now() - Date.parse(e.at) > schedule.LATE_MS) {
+          const d = store.getDraft(e.id);
+          if (d && d.published && d.published[e.lang] && d.published[e.lang][e.platform]) { d.published[e.lang][e.platform].late = true; store.upsertDraft(d); }
+        }
+        console.log('studio schedule: published', e.id, e.lang, e.platform, r.id || '');
+      } catch (err) {
+        if (err.status === 429) return; // a manual publish is running; try again next minute
+        console.error('studio schedule:', e.id, e.lang, e.platform, err.message);
+        const d = store.getDraft(e.id);
+        if (d && schedule.markFailed(d, e.lang, e.platform, err.message)) store.upsertDraft(d);
+      }
+    }
+  }
+  if (process.env.NODE_ENV !== 'test') {
+    setTimeout(() => runDue().catch((err) => console.error('studio schedule:', err.message)), 15000).unref();
+    setInterval(() => runDue().catch((err) => console.error('studio schedule:', err.message)), 60000).unref();
+  }
 
   // Delete a draft; only rejected drafts can be deleted.
   router.delete('/drafts/:id', (req, res) => {
