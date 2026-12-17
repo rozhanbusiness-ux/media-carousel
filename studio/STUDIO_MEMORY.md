@@ -388,3 +388,103 @@ Rule: sell more to the people who already trust us before looking for a new audi
   recreate the container, connect the account again.
 - Deferred fixes: show TikTok's error reason clearly in the studio; end long waits with a clear
   message (the browser waited a long time without feedback).
+
+## 2026-12-17 (later): Google status, scheduling live, new app structure agreed - READ THIS FIRST
+
+### Google Business Profile
+- Enabled without problems in project `media-travel-posts` (number 1023297132850):
+  `mybusinessaccountmanagement`, `mybusinessbusinessinformation`, `businessprofileperformance`.
+- Enabling `mybusiness.googleapis.com` (v4, needed for localPosts) fails: PERMISSION_DENIED
+  (`servicemanagement.services.bind`).
+- The email support (case 4-4031000041536) answered that email is only for PII and sent us to the
+  Business Profile API contact form. The client filled the form on 2026-12-17: API "GBP API v4.9",
+  summary "Cannot enable mybusiness.googleapis.com (v4) - PERMISSION_DENIED", English text asking
+  to enable v4. Waiting for their answer. OAuth must use the company account that manages the profile.
+
+### Scheduling + calendar (commit c35a3b9, deployed and seen on the server)
+- `studio/schedule.js` (+ tests): plan per language + platform, German time, 1 min to 120 days
+  ahead, only approved drafts, never a platform already published. Stored in `draft.schedule`.
+- `routes.js`: `publishVersion()` shared by manual and planned publishing; routes
+  `POST /drafts/:id/schedule`, `DELETE /drafts/:id/schedule/:lang/:platform`,
+  `POST .../now`, `GET /schedule?month=YYYY-MM`. Timer every 60 s publishes due posts one at a
+  time; failure = red with "Erneut versuchen", never retried automatically; 429 waits a minute;
+  more than 10 min late is marked `late`.
+- Plans are cancelled when the text changes (that language), when slides/photos are regenerated
+  or approval is withdrawn (all).
+- `studio.html`: "📅 Planen" button under the publish buttons (only on approved drafts with at
+  least one platform not yet published - a post published everywhere shows no Planen button);
+  calendar section "📅 Kalender" (Monday first, colour per platform, ✓ / ⏰ / ⚠).
+- Image choice per platform (code, not guessed): square slides if they exist, else portrait;
+  story slides are never published as a post; TikTok gets 1080 px copies.
+- Stories and Reels are NOT published automatically at all yet (buttons only make files), so
+  they cannot be scheduled. Possible later via Meta API (Reels = video upload + processing;
+  interactive story stickers are not possible by API).
+- 94 studio tests pass. Not yet tried by the client with a new post.
+
+### Client feedback: the studio page is too crowded and confusing (2026-12-17)
+Problems found in the code: about 60 buttons; 9 different buttons to change a photo; file
+download buttons (Instagram-Beitrag, TikTok-Beitrag, Facebook-Beitrag) look like publish
+buttons; "Alles neu" (destructive) sits next to harmless buttons without confirmation; language
+choice twice; text must be saved by hand.
+
+### NEW APP STRUCTURE - APPROVED by the client (2026-12-17)
+Rebuild the studio UI from scratch, phone first, installable as a web app (PWA, no store),
+built BESIDE the current page (e.g. `/studio/app`) so the current page keeps working until the
+new one is finished; server, publishing and scheduling rules stay unchanged.
+Bottom bar (side menu on desktop): Start · Neu · (Beiträge) · Kalender · Mehr.
+- **Start:** only what needs a decision: errors (red), drafts waiting for approval, today's plan.
+- **Neu (the heart):** "enter the offer, the app does the rest". Four ways in:
+  1. 🔴 **Partner-Angebote (live)** - the specials.de partner boxes (partner 993036, 15 flight
+     routes + package top offers, `studio/offers.js`): tabs Flüge / Pakete, month choice, one
+     row per offer (route, date, Hin & zurück / nur Hinflug, "ab" price). Tap offers: 1 offer ->
+     Beitrag, 2-6 -> Karussell automatically, never more than 6.
+  2. 📷 Foto oder PDF - any supplier (screenshot, price list, package/cruise brochure); the
+     existing `/api/extract` and `/api/extract-pdf` read it; the type is detected automatically.
+  3. ⭐ Gespeichert - Erbil daily prices, own offers.
+  4. ✍️ Selbst schreiben - offer or info tip.
+  Then: **Stimmt das?** (read fields, uncertain ones yellow, price never used before the client
+  sees it) -> **Vorschau** (tabs per format: Beitrag, Karussell, Story, WhatsApp-Status, Reel;
+  language tabs; drop a format with one tap) -> **Freigeben** -> **Veröffentlichen**
+  (each format goes automatically to its fitting platforms; only "Jetzt" or "Planen").
+- Platforms per format: Beitrag -> FB, IG, TikTok, Google, website; Karussell -> FB, IG,
+  TikTok (Google: cover only); Story -> FB, IG (not built yet); Reel -> FB, IG, TikTok (not
+  built yet); WhatsApp-Status -> always manual download (WhatsApp allows no automatic status
+  posting) - make it one tap "download + open WhatsApp".
+- Google post: one 4:3 image made automatically, short German text, one button; offers as type
+  "Angebot" with start/end date so they disappear by themselves. Website: new "Aktuelles"
+  section on media-travels.com filled automatically from German posts, offers vanish at their
+  end date (work in the website repo, after the studio UI).
+- One place per function: photo change = tap the photo (one menu: AI / library / own file);
+  text = tap and edit, saved automatically; regenerate, delete, reject only behind the ✏️ menu
+  with a confirmation; downloads in one separate "⬇ Herunterladen" menu, never next to publish.
+- **Mehr:** Erbil daily prices, saved offers, photo library, music, accounts (Meta, TikTok).
+- Second phase: a "Design" section (brand: logo, colours, fonts, contact and legal lines;
+  templates per post type with live preview; sizes; cover/hook; photo rules). No free
+  drag-and-drop editor (too big, weakens the brand).
+- Build order (each step approved on its own): 1 shell + PWA + Start screen; 2 Neu flow;
+  3 post screen + Vorschau; 4 Veröffentlichen/Planen + downloads; 5 Kalender + Mehr;
+  6 switch (old page kept as fallback for a while). Not started yet.
+- Clickable prototype (fake data only): https://claude.ai/artifact/QcWdwnHAEdqMJ2B1C1gTvQ ,
+  source kept in `studio/prototype/studio-prototyp.html`; first screen drawing
+  `studio/prototype/screens-first-draft.png`.
+
+### THE POST TEMPLATES STAY AS THEY ARE (client, 2026-12-17)
+- The client did NOT ask to change the templates. The studio uses `studio/templates/`
+  (7 flight styles, one per weekday, see its README; `flight-simple` is the current main one:
+  price box "97,59 EUR", "Düsseldorf ✈ Mallorca", "Hin & zurück", dates box, logo + "find your
+  next YOU", price note). The old root `templates/` folder is from the first carousel app and
+  is NOT the studio design - never show it as "current design".
+- One-way vs round trip already works: one date = one-way, two dates = "Hin & zurück" + date
+  range (`roundTrip` in planner.js/bundle.js, `TRIP` in render.js). Nothing to build there.
+
+### Lesson for Claude (2026-12-17)
+Long session, the start was compressed and Claude talked from incomplete memory: rendered the
+old root templates as "current design" and proposed redesigns nobody asked for. The client was
+rightly angry. Rule: read the code (and this file) before saying anything about how the app
+works; never present a mockup as the current state; ask what the client means instead of
+guessing; keep answers short, few options.
+
+### Open non-code points
+- Yezidi 2027 dates (client confirms), campaign names (client chooses), list of useful-info
+  topics (30 % pillar).
+- Waiting: TikTok review answer, Google v4 answer.

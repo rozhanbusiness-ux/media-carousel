@@ -1,0 +1,169 @@
+<title>Studio Prototyp</title>
+<meta name="claude:search" content="Klickbarer Prototyp einer Marketing-Studio-App für ein Reisebüro, gebaut für das Handy. Man lädt ein Angebot als Foto oder PDF hoch, bestätigt die gelesenen Daten, sieht alle Formate als Vorschau und veröffentlicht oder plant sie. Dunkles Navy mit Gold, untere Navigationsleiste wie eine native App.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b1430;--card:#16214a;--card2:#1e2b5c;--ink:#eef1f8;--mute:#98a3c2;--gold:#e8c25a;--red:#ff8a96;--grn:#7fe0a6;--yel:#f3d47a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#050a1c;color:var(--ink);font:16px/1.45 Inter,system-ui,sans-serif;display:flex;justify-content:center}
+.app{width:100%;max-width:440px;height:100%;background:var(--bg);display:flex;flex-direction:column;position:relative}
+header{padding:calc(env(safe-area-inset-top,0px) + 14px) max(16px,env(safe-area-inset-right,0px)) 10px max(16px,env(safe-area-inset-left,0px));display:flex;align-items:center;gap:10px}
+header b{color:var(--gold);letter-spacing:2px;font-size:13px;flex:1}
+.back{background:none;border:0;color:var(--ink);font-size:22px;width:44px;height:44px;margin-left:-10px;cursor:pointer}
+main{flex:1;overflow-y:auto;padding:0 16px 20px}
+h1{font-size:24px;line-height:1.15;margin:4px 0 14px}
+.note{color:var(--mute);font-size:13px;margin:6px 0 12px}
+.card{background:var(--card);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h3{margin:0 0 8px;font-size:15px}
+.big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px Inter,sans-serif;cursor:pointer;margin:8px 0}
+.sec{display:block;width:100%;background:var(--card2);color:var(--ink);border:0;border-radius:14px;padding:13px;font:600 15px Inter,sans-serif;cursor:pointer;margin:6px 0}
+.way{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:18px;margin-bottom:12px;cursor:pointer;font:inherit}
+.way i{font-style:normal;font-size:30px}.way small{display:block;color:var(--mute);font-size:13px}
+.pill{display:inline-block;border-radius:20px;padding:3px 10px;font-size:12px;font-weight:700}
+.red{background:#4d1622;color:var(--red)}.grn{background:#143826;color:var(--grn)}.yel{background:#463a12;color:var(--yel)}
+.row{display:flex;gap:12px;align-items:center}
+.th{width:48px;height:48px;border-radius:10px;flex:none;background:linear-gradient(150deg,#f2b25e,#3b4f9c)}
+label.f{display:block;font-size:12px;color:var(--mute);margin-top:10px}
+input.f{width:100%;background:#0d1838;border:1.5px solid #2a3870;color:var(--ink);border-radius:10px;padding:11px;font:16px Inter,sans-serif;margin-top:4px}
+input.warn{border-color:var(--yel)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.tabs button{flex:none;background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:9px 14px;font:600 14px Inter,sans-serif;cursor:pointer}
+.tabs button.on{background:var(--gold);color:#111}
+.tabs button.off{text-decoration:line-through;opacity:.45}
+.slides{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;margin-bottom:10px}
+.sl{flex:none;scroll-snap-align:start;border-radius:14px;background:linear-gradient(165deg,#f3b968 0%,#c96f4a 35%,#2d3f86 80%);position:relative;color:#fff;overflow:hidden}
+.sl .lg{position:absolute;top:10px;left:0;right:0;text-align:center;color:var(--gold);font-weight:800;letter-spacing:3px;font-size:13px}
+.sl .t{position:absolute;left:12px;right:12px;bottom:14px;font-weight:800;font-size:20px;line-height:1.15;text-shadow:0 2px 8px #0008}
+.sl .p{display:inline-block;background:var(--gold);color:#111;border-radius:6px;padding:2px 8px;font-size:15px;margin-top:6px}
+.sl.rtl .t{direction:rtl;text-align:right}
+.play{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;opacity:.85}
+.plat{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid #26336a;font-size:15px}
+.plat:first-of-type{border-top:0}
+.plat .s{color:var(--mute);font-size:13px}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:10px 0}
+.seg button{flex:1;border:0;background:none;color:var(--ink);padding:10px;border-radius:9px;font:600 15px Inter,sans-serif;cursor:pointer}
+.seg button.on{background:var(--gold);color:#111}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--gold);margin:40px auto 16px;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;font-size:11px}
+.cal span{color:var(--mute);text-align:center}
+.cal div{background:var(--card);border-radius:8px;height:50px;padding:4px;cursor:pointer}
+.cal div.on{outline:2px solid var(--gold)}
+.dt{display:inline-block;width:7px;height:7px;border-radius:4px;margin:2px 1px 0}
+.fb{background:#4a78e0}.ig{background:#d04a9a}.tt{background:#3fe0d0}.wa{background:#4ccd6a}.go{background:#f0b43a}
+.check{width:72px;height:72px;border-radius:50%;background:#143826;color:var(--grn);display:grid;place-items:center;font-size:38px;margin:30px auto 14px}
+nav{display:flex;background:#081027;border-top:1px solid #1e2a55;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px)}
+nav button{flex:1;background:none;border:0;color:var(--mute);font:600 11px Inter,sans-serif;padding:6px 0;cursor:pointer;min-height:52px}
+nav button i{display:block;font-style:normal;font-size:20px}
+nav button.on{color:var(--gold)}
+.mid i{background:var(--gold);color:#111;width:42px;height:42px;line-height:42px;border-radius:50%;margin:-14px auto 2px;font-size:24px}
+.demo{position:absolute;right:12px;top:calc(env(safe-area-inset-top,0px) + 18px);font-size:11px;color:var(--mute)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+</style>
+
+<div class="app">
+  <header><button class="back" id="back" hidden>‹</button><b id="brand">MEDIA STUDIO</b></header>
+  <span class="demo">Prototyp · Beispieldaten</span>
+  <main id="m"></main>
+  <nav id="nav"></nav>
+</div>
+
+<script>
+{
+const S={tab:'start',stack:[],formats:{beitrag:1,karussell:1,story:1,status:1,reel:1},fmt:'karussell',lang:'de',when:'jetzt',day:18};
+const F=[['beitrag','Beitrag'],['karussell','Karussell'],['story','Story'],['status','WhatsApp-Status'],['reel','Reel']];
+const PL={beitrag:[['Facebook','fb'],['Instagram','ig'],['TikTok','tt'],['Google','go'],['Webseite','go']],karussell:[['Facebook','fb'],['Instagram','ig'],['TikTok','tt']],story:[['Facebook','fb'],['Instagram','ig']],status:[['WhatsApp (manuell)','wa']],reel:[['Facebook','fb'],['Instagram','ig'],['TikTok','tt']]};
+const OFF=[['Düsseldorf → Erbil','12.02.2027','299'],['Hannover → Erbil','14.02.2027','319'],['Berlin → Erbil','20.02.2027','289']];
+const PF=[['Düsseldorf → Erbil','12.02.2027','299','Hin & zurück'],['Hannover → Erbil','14.02.2027','319','Hin & zurück'],['Frankfurt → Erbil','09.02.2027','189','nur Hinflug'],['München → Erbil','21.02.2027','335','Hin & zurück'],['Stuttgart → Erbil','17.02.2027','209','nur Hinflug'],['Düsseldorf → Palma','06.02.2027','97','Hin & zurück'],['Düsseldorf → Antalya','11.02.2027','129','Hin & zurück'],['Düsseldorf → Istanbul','13.02.2027','149','Hin & zurück'],['Düsseldorf → London','18.02.2027','117','Hin & zurück'],['Düsseldorf → Dubai','24.02.2027','389','Hin & zurück'],['Düsseldorf → Bagdad','15.02.2027','279','nur Hinflug']];
+const PP=[['Antalya · 7 Nächte · 4★ All incl.','08.02.2027','549','Flug + Hotel'],['Hurghada · 7 Nächte · 5★ All incl.','13.02.2027','689','Flug + Hotel'],['Palma · 5 Nächte · 4★ Frühstück','19.02.2027','429','Flug + Hotel']];
+S.kind='f';S.sel=[];S.src=null;
+const T={de:['Flüge nach Erbil','ab'],ar:['رحلات إلى أربيل','من'],ku:['گەشت بۆ هەولێر','ژ']};
+const m=document.getElementById('m'),nav=document.getElementById('nav'),back=document.getElementById('back');
+
+function go(v){S.stack.push(S.view);S.view=v;draw()}
+back.onclick=()=>{S.view=S.stack.pop()||null;draw()};
+function tab(t){S.sel=[];S.tab=t;S.view=null;S.stack=[];draw()}
+
+function slide(w,h,txt,price,rtl,video){
+  return `<div class="sl${rtl?' rtl':''}" style="width:${w}px;height:${h}px"><div class="lg">MEDIA</div>${video?'<div class="play">▶</div>':''}<div class="t">${txt}<br><span class="p">${price} €</span></div></div>`;
+}
+function preview(){
+  const [t,ab]=T[S.lang],r=S.lang!=='de',f=S.fmt;
+  if(f==='beitrag')return `<div class="slides">${slide(300,300,t,ab+' 289',r)}</div>`;
+  if(f==='karussell')return `<div class="slides">${slide(240,300,t,ab+' 289',r)}${OFF.map(o=>slide(240,300,o[0]+'<br><small style="font-size:13px">'+o[1]+'</small>',ab+' '+o[2],r)).join('')}</div><p class="note">← wischen: 4 Folien</p>`;
+  return `<div class="slides">${slide(190,338,t,ab+' 289',r,f==='reel')}</div>`;
+}
+
+const V={
+start(){return `<h1>Guten Morgen</h1>
+ <div class="card"><div class="row"><span class="pill red">1 Fehler</span><span class="note" style="margin:0">TikTok · Flüge nach Erbil</span></div><button class="sec">Erneut versuchen</button></div>
+ <div class="card"><h3>Heute geplant</h3><div class="note" style="margin:0">19:00 Facebook · Instagram<br>20:00 TikTok</div></div>
+ <div class="card"><h3>Diese Woche</h3><div class="row"><div><b style="font-size:26px">5</b><div class="note" style="margin:0">veröffentlicht</div></div><div><b style="font-size:26px">3</b><div class="note" style="margin:0">geplant</div></div></div></div>
+ <button class="big" data-t="neu">+ Neues Angebot posten</button>`},
+neu(){return `<h1>Woher kommt das Angebot?</h1>
+ <button class="way" data-go="partner"><i>🔴</i><span><b>Partner-Angebote (live)</b><small>Aktuelle Preise aller Strecken und Pakete</small></span></button>
+ <button class="way" data-go="lesen"><i>📷</i><span><b>Foto oder PDF</b><small>Screenshot, Preisliste, Katalog – von jedem Anbieter</small></span></button>
+ <button class="way" data-go="pruefen"><i>⭐</i><span><b>Gespeichert</b><small>Erbil-Tagespreise, eigene Angebote</small></span></button>
+ <button class="way" data-go="pruefen"><i>✍️</i><span><b>Selbst schreiben</b><small>Angebot oder Info-Tipp</small></span></button>
+ <p class="note">Danach macht die App alles Weitere selbst.</p>`},
+partner(){const L=S.kind=='f'?PF:PP,n=S.sel.length;
+ return `<h1>Partner-Angebote</h1>
+ <div class="seg"><button data-kind="f" class="${S.kind=='f'?'on':''}">✈️ Flüge</button><button data-kind="p" class="${S.kind=='p'?'on':''}">🏝 Pakete</button></div>
+ <div class="tabs">${['Jan','Feb','Mär','Apr'].map((x,i)=>`<button class="${i==1?'on':''}">${x} 2027</button>`).join('')}</div>
+ <p class="note">Live-Preise · Stand heute 08:00</p>
+ ${L.map((o,i)=>{const k=S.kind+i,on=S.sel.includes(k);return `<button class="way" data-pick="${k}" style="padding:13px;${on?'outline:2px solid var(--gold)':''}"><i style="font-size:22px">${on?'☑':'☐'}</i><span style="flex:1"><b>${o[0]}</b><small>${o[1]} · ${o[3]}</small></span><b style="color:var(--gold)">ab ${o[2]} €</b></button>`}).join('')}
+ <div style="position:sticky;bottom:0;background:var(--bg);padding-top:6px"><button class="big" data-go="pruefen" ${n?'':'disabled style="opacity:.4"'}>${n==0?'Angebote antippen':n==1?'1 Angebot → Beitrag':n<=6?n+' Angebote → Karussell':'Höchstens 6 Angebote'}</button></div>`},
+lesen(){setTimeout(()=>{if(S.view==='lesen'){S.view='pruefen';draw()}},1600);
+ return `<div class="spin"></div><h1 style="text-align:center">Wird gelesen…</h1><p class="note" style="text-align:center">preisliste.pdf</p>`},
+pruefen(){const src=S.sel.length?S.sel.map(k=>(k[0]=='f'?PF:PP)[+k.slice(1)]):OFF;
+ return `<h1>Stimmt das?</h1><p class="note">${src.length} Angebot${src.length>1?'e':''} · ${S.sel.length?'aus Partner-Angeboten':'erkannt · Typ: Flug'}</p>
+ ${src.map((o,i)=>`<div class="card"><div class="row"><b style="flex:1">${o[0]}</b>${i==1?'<span class="pill yel">prüfen</span>':'<span class="pill grn">✓</span>'}</div>
+ <div class="row"><div style="flex:1"><label class="f" for="d${i}">Datum</label><input class="f" id="d${i}" value="${o[1]}"></div><div style="flex:1"><label class="f" for="p${i}">Preis ab (€)</label><input class="f${i==1?' warn':''}" id="p${i}" value="${o[2]}"></div></div></div>`).join('')}
+ <button class="big" data-go="vorschau">Ja, Beiträge erstellen</button>`},
+vorschau(){const on=F.filter(f=>S.formats[f[0]]).length;
+ return `<h1>Vorschau</h1>
+ <div class="tabs">${F.map(f=>`<button data-fmt="${f[0]}" class="${S.fmt==f[0]?'on':''} ${S.formats[f[0]]?'':'off'}">${f[1]}</button>`).join('')}</div>
+ <div class="tabs">${[['de','Deutsch'],['ar','العربية'],['ku','کوردی']].map(l=>`<button data-lang="${l[0]}" class="${S.lang==l[0]?'on':''}">${l[1]}</button>`).join('')}</div>
+ ${S.formats[S.fmt]?preview():'<div class="card note">Dieses Format wird nicht erstellt.</div>'}
+ <button class="sec" data-toggle="1">${S.formats[S.fmt]?'✕ Dieses Format weglassen':'↺ Format wieder aufnehmen'}</button>
+ <p class="note">Text oder Foto ändern: einfach auf die Folie tippen.</p>
+ <button class="big" data-go="senden">✓ Freigeben (${on} Formate)</button>`},
+senden(){const fm=F.filter(f=>S.formats[f[0]]);
+ return `<h1>Veröffentlichen</h1><p class="note">Jedes Format geht automatisch an die passenden Kanäle.</p>
+ ${fm.map(f=>`<div class="card"><h3>${f[1]}</h3>${PL[f[0]].map(p=>`<div class="plat"><span><i class="dt ${p[1]}"></i> ${p[0]}</span><span class="s">${f[0]=='status'?'Download':'✓'}</span></div>`).join('')}</div>`).join('')}
+ <div class="seg"><button data-when="jetzt" class="${S.when=='jetzt'?'on':''}">Jetzt</button><button data-when="planen" class="${S.when=='planen'?'on':''}">Planen</button></div>
+ ${S.when=='planen'?'<div class="card row"><span style="flex:1">📅 Fr., 18.12.2026</span><b>19:00</b></div>':''}
+ <button class="big" data-go="fertig">${S.when=='jetzt'?'Jetzt veröffentlichen':'Planen'}</button>`},
+fertig(){return `<div class="check">✓</div><h1 style="text-align:center">${S.when=='jetzt'?'Veröffentlicht':'Geplant für Fr., 18.12. · 19:00'}</h1>
+ <p class="note" style="text-align:center">WhatsApp-Status liegt zum Teilen bereit.</p>
+ <button class="sec">⬇ Status herunterladen & WhatsApp öffnen</button><button class="big" data-t="kalender">Zum Kalender</button>`},
+kalender(){const ev={15:['fb','ig'],16:['ig'],17:['tt'],18:['fb','ig','tt','wa'],20:['tt']};
+ return `<h1>Dezember 2026</h1><div class="cal">${['Mo','Di','Mi','Do','Fr','Sa','So'].map(d=>`<span>${d}</span>`).join('')}
+ ${Array.from({length:14},(_,i)=>i+14).map(d=>`<div data-day="${d}" class="${S.day==d?'on':''}">${d}<br>${(ev[d]||[]).map(c=>`<i class="dt ${c}"></i>`).join('')}</div>`).join('')}</div>
+ <div class="card" style="margin-top:14px"><h3>${S.day}.12.</h3>${(ev[S.day]||[]).length?`<div class="row"><div class="th"></div><div>Flüge nach Erbil<div class="note" style="margin:0">${S.day>=18?'⏰ geplant 19:00':'✓ veröffentlicht'}</div></div></div>`:'<p class="note" style="margin:0">Nichts geplant.</p>'}</div>`},
+mehr(){return `<h1>Mehr</h1>${['✈️ Erbil-Tagespreise','⭐ Gespeicherte Angebote','🖼 Foto-Bibliothek','🎵 Reel-Musik','🎨 Design (später)','🔗 Konten verbinden'].map(x=>`<div class="card row"><span style="flex:1">${x}</span>›</div>`).join('')}`}
+};
+
+function draw(){
+  const v=S.view||S.tab;
+  m.innerHTML=V[v]();m.scrollTop=0;
+  back.hidden=!S.view;
+  nav.innerHTML=[['start','🏠','Start'],['neu','+','Neu'],['kalender','📅','Kalender'],['mehr','☰','Mehr']].map(n=>`<button data-t="${n[0]}" class="${S.tab==n[0]&&!S.view?'on':''} ${n[0]=='neu'?'mid':''}"><i>${n[1]}</i>${n[2]}</button>`).join('');
+}
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button,[data-day]');if(!b)return;const d=b.dataset;
+  if(d.t)tab(d.t);
+  else if(d.go){if(d.go==='fertig'){S.view='fertig';S.stack=[];draw()}else go(d.go)}
+  else if(d.fmt){S.fmt=d.fmt;draw()}
+  else if(d.lang){S.lang=d.lang;draw()}
+  else if(d.toggle){S.formats[S.fmt]=!S.formats[S.fmt];draw()}
+  else if(d.when){S.when=d.when;draw()}
+  else if(d.day){S.day=+d.day;draw()}
+  else if(d.kind){S.kind=d.kind;S.sel=[];draw()}
+  else if(d.pick){const i=S.sel.indexOf(d.pick);i<0?S.sel.length<6&&S.sel.push(d.pick):S.sel.splice(i,1);const y=m.scrollTop;draw();m.scrollTop=y}
+});
+draw();
+}
+</script>
