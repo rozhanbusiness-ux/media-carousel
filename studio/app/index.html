@@ -48,6 +48,13 @@ select.f{width:100%;background:var(--card);border:0;color:var(--ink);border-radi
 .offer .box{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-size:15px;color:#111}
 .offer.on .box{background:var(--gold);border-color:var(--gold)}
 .bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px}
+.slides{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;margin:8px 0 12px}
+.slides img{height:340px;border-radius:12px;scroll-snap-align:start;flex:none;background:var(--card2)}
+.ltabs{display:flex;gap:6px;margin:6px 0}.ltabs button{background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:7px 14px;font:inherit;cursor:pointer}.ltabs button.on{background:var(--gold);color:#111;font-weight:700}
+.cap{width:100%;min-height:180px;box-sizing:border-box;background:var(--card);color:var(--ink);border:0;border-radius:12px;padding:12px;font:15px/1.45 system-ui,sans-serif}
+.row2{display:flex;gap:8px;margin:10px 0}.row2>*{flex:1}
+.sec{display:block;width:100%;background:var(--card);color:var(--ink);border:0;border-radius:14px;padding:13px;font:600 15px system-ui,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
+.sec.red{color:var(--red)}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -164,7 +171,7 @@ async function renderStart() {
   const today = now.toDateString();
   const todays = rows.filter((r) => r.state !== 'failed' && new Date(r.at).toDateString() === today);
 
-  const card = (t, s, thumb, cls) => `<a class="card ${cls || ''}" href="${OLD}"><div class="th" style="${thumb ? `background-image:url('${esc(thumb)}')` : ''}"></div><div class="x"><div class="t">${esc(t)}</div><div class="s">${s}</div></div></a>`;
+  const card = (t, s, thumb, cls, href) => `<a class="card ${cls || ''}" href="${href || OLD}"><div class="th" style="${thumb ? `background-image:url('${esc(thumb)}')` : ''}"></div><div class="x"><div class="t">${esc(t)}</div><div class="s">${s}</div></div></a>`;
 
   let html = '<h1>Start</h1>';
   if (errors.length) {
@@ -173,7 +180,7 @@ async function renderStart() {
   }
   html += `<h2>Zur Freigabe <span class="pill yel">${waiting.length}</span></h2>`;
   html += waiting.length
-    ? waiting.map((d) => card(draftTitle(d), esc(dayTime(d.createdAt)), draftThumb(d))).join('')
+    ? waiting.map((d) => card(draftTitle(d), esc(dayTime(d.createdAt)), draftThumb(d), '', '#post/' + d.id)).join('')
     : '<div class="empty">Nichts wartet auf Freigabe.</div>';
   html += `<h2>Heute geplant <span class="pill grn">${todays.length}</span></h2>`;
   html += todays.length
@@ -479,6 +486,78 @@ function renderManual() {
   };
 }
 
+
+// ---------------- Beitrag (post screen + Vorschau) ----------------
+const STATUS = { pending: ['Wartet auf Freigabe', 'yel'], approved: ['Freigegeben', 'grn'], rejected: ['Abgelehnt', 'red'] };
+let post = { id: null, lang: null };
+async function renderPost(id, msg) {
+  const m = $('#main');
+  m.onclick = null;
+  if (post.id !== id) post = { id, lang: null };
+  m.innerHTML = '<p class="note">Wird geladen …</p>';
+  let d;
+  try { d = (await api('/api/studio/drafts')).find((x) => x.id === id); } catch (err) { d = null; msg = err.message; }
+  if (!d) { m.innerHTML = `<h1>Beitrag</h1><div class="card err"><div class="x"><div class="t">Beitrag nicht gefunden</div><div class="s">${esc(msg || '')}</div></div></div><button class="big" data-p="start">Zu Start</button>`; m.onclick = (e) => { if (e.target.closest('[data-p]')) show('start'); }; return; }
+  const vs = d.versions || [];
+  if (!vs.some((v) => v.lang === post.lang)) post.lang = (vs[0] || {}).lang;
+  const v = vs.find((x) => x.lang === post.lang) || { files: [], caption: '' };
+  const size = (v.files.find((f) => f.size === 'post') || v.files[0] || {}).size;
+  const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide);
+  const [st, cls] = STATUS[d.status] || [d.status, 'yel'];
+  const busy = (t) => `<div class="spin"></div><p class="center">${esc(t)}</p>`;
+  let h = `<h1>${esc(draftTitle(d))}</h1><p class="note">${esc(dayTime(d.createdAt))} <span class="pill ${cls}">${esc(st)}</span></p>`;
+  if (msg) h += `<div class="card err"><div class="x"><div class="t">Fehler</div><div class="s">${esc(msg)}</div></div></div>`;
+  if (d.warning) h += `<div class="card err"><div class="x"><div class="s">${esc(d.warning)}</div></div></div>`;
+  if (vs.length > 1) h += '<div class="ltabs">' + vs.map((x) => `<button data-lang="${esc(x.lang)}" class="${x.lang === post.lang ? 'on' : ''}">${esc(LANG[x.lang] || x.lang)}</button>`).join('') + '</div>';
+  h += d.needsPhoto ? '<div class="empty">Noch kein Foto gewählt – bitte eigenes Foto hochladen.</div>'
+    : `<div class="slides">${files.map((f) => `<img src="${esc(f.url)}?v=${encodeURIComponent(d.updatedAt || '')}" alt="Folie ${f.slide}" loading="lazy" style="aspect-ratio:${size === 'story' ? '9/16' : '4/5'}">`).join('')}</div>`;
+  h += `<h2>Text</h2><textarea class="cap" id="pCap" maxlength="2200">${esc(v.caption)}</textarea>
+    <button class="sec" data-p="save" id="pSave" disabled>Text speichern</button>`;
+  h += '<h2>Ändern</h2><div class="row2"><button class="sec" data-p="text">Neuer Text</button>' +
+    (d.bundle ? '' : '<button class="sec" data-p="photo">Eigenes Foto</button>') + '</div>' +
+    `<input type="file" id="pFile" accept="image/jpeg,image/png,image/webp" hidden>` +
+    `<a class="sec" href="${OLD}">Mehr ändern im alten Studio</a>`;
+  h += '<h2>Entscheidung</h2>';
+  if (d.status === 'pending') h += '<button class="big" data-p="approved">Freigeben</button><div class="row2"><button class="sec red" data-p="rejected">Ablehnen</button></div>';
+  if (d.status === 'approved') h += '<p class="note">Freigegeben. Veröffentlichen und Planen kommen im nächsten Schritt.</p><div class="row2"><button class="sec" data-p="pending">Freigabe zurücknehmen</button></div>';
+  if (d.status === 'rejected') h += '<div class="row2"><button class="sec" data-p="pending">Wiederherstellen</button><button class="sec red" data-p="delete">Löschen</button></div>';
+  m.innerHTML = h;
+
+  const cap = $('#pCap');
+  cap.oninput = () => { $('#pSave').disabled = cap.value === v.caption; };
+  const act = async (text, job) => {
+    m.onclick = null; m.innerHTML = busy(text);
+    let err = '';
+    try { await job(); } catch (e) { err = /already generating|busy/.test(e.message) ? 'Es wird gerade schon etwas erstellt. Bitte kurz warten.' : e.message; }
+    renderPost(id, err);
+  };
+  const patch = (body) => api('/api/studio/drafts/' + id, { method: 'PATCH', body: JSON.stringify(body) });
+  const regen = (what, value) => api('/api/studio/drafts/' + id + '/regenerate', { method: 'POST', body: JSON.stringify({ what, value }) });
+  $('#pFile').onchange = async () => {
+    const f = $('#pFile').files[0]; if (!f) return;
+    if (f.size > 10e6) return renderPost(id, 'Bild ist größer als 10 MB.');
+    const uri = await fileToDataUri(f);
+    act('Foto wird eingesetzt …', () => regen('photo-upload', uri));
+  };
+  m.onclick = (e) => {
+    const l = e.target.closest('[data-lang]');
+    if (l) { post.lang = l.dataset.lang; return renderPost(id); }
+    const b = e.target.closest('[data-p]'); if (!b) return;
+    const p = b.dataset.p;
+    if (p === 'save') return act('Wird gespeichert …', () => patch({ lang: post.lang, caption: cap.value }));
+    if (cap.value !== v.caption && !confirm('Ungespeicherter Text geht verloren. Weiter?')) return;
+    if (p === 'text') return act('Neuer Text wird geschrieben …', () => regen(d.bundle ? 'bundle-hook-ai' : 'text'));
+    if (p === 'photo') return $('#pFile').click();
+    if (p === 'delete') {
+      if (!confirm('Beitrag endgültig löschen?')) return;
+      m.onclick = null; m.innerHTML = busy('Wird gelöscht …');
+      return api('/api/studio/drafts/' + id, { method: 'DELETE' }).then(() => { location.hash = 'start'; }, (e2) => renderPost(id, e2.message));
+    }
+    if (p === 'rejected' && !confirm('Beitrag ablehnen?')) return;
+    act('Wird gespeichert …', () => patch({ status: p }));
+  };
+}
+
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
 async function runCreate(text, job, back) {
   const m = $('#main');
@@ -498,6 +577,13 @@ async function runCreate(text, job, back) {
 
 const TABS = { start: renderStart, neu: renderNeu, kalender: () => renderSoon('Kalender'), mehr: () => renderSoon('Mehr') };
 function show(tab) {
+  const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
+  if (pm) {
+    for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === 'start');
+    if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+    $('#main').onkeydown = null;
+    return renderPost(pm[1]);
+  }
   if (!TABS[tab]) tab = 'start';
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === tab);
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
@@ -506,6 +592,7 @@ function show(tab) {
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); });
 show(location.hash.slice(1));
+window.addEventListener('hashchange', () => show(location.hash.slice(1)));
 document.addEventListener('visibilitychange', () => { if (!document.hidden && location.hash === '#start') renderStart(); });
 
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('/studio/app/sw.js', { scope: '/studio/app' }).catch(() => {});
