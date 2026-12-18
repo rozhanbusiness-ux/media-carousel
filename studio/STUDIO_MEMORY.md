@@ -552,3 +552,44 @@ guessing; keep answers short, few options.
 2. Then new app step 5: Kalender, then Mehr (Erbil prices, saved offers, library, music, accounts,
    logout); step 6 switch-over; then the single deploy.
 3. Waiting: TikTok review answer (demo video sent 2026-12-17).
+
+## 2026-12-18 (later): app structure for the weekly work and the reports (agreed with the client)
+Rule (client): build in a logical order, not here and there. Structure (the app's workflow) is
+separate from design (templates, text style, photo style).
+
+Built today on branch `studio` (not deployed): `365330c`/`d79830a` flexible flight price form
+(airport search from a built-in list, one-way / return, up to 6 flights, next flight copies the
+previous one, saved together via `/own-offers/batch`); `be68bdc` Neu by kind first (Flug,
+Pauschalreise, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus), then partner / photo or PDF / by
+hand / saved (partner only for flight + package; hotel partner offers need a new reader, ask the
+client how the partner offers hotels first; packages have no file/manual entry yet);
+`bae796a` flights read from a photo or PDF into the flight form (prices and uncertain fields
+framed yellow). "Eigene Angebote" in Mehr is now a duplicate - removal not yet approved.
+
+### Weekly workflow (order is fixed)
+0. Automatic: the app prepares next week's plan as empty slots from CONTENT_STRATEGY.md
+   (day, time, platforms, pillar, language; pillar shares 40/30/20/10, at most one post per day
+   per platform, Google twice a week 9-11 h German, Sunday rest, language rotation). The client
+   may change a slot. So WHEN and WHERE come first.
+1. The client opens a slot.
+2. WHAT: content type from the slot's pillar and its source (offer: partner / file / by hand,
+   as in Neu today; info: ideas from official sources; trust: by hand; closeness: occasion from
+   the season calendar).
+3. HOW: the format is chosen automatically from the content (one fact = single image; steps,
+   Q&A or several offers = carousel); one tap to change; story is always generated as an extra
+   size; Reel is an optional extra.
+4. Preview in the slot's language, approve or reject.
+5. Approve = scheduled at the slot's time automatically; shown in the calendar.
+"Neu" stays for unplanned posts (e.g. a good offer today), then a time is chosen.
+
+### Reports ("Zahlen" screen): weekly sheet of the six numbers + monthly target comparison
+| Number | Collected by |
+|---|---|
+| 1 sales (count + sum) | client uploads the Zoho report, app sums (direct link maybe later) |
+| 2 new WhatsApp chats | client types it (no API for the normal WhatsApp app) |
+| 3 source of new customers | client types it; campaign WhatsApp messages help |
+| 4 reach | app, from Meta / TikTok / Google |
+| 5 saves and sends | app |
+| 6 best / weakest post | app ranks, client adds a one-line note |
+Client: about 10 minutes on Sunday. Monthly screen compares sales with the monthly targets.
+Not checked yet: which statistics permissions Meta / TikTok / Google need (may need a new review).
