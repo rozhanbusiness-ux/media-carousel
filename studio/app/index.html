@@ -60,13 +60,19 @@ select.f{width:100%;background:var(--card);border:0;color:var(--ink);border-radi
 dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:18px;width:min(92vw,420px)}
 dialog::backdrop{background:#0009}dialog label{display:block;margin:8px 0}dialog input,dialog select{font:inherit;padding:8px;border-radius:8px;border:0;width:100%;box-sizing:border-box}
 dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gold)}
-.calh{display:flex;align-items:center;gap:8px;margin:6px 0 10px}.calh b{flex:1;text-align:center;font-size:17px}
-.calh button{background:var(--card);color:var(--ink);border:0;border-radius:10px;width:40px;height:36px;font:700 18px system-ui,sans-serif;cursor:pointer}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:3px;margin:4px 0 8px}.seg button{flex:1;background:none;color:var(--ink);border:0;border-radius:9px;padding:8px;font:600 14px system-ui,sans-serif;cursor:pointer}.seg button.on{background:var(--gold);color:#111}
+.calh{display:flex;align-items:center;gap:6px;margin:4px 0 10px}.calh b{flex:1;text-align:center;font-size:16px}
+.calh button{background:var(--card);color:var(--ink);border:0;border-radius:10px;min-width:40px;height:36px;padding:0 10px;font:700 15px system-ui,sans-serif;cursor:pointer}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:14px}
 .cal .wd{text-align:center;color:var(--mute);font-size:12px;padding:2px 0}
-.cal button{background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:10px;min-height:46px;padding:4px 2px;font:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px}
-.cal button.today{border-color:var(--gold)}.cal button.sel{background:var(--card2)}.cal .out{visibility:hidden}
-.dots{display:flex;gap:2px;flex-wrap:wrap;justify-content:center}.dots i{width:6px;height:6px;border-radius:50%;display:block}
+.cal button{background:var(--card);color:var(--ink);border:2px solid transparent;border-radius:10px;min-height:64px;padding:4px 2px;font:inherit;font-size:13px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:3px;overflow:hidden}
+.cal button.today{border-color:var(--gold)}.cal .out{visibility:hidden}.cal button.has{background:var(--card2)}
+.mini{display:flex;gap:2px;justify-content:center}.mini i{width:18px;height:18px;border-radius:4px;background:#333 center/cover;display:block}.cal small{color:var(--mute);font-size:11px}
+.ev{display:flex;gap:10px;background:var(--card);border-radius:14px;padding:10px;margin-bottom:8px;color:inherit;text-decoration:none;align-items:center}
+.ev.err{border-left:4px solid var(--red)}.ev .th{width:64px;height:64px;border-radius:10px;flex:none;background:var(--card2) center/cover no-repeat}
+.ev .x{flex:1;min-width:0}.ev .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev .tm{font:800 15px system-ui,sans-serif;color:var(--gold)}
+.chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.chip{font-size:12px;border-radius:20px;padding:2px 8px;background:var(--card2)}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute);font-size:13px;font-weight:700;text-transform:uppercase}.dayh.today{color:var(--gold)}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -710,57 +716,121 @@ async function shareFiles(d, v, b) {
   b.textContent = label + ' ✓ (Text kopiert)';
 }
 
-// ---------------- Kalender ----------------
+// ---------------- Kalender (Tag / Woche / Monat) ----------------
 const PCOLOR = { facebook: '#4a7dff', instagram: '#b45cff', tiktok: '#25f4ee', google: '#34a853' };
 const STATE_ICON = { planned: '⏰', published: '✓', failed: '⚠' };
-let cal = { ym: ymOf(new Date()), day: null, rows: null };
-async function renderKalender(keep) {
+const STATE_TXT = { planned: 'geplant', published: 'veröffentlicht', failed: 'fehlgeschlagen' };
+const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());
+const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
+const sameDay = (a, b) => a.toDateString() === b.toDateString();
+let cal = { view: 'week', date: dayStart(new Date()), months: {}, thumbs: {} };
+
+// Rows of every month touching [from, to) - the server groups by UTC month, so read one more on each side.
+async function calRows(from, to) {
+  const need = new Set();
+  for (let d = addDays(from, -1); d <= addDays(to, 1); d = addDays(d, 1)) need.add(ymOf(d));
+  const missing = [...need].filter((m) => !cal.months[m]);
+  const got = await Promise.all(missing.map((m) => api('/api/studio/schedule?month=' + m)));
+  missing.forEach((m, i) => { cal.months[m] = got[i]; });
+  const seen = new Set(), out = [];
+  for (const m of need) for (const r of cal.months[m]) {
+    const k = r.id + r.lang + r.platform + r.state + r.at;
+    const t = new Date(r.at);
+    if (!seen.has(k) && t >= from && t < to) { seen.add(k); out.push(r); }
+  }
+  return out;
+}
+// One card per post and time: the platforms are chips on it.
+function groupRows(rows) {
+  const g = new Map();
+  for (const r of rows) {
+    const k = r.id + '|' + r.lang + '|' + r.at.slice(0, 16);
+    if (!g.has(k)) g.set(k, { id: r.id, lang: r.lang, at: r.at, title: r.title, items: [] });
+    g.get(k).items.push(r);
+  }
+  return [...g.values()].sort((a, b) => a.at.localeCompare(b.at));
+}
+function evCard(e) {
+  const thumb = cal.thumbs[e.id] || '';
+  const bad = e.items.some((r) => r.state === 'failed');
+  const chips = e.items.map((r) => `<span class="chip" title="${esc(r.error || '')}"><span style="color:${PCOLOR[r.platform] || 'inherit'}">●</span> ${esc(PLATFORM[r.platform] || r.platform)} ${STATE_ICON[r.state] || ''}</span>`).join('');
+  const errs = e.items.filter((r) => r.state === 'failed').map((r) => `<div class="s" style="color:var(--red)">${esc(PLATFORM[r.platform])}: ${esc(String(r.error || '').replace(new RegExp('^' + (PLATFORM[r.platform] || '') + ':\\s*'), ''))}</div>`).join('');
+  const states = [...new Set(e.items.map((r) => STATE_TXT[r.state]))].join(', ');
+  return `<a class="ev ${bad ? 'err' : ''}" href="#post/${esc(e.id)}"><div class="th" style="${thumb ? `background-image:url('${esc(thumb)}')` : ''}"></div>
+    <div class="x"><div><span class="tm">${esc(time(e.at))}</span> <span class="note">· ${esc(LANG[e.lang] || e.lang)} · ${esc(states)}</span></div>
+    <div class="t">${esc(e.title)}</div><div class="chips">${chips}</div>${errs}</div></a>`;
+}
+function calRange() {
+  const d = cal.date;
+  if (cal.view === 'day') return [d, addDays(d, 1)];
+  if (cal.view === 'week') { const mon = addDays(d, -((d.getDay() + 6) % 7)); return [mon, addDays(mon, 7)]; }
+  const first = new Date(d.getFullYear(), d.getMonth(), 1);
+  return [first, new Date(d.getFullYear(), d.getMonth() + 1, 1)];
+}
+function calTitle([from, to]) {
+  const f = (x, o) => x.toLocaleDateString('de-DE', o);
+  if (cal.view === 'day') return f(from, { weekday: 'long', day: 'numeric', month: 'long' });
+  if (cal.view === 'week') { const end = addDays(to, -1); return `${f(from, { day: 'numeric', month: 'short' })} – ${f(end, { day: 'numeric', month: 'short', year: 'numeric' })}`; }
+  return f(from, { month: 'long', year: 'numeric' });
+}
+async function renderKalender() {
   const m = $('#main');
   m.onclick = null;
-  const [y, mo] = cal.ym.split('-').map(Number);
-  const first = new Date(y, mo - 1, 1);
-  const prevYm = ymOf(new Date(y, mo - 2, 1)), nextYm = ymOf(new Date(y, mo, 1));
-  const title = first.toLocaleDateString('de-DE', { month: 'long', year: 'numeric' });
-  m.innerHTML = `<h1>Kalender</h1><div class="calh"><button data-c="prev" aria-label="Voriger Monat">‹</button><b>${esc(title)}</b><button data-c="next" aria-label="Nächster Monat">›</button></div><p class="note">Wird geladen …</p>`;
-  let rows = keep && cal.rows;
-  if (!rows) try {
-    // The server groups by UTC month: read the neighbours too and keep the local month only.
-    rows = (await Promise.all([prevYm, cal.ym, nextYm].map((x) => api('/api/studio/schedule?month=' + x)))).flat()
-      .filter((r) => ymOf(new Date(r.at)) === cal.ym);
-    cal.rows = rows;
+  const range = calRange();
+  const head = `<h1>Kalender</h1><div class="seg">${[['day', 'Tag'], ['week', 'Woche'], ['month', 'Monat']].map(([v, t]) => `<button data-v="${v}" class="${cal.view === v ? 'on' : ''}">${t}</button>`).join('')}</div>
+    <div class="calh"><button data-c="-1" aria-label="Zurück">‹</button><b>${esc(calTitle(range))}</b><button data-c="1" aria-label="Weiter">›</button><button data-c="0">Heute</button></div>`;
+  m.innerHTML = head + '<p class="note">Wird geladen …</p>';
+  let rows;
+  try {
+    rows = await calRows(...range);
+    if (!Object.keys(cal.thumbs).length) for (const d of await api('/api/studio/drafts').catch(() => [])) cal.thumbs[d.id] = draftThumb(d);
   } catch (err) {
-    m.innerHTML = `<h1>Kalender</h1><div class="card err"><div class="x"><div class="t">Daten konnten nicht geladen werden</div><div class="s">${esc(err.message)}</div></div></div>`;
-    return;
+    m.innerHTML = head + `<div class="card err"><div class="x"><div class="t">Daten konnten nicht geladen werden</div><div class="s">${esc(err.message)}</div></div></div>`;
+    bindCal(m); return;
   }
-  const byDay = {};
-  for (const r of rows) (byDay[new Date(r.at).getDate()] = byDay[new Date(r.at).getDate()] || []).push(r);
-  const now = new Date();
-  const isThis = ymOf(now) === cal.ym;
-  const days = new Date(y, mo, 0).getDate();
-  if (!cal.day || cal.day > days) cal.day = isThis ? now.getDate() : (Object.keys(byDay).map(Number).sort((a, b) => a - b)[0] || 1);
-  const lead = (first.getDay() + 6) % 7; // Monday first
-  let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wd">${w}</div>`).join('');
-  for (let i = 0; i < lead; i++) g += '<button class="out" disabled></button>';
-  for (let dd = 1; dd <= days; dd++) {
-    const list = byDay[dd] || [];
-    const cls = [isThis && dd === now.getDate() ? 'today' : '', dd === cal.day ? 'sel' : ''].join(' ');
-    g += `<button class="${cls}" data-day="${dd}">${dd}<span class="dots">${list.slice(0, 8).map((r) => `<i style="background:${r.state === 'failed' ? 'var(--red)' : PCOLOR[r.platform] || '#999'}"></i>`).join('')}</span></button>`;
+  const today = new Date();
+  const events = groupRows(rows);
+  const onDay = (d) => events.filter((e) => sameDay(new Date(e.at), d));
+  let body = '';
+  if (cal.view === 'day') {
+    const ev = onDay(range[0]);
+    body = ev.length ? ev.map(evCard).join('') : '<div class="empty">An diesem Tag ist nichts geplant oder veröffentlicht.</div>';
+  } else if (cal.view === 'week') {
+    for (let d = range[0]; d < range[1]; d = addDays(d, 1)) {
+      const ev = onDay(d);
+      body += `<div class="dayh ${sameDay(d, today) ? 'today' : ''}"><span>${esc(d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' }))}</span><span>${ev.length || ''}</span></div>`;
+      body += ev.length ? ev.map(evCard).join('') : '<div class="note" style="padding:0 4px 4px">—</div>';
+    }
+  } else {
+    let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wd">${w}</div>`).join('');
+    for (let i = 0; i < (range[0].getDay() + 6) % 7; i++) g += '<button class="out" disabled></button>';
+    for (let d = range[0]; d < range[1]; d = addDays(d, 1)) {
+      const ev = onDay(d);
+      const bad = ev.some((e) => e.items.some((r) => r.state === 'failed'));
+      const thumbs = ev.slice(0, 2).map((e) => `<i style="${cal.thumbs[e.id] ? `background-image:url('${esc(cal.thumbs[e.id])}')` : ''}"></i>`).join('');
+      g += `<button class="${sameDay(d, today) ? 'today' : ''} ${ev.length ? 'has' : ''}" data-day="${d.getDate()}" ${bad ? 'style="border-color:var(--red)"' : ''}>${d.getDate()}${ev.length ? `<span class="mini">${thumbs}</span><small>${ev.length} ${ev.length === 1 ? 'Beitrag' : 'Beiträge'}</small>` : ''}</button>`;
+    }
+    body = `<div class="cal">${g}</div><p class="note">Tag antippen für die Einzelheiten.</p>`;
   }
-  const sel = (byDay[cal.day] || []).sort((a, b) => a.at.localeCompare(b.at));
-  const dayTitle = new Date(y, mo - 1, cal.day).toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
-  const list = sel.length ? sel.map((r) => `<a class="card ${r.state === 'failed' ? 'err' : ''}" href="#post/${esc(r.id)}"><div class="x"><div class="t">${STATE_ICON[r.state] || ''} ${esc(r.title)}</div>
-      <div class="s">${esc(time(r.at))} · <span style="color:${PCOLOR[r.platform] || 'inherit'}">●</span> ${esc(PLATFORM[r.platform] || r.platform)} · ${esc(LANG[r.lang] || r.lang)} · ${r.state === 'published' ? 'veröffentlicht' + (r.late ? ' (verspätet)' : '') : r.state === 'failed' ? 'fehlgeschlagen: ' + esc(r.error) : 'geplant'}</div></div></a>`).join('')
-    : '<div class="empty">An diesem Tag ist nichts geplant oder veröffentlicht.</div>';
-  m.innerHTML = `<h1>Kalender</h1><div class="calh"><button data-c="prev" aria-label="Voriger Monat">‹</button><b>${esc(title)}</b><button data-c="next" aria-label="Nächster Monat">›</button></div>
-    <div class="cal">${g}</div><h2>${esc(dayTitle)} <span class="pill grn">${sel.length}</span></h2>${list}
-    <p class="note">${Object.entries(PCOLOR).map(([p, c]) => `<span style="color:${c}">●</span> ${PLATFORM[p]}`).join(' &nbsp; ')} &nbsp; <span style="color:var(--red)">●</span> Fehler</p>`;
+  m.innerHTML = head + body + `<p class="note" style="margin-top:12px">${Object.entries(PCOLOR).map(([p, c]) => `<span style="color:${c}">●</span> ${PLATFORM[p]}`).join(' &nbsp; ')} &nbsp; ⏰ geplant ✓ veröffentlicht ⚠ Fehler</p>`;
+  bindCal(m);
+}
+function bindCal(m) {
   m.onclick = (e) => {
+    const v = e.target.closest('[data-v]');
+    if (v) { cal.view = v.dataset.v; return renderKalender(); }
     const c = e.target.closest('[data-c]');
-    if (c) { cal = { ym: c.dataset.c === 'prev' ? prevYm : nextYm, day: null, rows: null }; return renderKalender(); }
-    const d = e.target.closest('[data-day]');
-    if (d) { cal.day = Number(d.dataset.day); renderKalender(true); }
+    if (c) {
+      const n = Number(c.dataset.c), d = cal.date;
+      cal.date = n === 0 ? dayStart(new Date()) : cal.view === 'day' ? addDays(d, n) : cal.view === 'week' ? addDays(d, 7 * n) : new Date(d.getFullYear(), d.getMonth() + n, 1);
+      return renderKalender();
+    }
+    const day = e.target.closest('[data-day]');
+    if (day) { cal.date = new Date(cal.date.getFullYear(), cal.date.getMonth(), Number(day.dataset.day)); cal.view = 'day'; renderKalender(); }
   };
 }
+// Fresh data every time the Kalender tab is opened.
+function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 
 // ---------------- Mehr ----------------
 const MORE = [
@@ -840,7 +910,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: renderKalender, mehr: renderMehr, konten: renderKonten };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
