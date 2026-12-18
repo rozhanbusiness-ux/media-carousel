@@ -34,6 +34,28 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mute);font-weight:700;letter-spa
 .empty{background:var(--card);border-radius:14px;padding:14px;color:var(--mute);font-size:14px}
 .soon{background:var(--card);border-radius:14px;padding:18px;color:var(--mute)}
 .soon a{color:var(--gold)}
+.way{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;font:inherit}
+.way i{font-style:normal;font-size:28px}.way small{display:block;color:var(--mute);font-size:13px}
+.way:disabled{opacity:.45;cursor:default}
+.seg{display:flex;background:var(--card);border-radius:12px;padding:4px;margin:0 0 10px}
+.seg button{flex:1;border:0;background:none;color:var(--ink);padding:10px;border-radius:9px;font:600 15px system-ui,sans-serif;cursor:pointer}
+.seg button.on{background:var(--gold);color:#111}
+select.f{width:100%;background:var(--card);border:0;color:var(--ink);border-radius:12px;padding:12px;font:16px system-ui,sans-serif;margin-bottom:10px}
+.offer{display:flex;gap:12px;align-items:center;background:var(--card);border-radius:14px;padding:12px;margin-bottom:8px;cursor:pointer;border:2px solid transparent}
+.offer.on{border-color:var(--gold)}
+.offer .x{flex:1}.offer .t{font-weight:600}.offer .s{color:var(--mute);font-size:13px}
+.offer .pr{font-weight:800;color:var(--gold);white-space:nowrap;text-align:right}.offer .pr small{display:block;color:var(--mute);font-weight:400;font-size:11px}
+.offer .box{width:24px;height:24px;border-radius:7px;border:2px solid var(--mute);flex:none;display:grid;place-items:center;font-size:15px;color:#111}
+.offer.on .box{background:var(--gold);border-color:var(--gold)}
+.bar{position:sticky;bottom:0;background:var(--bg);padding:10px 0 4px}
+.big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
+.big:disabled{opacity:.45;cursor:default}
+.back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
+.spin{width:54px;height:54px;border-radius:50%;border:5px solid var(--card2);border-top-color:var(--gold);margin:40px auto 16px;animation:s 1s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.spin{animation:none}}
+.center{text-align:center}
+.legal{color:var(--mute);font-size:12px;margin:8px 0 0}
 nav{display:flex;background:var(--bar);border-top:1px solid #1e2a55;padding:6px 0 calc(env(safe-area-inset-bottom,0px) + 6px)}
 nav button{flex:1;background:none;border:0;color:var(--mute);font:600 11px system-ui,sans-serif;padding:6px 0;cursor:pointer;min-height:52px}
 nav button i{display:block;font-style:normal;font-size:20px}
@@ -76,10 +98,12 @@ const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':
 const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
 const LANG = { de: 'Deutsch', ar: 'Arabisch', ckb: 'Kurdisch' };
 
-async function api(url) {
-  const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
-  if (!res.ok) throw new Error(url + ': ' + res.status);
-  return res.json();
+async function api(url, opts = {}) {
+  const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store', ...opts,
+    headers: opts.body ? { 'Content-Type': 'application/json' } : undefined });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(data.error || (url + ': ' + res.status));
+  return data;
 }
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -152,11 +176,133 @@ function renderSoon(title) {
   $('#main').innerHTML = `<h1>${esc(title)}</h1><div class="soon">Dieser Bereich kommt im nächsten Schritt. Bis dahin: <a href="${OLD}">altes Studio öffnen</a>.</div>`;
 }
 
-const TABS = { start: renderStart, neu: () => renderSoon('Neu'), kalender: () => renderSoon('Kalender'), mehr: () => renderSoon('Mehr') };
+
+// ---------------- Neu ----------------
+const WAYS = [
+  { id: 'partner', i: '✈️', t: 'Partner-Angebote', s: 'Live-Angebote von specials.de' },
+  { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Angebot eines Anbieters hochladen', soon: true },
+  { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote', soon: true },
+  { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot oder Info selbst eingeben', soon: true },
+];
+function renderNeu() {
+  $('#main').innerHTML = '<h1>Neu</h1><p class="note">Angebot wählen – den Rest bereitet die App vor.</p>' +
+    WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? 'kommt bald' : w.s)}</small></span></button>`).join('');
+  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (b && b.dataset.way === 'partner') renderPartner(); };
+}
+
+const MAX_PICK = 6;
+const fmtDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
+const fmtPrice = (p) => String(p == null ? '' : p).replace('.', ',');
+const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const partner = { kind: 'flight', month: '', list: [], pick: [] };
+
+function renderPartner() {
+  const now = new Date();
+  const opts = ['<option value="">Alle Monate</option>'];
+  for (let i = 0; i < 12; i++) {
+    const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
+    opts.push(`<option value="${ymOf(d)}">${MONTHS[d.getMonth()]} ${d.getFullYear()}</option>`);
+  }
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Partner-Angebote</h1>
+    <div class="seg"><button data-kind="flight">Flüge</button><button data-kind="package">Pakete</button></div>
+    <select class="f" id="pMonth" aria-label="Monat">${opts.join('')}</select>
+    <div id="pList"></div>
+    <div class="bar"><button class="big" id="pGo" disabled>Angebot wählen</button>
+    <p class="legal">Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.</p></div>`;
+  $('#pMonth').value = partner.month;
+  $('#main').onclick = (e) => {
+    if (e.target.closest('[data-act="back"]')) return renderNeu();
+    const k = e.target.closest('[data-kind]');
+    if (k && k.dataset.kind !== partner.kind) { partner.kind = k.dataset.kind; partner.pick = []; return loadPartner(); }
+    const o = e.target.closest('[data-key]');
+    if (o) togglePick(o.dataset.key);
+    if (e.target.closest('#pGo')) createFromPartner();
+  };
+  $('#main').onkeydown = (e) => { const o = e.target.closest('[data-key]'); if (o && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); togglePick(o.dataset.key); } };
+  $('#pMonth').onchange = () => { partner.month = $('#pMonth').value; partner.pick = []; loadPartner(); };
+  loadPartner();
+}
+
+async function loadPartner() {
+  for (const b of document.querySelectorAll('[data-kind]')) b.classList.toggle('on', b.dataset.kind === partner.kind);
+  $('#pList').innerHTML = '<p class="note">Angebote werden geladen …</p>';
+  updatePickBar();
+  try {
+    partner.list = await api(`/api/studio/offer-choices?kind=${partner.kind}&month=${partner.month}`);
+  } catch (err) {
+    $('#pList').innerHTML = `<div class="card err"><div class="x"><div class="t">Angebote nicht erreichbar</div><div class="s">${esc(err.message)}</div></div></div>`;
+    return;
+  }
+  drawPartner();
+}
+
+function offerRow(o) {
+  const on = partner.pick.includes(o.key);
+  const title = partner.kind === 'package' ? `${o.to} – ${o.hotel}` : `${o.from} → ${o.to}`;
+  const sub = partner.kind === 'package' ? (o.dest || '')
+    : `${fmtDate(o.departureDate)}${o.returnDate ? ' – ' + fmtDate(o.returnDate) + ' · Hin & zurück' : ' · nur Hinflug'}`;
+  return `<div class="offer ${on ? 'on' : ''}" data-key="${esc(o.key)}" role="checkbox" aria-checked="${on}" tabindex="0">
+    <div class="box">${on ? '✓' : ''}</div>
+    <div class="x"><div class="t">${o.own ? '⭐ ' : ''}${esc(title)}</div><div class="s">${esc(sub)}</div></div>
+    <div class="pr"><small>ab</small>${esc(fmtPrice(o.price))} €</div></div>`;
+}
+function drawPartner() {
+  $('#pList').innerHTML = partner.list.length ? partner.list.map(offerRow).join('')
+    : '<div class="empty">Keine Angebote in diesem Monat – anderen Monat wählen.</div>';
+  updatePickBar();
+}
+function togglePick(key) {
+  if (partner.pick.includes(key)) partner.pick = partner.pick.filter((k) => k !== key);
+  else if (partner.pick.length < MAX_PICK) partner.pick.push(key);
+  else return toast(`Höchstens ${MAX_PICK} Angebote.`);
+  drawPartner();
+}
+function updatePickBar() {
+  const n = partner.pick.length, b = $('#pGo');
+  if (!b) return;
+  b.disabled = !n;
+  b.textContent = !n ? 'Angebot wählen' : n === 1 ? 'Beitrag erstellen (1 Angebot)' : `Karussell erstellen (${n} Angebote)`;
+}
+function toast(t) { const b = $('#pGo'); if (b) { b.textContent = t; setTimeout(updatePickBar, 1800); } }
+
+async function createFromPartner() {
+  const keys = partner.pick.slice(), kind = partner.kind, month = partner.month;
+  if (!keys.length) return;
+  const m = $('#main');
+  m.onclick = null;
+  m.innerHTML = `<div class="spin"></div><p class="center" id="pState">${keys.length === 1 ? 'Beitrag' : 'Karussell'} wird erstellt …</p><p class="note center">Das kann einige Minuten dauern. Die App kann solange offen bleiben.</p>`;
+  try {
+    if (keys.length === 1) {
+      await api('/api/studio/drafts/pick', { method: 'POST', body: JSON.stringify({ kind, key: keys[0], month }) });
+    } else {
+      await api('/api/studio/drafts/bundle', { method: 'POST', body: JSON.stringify({ kind, keys, month, style: 'flight-simple' }) });
+      const t0 = Date.now();
+      for (;;) {
+        await new Promise((r) => setTimeout(r, 5000));
+        const job = await api('/api/studio/drafts/bundle/status');
+        if (!job.running) { if (job.error) throw new Error(job.error); break; }
+        if (Date.now() - t0 > 15 * 60000) throw new Error('Dauert zu lange – bitte später auf Start nachsehen.');
+        const st = $('#pState'); if (st) st.textContent = `Karussell wird erstellt … (${Math.round((Date.now() - t0) / 1000)} s)`;
+      }
+    }
+    partner.pick = [];
+    m.innerHTML = `<div class="check center" style="font-size:44px;margin-top:30px">✅</div><h1 class="center">Fertig</h1>
+      <p class="note center">Der Entwurf wartet jetzt auf Start unter „Zur Freigabe“.</p>
+      <button class="big" data-go="start">Zu Start</button>`;
+  } catch (err) {
+    const busy = /already generating/.test(err.message);
+    m.innerHTML = `<h1>Nicht erstellt</h1><div class="card err"><div class="x"><div class="t">${busy ? 'Es wird gerade schon etwas erstellt.' : 'Fehler'}</div><div class="s">${esc(busy ? 'Bitte kurz warten und noch einmal versuchen.' : err.message)}</div></div></div>
+      <button class="big" data-go="partner">Zurück zur Liste</button>`;
+  }
+  m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else renderPartner(); };
+}
+
+const TABS = { start: renderStart, neu: renderNeu, kalender: () => renderSoon('Kalender'), mehr: () => renderSoon('Mehr') };
 function show(tab) {
   if (!TABS[tab]) tab = 'start';
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === tab);
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
+  $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
 }
 $('#nav').addEventListener('click', (e) => { const b = e.target.closest('button[data-tab]'); if (b) show(b.dataset.tab); });

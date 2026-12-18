@@ -375,6 +375,9 @@ async function offerChoices(kind, month = '') {
     // Flights home may repeat the destination from another departure city (same rule as bundle.js).
     dest: o.kind === 'package' ? (o.country || destKey(o)) : HOME.has(o.to.code) ? `${(o.from && (o.from.code || o.from.name)) || ''}-${o.to.code}` : destKey(o),
     label: (o.own ? '⭐ ' : '') + (o.kind === 'package' ? `${o.to.name} – ${o.hotel}` : `${o.from.name} → ${o.to.name} (${o.departureDate})`),
+    // Plain fields for the new studio app (display only).
+    own: !!o.own, from: (o.from && o.from.name) || '', to: (o.to && o.to.name) || '', hotel: o.hotel || '',
+    departureDate: o.departureDate || '', returnDate: o.returnDate || '',
   }));
 }
 
