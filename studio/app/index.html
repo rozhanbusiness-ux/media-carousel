@@ -55,6 +55,11 @@ select.f{width:100%;background:var(--card);border:0;color:var(--ink);border-radi
 .row2{display:flex;gap:8px;margin:10px 0}.row2>*{flex:1}
 .sec{display:block;width:100%;background:var(--card);color:var(--ink);border:0;border-radius:14px;padding:13px;font:600 15px system-ui,sans-serif;cursor:pointer;text-align:center;text-decoration:none}
 .sec.red{color:var(--red)}
+.pl{display:flex;gap:8px;align-items:center;background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.pl .x{flex:1}.pl .s{color:var(--mute);font-size:13px}.pl a,.pl button{background:var(--card2);color:var(--ink);border:0;border-radius:10px;padding:8px 10px;font:inherit;font-size:13px;cursor:pointer;text-decoration:none}
+dialog{background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:18px;width:min(92vw,420px)}
+dialog::backdrop{background:#0009}dialog label{display:block;margin:8px 0}dialog input,dialog select{font:inherit;padding:8px;border-radius:8px;border:0;width:100%;box-sizing:border-box}
+dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gold)}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -491,6 +496,7 @@ function renderManual() {
 const STATUS = { pending: ['Wartet auf Freigabe', 'yel'], approved: ['Freigegeben', 'grn'], rejected: ['Abgelehnt', 'red'] };
 let post = { id: null, lang: null };
 async function renderPost(id, msg) {
+  await loadReady();
   const m = $('#main');
   m.onclick = null;
   if (post.id !== id) post = { id, lang: null };
@@ -501,7 +507,8 @@ async function renderPost(id, msg) {
   const vs = d.versions || [];
   if (!vs.some((v) => v.lang === post.lang)) post.lang = (vs[0] || {}).lang;
   const v = vs.find((x) => x.lang === post.lang) || { files: [], caption: '' };
-  const size = (v.files.find((f) => f.size === 'post') || v.files[0] || {}).size;
+  const feedSize = ['square', 'portrait'].find((z) => v.files.some((f) => f.size === z));
+  const size = feedSize || (v.files[0] || {}).size;
   const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide);
   const [st, cls] = STATUS[d.status] || [d.status, 'yel'];
   const busy = (t) => `<div class="spin"></div><p class="center">${esc(t)}</p>`;
@@ -519,7 +526,11 @@ async function renderPost(id, msg) {
     `<a class="sec" href="${OLD}">Mehr ändern im alten Studio</a>`;
   h += '<h2>Entscheidung</h2>';
   if (d.status === 'pending') h += '<button class="big" data-p="approved">Freigeben</button><div class="row2"><button class="sec red" data-p="rejected">Ablehnen</button></div>';
-  if (d.status === 'approved') h += '<p class="note">Freigegeben. Veröffentlichen und Planen kommen im nächsten Schritt.</p><div class="row2"><button class="sec" data-p="pending">Freigabe zurücknehmen</button></div>';
+  if (d.status === 'approved') h += '<div class="row2"><button class="sec" data-p="pending">Freigabe zurücknehmen</button></div>';
+  h += publishHtml(d, v, !!feedSize);
+  h += '<h2>Herunterladen</h2><div class="row2">' + (feedSize ? '<button class="sec" data-p="dl" data-kind="' + feedSize + '">Beitrag-Bilder</button>' : '') +
+    (v.files.some((f) => f.size === 'story') ? '<button class="sec" data-p="dl" data-kind="story">Story-Bilder</button>' : '') +
+    '</div><button class="sec" data-p="copy">Text kopieren</button>';
   if (d.status === 'rejected') h += '<div class="row2"><button class="sec" data-p="pending">Wiederherstellen</button><button class="sec red" data-p="delete">Löschen</button></div>';
   m.innerHTML = h;
 
@@ -545,6 +556,12 @@ async function renderPost(id, msg) {
     const b = e.target.closest('[data-p]'); if (!b) return;
     const p = b.dataset.p;
     if (p === 'save') return act('Wird gespeichert …', () => patch({ lang: post.lang, caption: cap.value }));
+    if (p === 'copy') return copyText(cap.value, b);
+    if (p === 'dl') return shareFiles(d, v, b);
+    if (['pub', 'plan', 'pnow', 'pdel'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
+    if (p === 'pub' || p === 'plan') return publishFlow(d, v, p, b.dataset.pf ? [b.dataset.pf] : null).then((r) => r && act(r.text, r.job));
+    if (p === 'pnow') { if (!confirm(`Jetzt auf ${PLATFORM[b.dataset.pf]} veröffentlichen? Das ist sofort sichtbar.`)) return; return act('Wird veröffentlicht … (bis zu 2 Minuten)', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}/now`, { method: 'POST' })); }
+    if (p === 'pdel') { if (!confirm(`Planung für ${PLATFORM[b.dataset.pf]} löschen?`)) return; return act('Wird gelöscht …', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}`, { method: 'DELETE' })); }
     if (cap.value !== v.caption && !confirm('Ungespeicherter Text geht verloren. Weiter?')) return;
     if (p === 'text') return act('Neuer Text wird geschrieben …', () => regen(d.bundle ? 'bundle-hook-ai' : 'text'));
     if (p === 'photo') return $('#pFile').click();
@@ -556,6 +573,132 @@ async function renderPost(id, msg) {
     if (p === 'rejected' && !confirm('Beitrag ablehnen?')) return;
     act('Wird gespeichert …', () => patch({ status: p }));
   };
+}
+
+// ---- Veröffentlichen / Planen / Herunterladen ----
+let ready = null; // which platforms the server can publish to
+async function loadReady() {
+  if (ready) return;
+  const [m, t] = await Promise.all([api('/api/studio/meta-status').catch(() => ({})), api('/api/studio/tiktok/status').catch(() => ({}))]);
+  ready = ['facebook', 'instagram', 'tiktok'].filter((p) => (p === 'tiktok' ? t.connected : m.configured));
+}
+function publishHtml(d, v, hasFeed) {
+  let h = '<h2>Veröffentlichen</h2>';
+  if (d.status !== 'approved') return h + '<div class="empty">Erst freigeben, dann veröffentlichen oder planen.</div>';
+  if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>';
+  if (!ready.length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>';
+  const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
+  for (const p of ready) {
+    const done = pubd[p], e = plans[p];
+    if (done) h += `<div class="pl"><div class="x"><b>✓ ${PLATFORM[p]}</b><div class="s">${esc(dayTime(done.at))}${done.privacy === 'SELF_ONLY' ? ' · privat' : ''}${done.pending ? ' · TikTok verarbeitet noch' : ''}</div></div>${done.url ? `<a href="${esc(done.url)}" target="_blank" rel="noopener">Ansehen</a>` : ''}</div>`;
+    else if (e) h += `<div class="pl"><div class="x"><b>${e.state === 'failed' ? '⚠' : '⏰'} ${PLATFORM[p]}</b><div class="s">${esc(dayTime(e.at))}${e.state === 'failed' ? ' · fehlgeschlagen: ' + esc(e.error || '') : ' · geplant'}</div></div><button data-p="pnow" data-pf="${p}">${e.state === 'failed' ? 'Erneut versuchen' : 'Jetzt'}</button><button data-p="pdel" data-pf="${p}" title="Planung löschen">✕</button></div>`;
+    else h += `<div class="pl"><div class="x"><b>${PLATFORM[p]}</b><div class="s">noch nicht veröffentlicht</div></div></div>`;
+  }
+  if (ready.some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
+  return h;
+}
+function localInput(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`; }
+function dialog(html, read) {
+  return new Promise((resolve) => {
+    const dlg = document.createElement('dialog');
+    dlg.innerHTML = `<form method="dialog">${html}<div class="row2"><button value="cancel" class="sec">Abbrechen</button><button value="ok" class="big">OK</button></div></form>`;
+    document.body.append(dlg);
+    const f = dlg.querySelector('form');
+    if (read.init) read.init(f);
+    dlg.onclose = () => { const r = dlg.returnValue === 'ok' ? read(f) : null; dlg.remove(); resolve(r); };
+    dlg.showModal();
+  });
+}
+const PRIVACY = { PUBLIC_TO_EVERYONE: 'Öffentlich', MUTUAL_FOLLOW_FRIENDS: 'Freunde', FOLLOWER_OF_CREATOR: 'Follower', SELF_ONLY: 'Nur ich (privat)' };
+// TikTok's Direct Post rules: show the account, privacy chosen by the user (no default),
+// comments, commercial-content disclosure and the music usage confirmation.
+async function tiktokOptions(caption) {
+  const info = await api('/api/studio/tiktok/creator');
+  const read = (f) => {
+    const r = { title: f.title.value.trim(), privacy: f.privacy.value, allowComments: f.comments.checked && !info.commentDisabled,
+      brandOrganic: f.commercial.checked && f.organic.checked, brandContent: f.commercial.checked && f.branded.checked };
+    if (!r.privacy || (f.commercial.checked && !r.brandOrganic && !r.brandContent)) { alert('Bitte Sichtbarkeit und Kennzeichnung wählen.'); return null; }
+    return r;
+  };
+  read.init = (f) => {
+    const sync = () => {
+      const on = f.commercial.checked;
+      f.querySelector('.cm').hidden = !on;
+      f.querySelector('.tn').textContent = on ? (f.branded.checked ? 'Wird als „Bezahlte Partnerschaft“ gekennzeichnet.' : f.organic.checked ? 'Wird als „Werbeinhalt“ gekennzeichnet.' : 'Bitte mindestens eine Option wählen.') : '';
+      const priv = f.privacy.querySelector('option[value="SELF_ONLY"]');
+      if (priv) priv.disabled = on && f.branded.checked;
+      if (on && f.branded.checked && f.privacy.value === 'SELF_ONLY') f.privacy.value = '';
+    };
+    f.onchange = sync; sync();
+  };
+  return dialog(`<h2>TikTok</h2><p>Konto: <b>${esc(info.nickname || info.username || '')}</b></p>
+    <label>Titel (max. 90 Zeichen)<input name="title" maxlength="90"></label>
+    <p class="note">Beschreibung: der Text des Beitrags (${caption.length} Zeichen).</p>
+    <label>Wer darf den Beitrag sehen?<select name="privacy"><option value="">– bitte wählen –</option>${info.privacyOptions.map((p) => `<option value="${esc(p)}">${esc(PRIVACY[p] || p)}</option>`).join('')}</select></label>
+    <label><input type="checkbox" name="comments" ${info.commentDisabled ? 'disabled' : 'checked'}>Kommentare erlauben</label>
+    <label><input type="checkbox" name="commercial">Dieser Beitrag bewirbt ein Unternehmen</label>
+    <div class="cm" hidden><label><input type="checkbox" name="organic" checked>Eigenes Unternehmen (Media Travel)</label><label><input type="checkbox" name="branded">Bezahlte Partnerschaft (Marke eines Dritten)</label></div>
+    <p class="note tn"></p>
+    <p class="note">Mit dem Veröffentlichen stimmst du der <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a> von TikTok zu.</p>`, read);
+}
+// Returns { text, job } for the busy screen, or null when cancelled.
+async function publishFlow(d, v, mode) {
+  const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
+  const open = ready.filter((p) => !pubd[p] && !plans[p]);
+  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
+  const choice = await dialog(`<h2>${mode === 'plan' ? 'Planen' : 'Jetzt veröffentlichen'} (${esc(LANG[v.lang] || v.lang)})</h2>
+    ${mode === 'plan' ? `<label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>` : '<p class="note">Das ist sofort öffentlich sichtbar.</p>'}
+    ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}</label>`).join('')}
+    ${mode === 'plan' ? '<p class="note">Wird der Beitrag später geändert, wird die Planung gelöscht.</p>' : ''}`,
+  (f) => ({ at: f.at ? f.at.value : null, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }));
+  if (!choice || !choice.platforms.length) return null;
+  let at = null;
+  if (mode === 'plan') { at = new Date(choice.at); if (!(at.getTime() > Date.now() + 60000)) { alert('Bitte einen Zeitpunkt in der Zukunft wählen.'); return null; } }
+  let tt;
+  if (choice.platforms.includes('tiktok')) { tt = await tiktokOptions(v.caption); if (!tt) return null; }
+  const body = (p) => JSON.stringify({ lang: v.lang, platform: p, caption: v.caption, tiktok: p === 'tiktok' ? tt : undefined, ...(at ? { at: at.toISOString() } : {}) });
+  return {
+    text: mode === 'plan' ? 'Wird geplant …' : 'Wird veröffentlicht … (bis zu 2 Minuten je Plattform)',
+    job: async () => {
+      const done = [];
+      for (const p of choice.platforms) {
+        try { await api(`/api/studio/drafts/${d.id}/${mode === 'plan' ? 'schedule' : 'publish'}`, { method: 'POST', body: body(p) }); done.push(PLATFORM[p]); }
+        catch (err) { throw new Error((done.length ? `${done.join(', ')} erledigt. ` : '') + `${PLATFORM[p]}: ${err.message}`); }
+      }
+    },
+  };
+}
+async function copyText(text, b) {
+  try { await navigator.clipboard.writeText(text); b.textContent = '✓ Kopiert'; } catch { b.textContent = 'Kopieren nicht möglich'; }
+  setTimeout(() => { b.textContent = 'Text kopieren'; }, 1800);
+}
+// The phone's share sheet must open right after a tap: first tap loads the slides, second tap shares.
+const shareCache = new Map();
+async function shareFiles(d, v, b) {
+  const key = `${d.id}|${v.lang}|${b.dataset.kind}|${d.updatedAt || ''}`;
+  const label = b.dataset.kind === 'story' ? 'Story-Bilder' : 'Beitrag-Bilder';
+  if (!shareCache.has(key)) {
+    b.disabled = true; b.textContent = 'Wird vorbereitet …';
+    try {
+      const name = String((d.offer && d.offer.to && d.offer.to.name) || 'media').replace(/[^\w.-]+/g, '_');
+      const list = v.files.filter((f) => f.size === b.dataset.kind).sort((x, y) => x.slide - y.slide);
+      shareCache.set(key, await Promise.all(list.map(async (f) => {
+        const blob = await (await fetch(f.url)).blob();
+        return new File([blob], `media-${name}-${f.size}-${f.slide}.jpg`, { type: blob.type || 'image/jpeg' });
+      })));
+      b.textContent = '📲 Jetzt teilen';
+    } catch (err) { b.textContent = label; alert('Fehler: ' + err.message); }
+    b.disabled = false;
+    return;
+  }
+  const files = shareCache.get(key);
+  try { await navigator.clipboard.writeText(v.caption); } catch { /* text can still be copied by hand */ }
+  if (navigator.canShare && navigator.canShare({ files })) {
+    try { await navigator.share({ files }); } catch (err) { if (err.name !== 'AbortError') alert('Fehler: ' + err.message); }
+  } else {
+    for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  }
+  b.textContent = label + ' ✓ (Text kopiert)';
 }
 
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
