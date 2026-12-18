@@ -191,29 +191,31 @@ function renderSoon(title) {
 const WAYS = [
   { id: 'partner', i: '✈️', t: 'Partner-Angebote', s: 'Live-Angebote von specials.de' },
   { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Flug, Flusskreuzfahrt oder Ferienhaus eines Anbieters' },
-  { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote', soon: true },
+  { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote' },
   { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot oder Info selbst eingeben', soon: true },
 ];
 function renderNeu() {
   $('#main').innerHTML = '<h1>Neu</h1><p class="note">Angebot wählen – den Rest bereitet die App vor.</p>' +
     WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? 'kommt bald' : w.s)}</small></span></button>`).join('');
-  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(); if (b.dataset.way === 'upload') renderUpload(); };
+  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(false); if (b.dataset.way === 'saved') renderPartner(true); if (b.dataset.way === 'upload') renderUpload(); };
 }
 
 const MAX_PICK = 6;
 const fmtDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
 const fmtPrice = (p) => { const n = Number(p); if (p === '' || p == null || Number.isNaN(n)) return String(p == null ? '' : p); return (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace('.', ','); };
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const partner = { kind: 'flight', month: '', list: [], pick: [] };
+const partner = { kind: 'flight', month: '', list: [], pick: [], own: false };
 
-function renderPartner() {
+// Partner offers, or (own = true) only the saved own offers / Erbil prices: same list, same creation.
+function renderPartner(own = partner.own) {
+  if (own !== partner.own) { partner.own = own; partner.pick = []; }
   const now = new Date();
   const opts = ['<option value="">Alle Monate</option>'];
   for (let i = 0; i < 12; i++) {
     const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
     opts.push(`<option value="${ymOf(d)}">${MONTHS[d.getMonth()]} ${d.getFullYear()}</option>`);
   }
-  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Partner-Angebote</h1>
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${partner.own ? 'Gespeichert' : 'Partner-Angebote'}</h1>
     <div class="seg"><button data-kind="flight">Flüge</button><button data-kind="package">Pakete</button></div>
     <select class="f" id="pMonth" aria-label="Monat">${opts.join('')}</select>
     <div id="pList"></div>
@@ -238,7 +240,7 @@ async function loadPartner() {
   $('#pList').innerHTML = '<p class="note">Angebote werden geladen …</p>';
   updatePickBar();
   try {
-    partner.list = await api(`/api/studio/offer-choices?kind=${partner.kind}&month=${partner.month}`);
+    partner.list = (await api(`/api/studio/offer-choices?kind=${partner.kind}&month=${partner.month}`)).filter((o) => !!o.own === partner.own);
   } catch (err) {
     $('#pList').innerHTML = `<div class="card err"><div class="x"><div class="t">Angebote nicht erreichbar</div><div class="s">${esc(err.message)}</div></div></div>`;
     return;
@@ -253,12 +255,12 @@ function offerRow(o) {
     : `${fmtDate(o.departureDate)}${o.returnDate ? ' – ' + fmtDate(o.returnDate) + ' · Hin & zurück' : ' · nur Hinflug'}`;
   return `<div class="offer ${on ? 'on' : ''}" data-key="${esc(o.key)}" role="checkbox" aria-checked="${on}" tabindex="0">
     <div class="box">${on ? '✓' : ''}</div>
-    <div class="x"><div class="t">${o.own ? '⭐ ' : ''}${esc(title)}</div><div class="s">${esc(sub)}</div></div>
+    <div class="x"><div class="t">${o.own && !partner.own ? '⭐ ' : ''}${esc(title)}</div><div class="s">${esc(sub)}</div></div>
     <div class="pr"><small>ab</small>${esc(fmtPrice(o.price))} €</div></div>`;
 }
 function drawPartner() {
   $('#pList').innerHTML = partner.list.length ? partner.list.map(offerRow).join('')
-    : '<div class="empty">Keine Angebote in diesem Monat – anderen Monat wählen.</div>';
+    : `<div class="empty">${partner.own ? 'Keine gespeicherten Angebote. Erbil-Preise und eigene Angebote werden unter „Mehr“ eingetragen (kommt bald; bis dahin im alten Studio).' : 'Keine Angebote in diesem Monat – anderen Monat wählen.'}</div>`;
   updatePickBar();
 }
 function togglePick(key) {
