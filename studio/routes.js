@@ -71,6 +71,14 @@ module.exports = function mountStudio(app) {
     catch { res.status(502).json({ error: 'offers unavailable' }); }
   });
 
+  // New app "Foto oder PDF": read the offer type and fields; nothing is created (the client confirms first).
+  router.post('/extract', async (req, res) => {
+    const file = (req.body || {}).file;
+    if (typeof file !== 'string' || file.length > 14000000) return res.status(400).json({ error: 'Datei fehlt oder zu groß.' });
+    try { res.json(await require('./extract').extractOffer(file)); }
+    catch (err) { console.error('studio extract:', err.message); res.status(500).json({ error: err.message }); }
+  });
+
   // "Mehrere Angebote": 2-6 offers of ONE kind (flight or package) in one post.
   router.post('/drafts/bundle', async (req, res) => {
     const { kind, keys, langs, style, theme, month, coverKeyword } = req.body || {};
