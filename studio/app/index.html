@@ -72,6 +72,21 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .ev.err{border-left:4px solid var(--red)}.ev .th{width:64px;height:64px;border-radius:10px;flex:none;background:var(--card2) center/cover no-repeat}
 .ev .x{flex:1;min-width:0}.ev .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev .tm{font:800 15px system-ui,sans-serif;color:var(--gold)}
 .chips{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}.chip{font-size:12px;border-radius:20px;padding:2px 8px;background:var(--card2)}
+.wk{display:grid;grid-template-columns:34px repeat(7,1fr);border-radius:12px;overflow:hidden;background:var(--card);margin-bottom:10px}
+.wk .wh{position:sticky;top:0;text-align:center;padding:6px 0;font-size:11px;color:var(--mute);background:var(--card);border-bottom:1px solid #ffffff14;cursor:pointer}
+.wk .wh b{display:block;font-size:16px;color:var(--ink)}.wk .wh.today b{color:#111;background:var(--gold);border-radius:50%;width:26px;height:26px;line-height:26px;margin:2px auto 0}
+.wk .hrs div{height:48px;font-size:10px;color:var(--mute);text-align:right;padding-right:4px;transform:translateY(-6px)}
+.wk .col{position:relative;border-left:1px solid #ffffff10;background:repeating-linear-gradient(#0000 0 47px,#ffffff10 47px 48px)}
+.wk .col.today{background-color:#f0c04008}
+.blk{position:absolute;left:2px;right:2px;height:44px;border-radius:7px;overflow:hidden;background:var(--card2) center/cover;border-left:3px solid;color:#fff;text-decoration:none;font:700 10px system-ui,sans-serif;display:flex;align-items:flex-end;box-shadow:0 1px 4px #0008}
+.blk span{background:#000a;width:100%;padding:1px 2px}.blk.err{outline:2px solid var(--red)}
+.mo{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:10px}
+.mo .wd{text-align:center;color:var(--mute);font-size:11px;padding:2px 0}
+.mo .c{background:var(--card);border-radius:8px;min-height:92px;padding:3px 2px;cursor:pointer;display:flex;flex-direction:column;gap:2px;overflow:hidden;border:2px solid transparent}
+.mo .c.today{border-color:var(--gold)}.mo .c.out{opacity:.35}.mo .n{font-size:12px;font-weight:700;padding-left:2px}
+.mo .e{font:600 9.5px/1.25 system-ui,sans-serif;border-radius:4px;padding:1px 3px;color:#111;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mo .e .et{display:none}@media(min-width:700px){.mo .e .et{display:inline}.mo .e{font-size:11px}}
+.mo .e.err{background:var(--red)!important;color:#fff}.mo .more{font-size:10px;color:var(--mute);padding-left:2px}
 .dayh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute);font-size:13px;font-weight:700;text-transform:uppercase}.dayh.today{color:var(--gold)}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
@@ -796,21 +811,39 @@ async function renderKalender() {
     const ev = onDay(range[0]);
     body = ev.length ? ev.map(evCard).join('') : '<div class="empty">An diesem Tag ist nichts geplant oder veröffentlicht.</div>';
   } else if (cal.view === 'week') {
-    for (let d = range[0]; d < range[1]; d = addDays(d, 1)) {
+    // Time grid: one column per day, posts placed at their hour.
+    const hours = events.map((e) => new Date(e.at).getHours());
+    const h0 = Math.min(8, ...hours), h1 = Math.max(21, ...hours) + 1;
+    const days = [...Array(7)].map((_, i) => addDays(range[0], i));
+    let g = '<div></div>' + days.map((d) => `<div class="wh ${sameDay(d, today) ? 'today' : ''}" data-goday="${d.getTime()}">${esc(d.toLocaleDateString('de-DE', { weekday: 'short' }).replace('.', ''))}<b>${d.getDate()}</b></div>`).join('');
+    g += `<div class="hrs">${[...Array(h1 - h0)].map((_, i) => `<div>${pad(h0 + i)}</div>`).join('')}</div>`;
+    for (const d of days) {
       const ev = onDay(d);
-      body += `<div class="dayh ${sameDay(d, today) ? 'today' : ''}"><span>${esc(d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'short' }))}</span><span>${ev.length || ''}</span></div>`;
-      body += ev.length ? ev.map(evCard).join('') : '<div class="note" style="padding:0 4px 4px">—</div>';
+      const per = {}, slot = {}; // posts in the same hour sit side by side
+      for (const e of ev) { const hr = new Date(e.at).getHours(); per[hr] = (per[hr] || 0) + 1; }
+      g += `<div class="col ${sameDay(d, today) ? 'today' : ''}" style="height:${(h1 - h0) * 48}px">` + ev.map((e) => {
+        const t = new Date(e.at), hr = t.getHours();
+        const n = slot[hr] = (slot[hr] || 0) + 1, w = 100 / per[hr];
+        const top = (hr - h0) * 48 + Math.min(t.getMinutes() * 0.8, 6) + 2;
+        const pos = `left:calc(${(n - 1) * w}% + 1px);right:auto;width:calc(${w}% - 2px);`;
+        const bad = e.items.some((r) => r.state === 'failed');
+        const thumb = cal.thumbs[e.id];
+        return `<a class="blk ${bad ? 'err' : ''}" href="#post/${esc(e.id)}" title="${esc(e.title)}" style="top:${top}px;${pos}border-color:${PCOLOR[e.items[0].platform] || '#999'};${thumb ? `background-image:url('${esc(thumb)}')` : ''}"><span>${esc(time(e.at))}${e.items.length > 1 ? ' ·' + e.items.length : ''}</span></a>`;
+      }).join('') + '</div>';
     }
+    body = `<div class="wk">${g}</div><p class="note">Beitrag antippen zum Öffnen, Tag antippen für die Liste.</p>`;
   } else {
+    // Month: every post as a coloured line (time + title) inside its day.
     let g = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map((w) => `<div class="wd">${w}</div>`).join('');
-    for (let i = 0; i < (range[0].getDay() + 6) % 7; i++) g += '<button class="out" disabled></button>';
-    for (let d = range[0]; d < range[1]; d = addDays(d, 1)) {
-      const ev = onDay(d);
-      const bad = ev.some((e) => e.items.some((r) => r.state === 'failed'));
-      const thumbs = ev.slice(0, 2).map((e) => `<i style="${cal.thumbs[e.id] ? `background-image:url('${esc(cal.thumbs[e.id])}')` : ''}"></i>`).join('');
-      g += `<button class="${sameDay(d, today) ? 'today' : ''} ${ev.length ? 'has' : ''}" data-day="${d.getDate()}" ${bad ? 'style="border-color:var(--red)"' : ''}>${d.getDate()}${ev.length ? `<span class="mini">${thumbs}</span><small>${ev.length} ${ev.length === 1 ? 'Beitrag' : 'Beiträge'}</small>` : ''}</button>`;
+    const start = addDays(range[0], -((range[0].getDay() + 6) % 7));
+    for (let d = start; d < range[1] || (d.getDay() + 6) % 7 !== 0; d = addDays(d, 1)) {
+      const out = d < range[0] || d >= range[1];
+      const ev = out ? [] : onDay(d);
+      g += `<div class="c ${sameDay(d, today) ? 'today' : ''} ${out ? 'out' : ''}" ${out ? '' : `data-goday="${d.getTime()}"`}><div class="n">${d.getDate()}</div>` +
+        ev.slice(0, 3).map((e) => `<div class="e ${e.items.some((r) => r.state === 'failed') ? 'err' : ''}" style="background:${PCOLOR[e.items[0].platform] || '#999'}">${e.items.every((r) => r.state === 'published') ? '✓' : ''}${esc(time(e.at))}<span class="et"> ${esc(e.title)}</span></div>`).join('') +
+        (ev.length > 3 ? `<div class="more">+${ev.length - 3} weitere</div>` : '') + '</div>';
     }
-    body = `<div class="cal">${g}</div><p class="note">Tag antippen für die Einzelheiten.</p>`;
+    body = `<div class="mo">${g}</div><p class="note">Tag antippen für die Einzelheiten.</p>`;
   }
   m.innerHTML = head + body + `<p class="note" style="margin-top:12px">${Object.entries(PCOLOR).map(([p, c]) => `<span style="color:${c}">●</span> ${PLATFORM[p]}`).join(' &nbsp; ')} &nbsp; ⏰ geplant ✓ veröffentlicht ⚠ Fehler</p>`;
   bindCal(m);
@@ -825,8 +858,8 @@ function bindCal(m) {
       cal.date = n === 0 ? dayStart(new Date()) : cal.view === 'day' ? addDays(d, n) : cal.view === 'week' ? addDays(d, 7 * n) : new Date(d.getFullYear(), d.getMonth() + n, 1);
       return renderKalender();
     }
-    const day = e.target.closest('[data-day]');
-    if (day) { cal.date = new Date(cal.date.getFullYear(), cal.date.getMonth(), Number(day.dataset.day)); cal.view = 'day'; renderKalender(); }
+    const day = e.target.closest('[data-goday]');
+    if (day) { cal.date = new Date(Number(day.dataset.goday)); cal.view = 'day'; renderKalender(); }
   };
 }
 // Fresh data every time the Kalender tab is opened.
