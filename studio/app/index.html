@@ -90,7 +90,7 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .dayh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute);font-size:13px;font-weight:700;text-transform:uppercase}.dayh.today{color:var(--gold)}
 .fe{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.fe.on{outline:2px solid var(--gold)}
 .fe .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}.fe .hd button{background:none;border:0;color:var(--mute);font-size:16px;cursor:pointer}
-.fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe label{font-size:11px;color:var(--mute)}
+.fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe .in2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}.fe.bad{outline:2px solid var(--red,#ff5a5a)}.fl .seg{margin:0;background:var(--card2)}.fe label{font-size:11px;color:var(--mute)}
 .fe input,.addc input{width:100%;box-sizing:border-box;background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:8px 6px;font:15px system-ui,sans-serif;color-scheme:dark}
 .addc{display:grid;grid-template-columns:1fr 80px auto;gap:6px;align-items:end;margin:8px 0}.addc button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
@@ -931,62 +931,119 @@ async function renderKonten() {
   };
 }
 
-// ---------------- Erbil-Preise (Fly Erbil daily prices -> own offers) ----------------
-const FE_CITIES = [['DUS', 'Düsseldorf'], ['MUC', 'München'], ['HAJ', 'Hannover'], ['STR', 'Stuttgart'], ['FRA', 'Frankfurt'], ['CGN', 'Köln'], ['BER', 'Berlin'], ['HAM', 'Hamburg']];
+// ---------------- Erbil-Preise: flexible flight price entry (up to 6 flights, saved together) ----------------
+// Airport list for the search field: code|city|country. Unknown airports are added once below the form (fe-cities).
+const AIRPORTS = ('DUS|Düsseldorf|Deutschland;CGN|Köln/Bonn|Deutschland;DTM|Dortmund|Deutschland;FMO|Münster/Osnabrück|Deutschland;PAD|Paderborn|Deutschland;'
+  + 'NRN|Weeze|Deutschland;FRA|Frankfurt|Deutschland;HHN|Frankfurt-Hahn|Deutschland;MUC|München|Deutschland;NUE|Nürnberg|Deutschland;FMM|Memmingen|Deutschland;'
+  + 'STR|Stuttgart|Deutschland;FKB|Karlsruhe/Baden-Baden|Deutschland;FDH|Friedrichshafen|Deutschland;HAJ|Hannover|Deutschland;HAM|Hamburg|Deutschland;'
+  + 'BRE|Bremen|Deutschland;BER|Berlin|Deutschland;LEJ|Leipzig/Halle|Deutschland;DRS|Dresden|Deutschland;ERF|Erfurt|Deutschland;SCN|Saarbrücken|Deutschland;'
+  + 'EBL|Erbil|Irak;ISU|Sulaimaniyya|Irak;BGW|Bagdad|Irak;BSR|Basra|Irak;NJF|Nadschaf|Irak;'
+  + 'IST|Istanbul|Türkei;SAW|Istanbul Sabiha Gökçen|Türkei;AYT|Antalya|Türkei;ADB|Izmir|Türkei;ESB|Ankara|Türkei;DLM|Dalaman|Türkei;BJV|Bodrum|Türkei;GZP|Alanya-Gazipaşa|Türkei;'
+  + 'ADA|Adana|Türkei;GZT|Gaziantep|Türkei;DIY|Diyarbakır|Türkei;VAN|Van|Türkei;TZX|Trabzon|Türkei;KYA|Konya|Türkei;ASR|Kayseri|Türkei;'
+  + 'DXB|Dubai|VAE;DWC|Dubai World Central|VAE;SHJ|Schardscha|VAE;AUH|Abu Dhabi|VAE;DOH|Doha|Katar;BAH|Bahrain|Bahrain;KWI|Kuwait|Kuwait;MCT|Maskat|Oman;'
+  + 'RUH|Riad|Saudi-Arabien;JED|Dschidda|Saudi-Arabien;MED|Medina|Saudi-Arabien;DMM|Dammam|Saudi-Arabien;AMM|Amman|Jordanien;AQJ|Akaba|Jordanien;BEY|Beirut|Libanon;'
+  + 'CAI|Kairo|Ägypten;HRG|Hurghada|Ägypten;SSH|Scharm El-Scheich|Ägypten;RMF|Marsa Alam|Ägypten;LXR|Luxor|Ägypten;IKA|Teheran|Iran;TBS|Tiflis|Georgien;KUT|Kutaissi|Georgien;'
+  + 'BUS|Batumi|Georgien;EVN|Jerewan|Armenien;GYD|Baku|Aserbaidschan;LCA|Larnaka|Zypern;PFO|Paphos|Zypern;ECN|Ercan|Nordzypern;'
+  + 'ATH|Athen|Griechenland;SKG|Thessaloniki|Griechenland;HER|Heraklion|Griechenland;CHQ|Chania|Griechenland;RHO|Rhodos|Griechenland;KGS|Kos|Griechenland;CFU|Korfu|Griechenland;'
+  + 'JTR|Santorini|Griechenland;JMK|Mykonos|Griechenland;PMI|Palma de Mallorca|Spanien;BCN|Barcelona|Spanien;MAD|Madrid|Spanien;AGP|Málaga|Spanien;ALC|Alicante|Spanien;'
+  + 'VLC|Valencia|Spanien;IBZ|Ibiza|Spanien;TFS|Teneriffa Süd|Spanien;LPA|Gran Canaria|Spanien;FUE|Fuerteventura|Spanien;ACE|Lanzarote|Spanien;'
+  + 'LIS|Lissabon|Portugal;OPO|Porto|Portugal;FAO|Faro|Portugal;FNC|Madeira|Portugal;FCO|Rom|Italien;MXP|Mailand|Italien;VCE|Venedig|Italien;NAP|Neapel|Italien;'
+  + 'CTA|Catania|Italien;PMO|Palermo|Italien;BLQ|Bologna|Italien;CDG|Paris|Frankreich;ORY|Paris-Orly|Frankreich;NCE|Nizza|Frankreich;LHR|London Heathrow|Großbritannien;'
+  + 'LGW|London Gatwick|Großbritannien;STN|London Stansted|Großbritannien;MAN|Manchester|Großbritannien;DUB|Dublin|Irland;AMS|Amsterdam|Niederlande;EIN|Eindhoven|Niederlande;'
+  + 'BRU|Brüssel|Belgien;CRL|Charleroi|Belgien;LUX|Luxemburg|Luxemburg;ZRH|Zürich|Schweiz;GVA|Genf|Schweiz;BSL|Basel|Schweiz;VIE|Wien|Österreich;SZG|Salzburg|Österreich;'
+  + 'INN|Innsbruck|Österreich;PRG|Prag|Tschechien;BUD|Budapest|Ungarn;WAW|Warschau|Polen;KRK|Krakau|Polen;CPH|Kopenhagen|Dänemark;ARN|Stockholm|Schweden;OSL|Oslo|Norwegen;'
+  + 'HEL|Helsinki|Finnland;SOF|Sofia|Bulgarien;VAR|Warna|Bulgarien;BOJ|Burgas|Bulgarien;OTP|Bukarest|Rumänien;BEG|Belgrad|Serbien;ZAG|Zagreb|Kroatien;SPU|Split|Kroatien;'
+  + 'DBV|Dubrovnik|Kroatien;TIA|Tirana|Albanien;SKP|Skopje|Nordmazedonien;PRN|Pristina|Kosovo;SJJ|Sarajevo|Bosnien;TGD|Podgorica|Montenegro;MLA|Malta|Malta;'
+  + 'TUN|Tunis|Tunesien;DJE|Djerba|Tunesien;MIR|Monastir|Tunesien;RAK|Marrakesch|Marokko;CMN|Casablanca|Marokko;AGA|Agadir|Marokko;'
+  + 'BKK|Bangkok|Thailand;HKT|Phuket|Thailand;KUL|Kuala Lumpur|Malaysia;SIN|Singapur|Singapur;DPS|Bali|Indonesien;MLE|Malediven|Malediven;CMB|Colombo|Sri Lanka;'
+  + 'DEL|Delhi|Indien;BOM|Mumbai|Indien;MRU|Mauritius|Mauritius;SEZ|Seychellen|Seychellen;ZNZ|Sansibar|Tansania;NBO|Nairobi|Kenia;CPT|Kapstadt|Südafrika;'
+  + 'JFK|New York|USA;MIA|Miami|USA;LAX|Los Angeles|USA;YYZ|Toronto|Kanada;CUN|Cancún|Mexiko;PUJ|Punta Cana|Dom. Republik;HAV|Havanna|Kuba')
+  .split(';').map((s) => s.split('|'));
 const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const deDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
+const FLIGHTS_MAX = 6;
+const flightEmpty = () => ({ from: '', to: '', ret: true, dep: '', back: '', price: '' });
+let flights = [flightEmpty()];
+let airportList = AIRPORTS;
+const apLabel = (a) => `${a[0]} – ${a[1]}${a[2] ? ', ' + a[2] : ''}`;
+// "DUS – Düsseldorf, Deutschland", "dus", "Düsseldorf" -> the airport, or null.
+function findAirport(text) {
+  const t = String(text || '').trim().toLowerCase();
+  if (!t) return null;
+  const code = t.match(/^([a-z]{3})(\s|$)/);
+  if (code) { const a = airportList.find((x) => x[0].toLowerCase() === code[1]); if (a) return a; }
+  return airportList.find((x) => x[1].toLowerCase() === t || apLabel(x).toLowerCase() === t) || null;
+}
+function readFlights() {
+  for (const r of $('#main').querySelectorAll('.fl[data-i]')) {
+    const f = flights[+r.dataset.i]; const v = (n) => r.querySelector(`[data-f=${n}]`).value;
+    Object.assign(f, { from: v('from'), to: v('to'), dep: v('dep'), back: v('back'), price: v('price') });
+  }
+}
+function flightHtml(f, i) {
+  const opt = (on, val, label) => `<button data-e="ret" data-i="${i}" data-v="${val}" class="${on ? 'on' : ''}">${label}</button>`;
+  return `<div class="fe fl" data-i="${i}"><div class="hd"><span>Flug ${i + 1}</span>${flights.length > 1 ? `<button data-e="delflight" data-i="${i}" title="Flug entfernen">✕</button>` : ''}</div>
+    <div class="seg">${opt(!f.ret, 0, 'Nur Hinflug')}${opt(f.ret, 1, 'Hin und zurück')}</div>
+    <div class="in2"><label>Von<input list="apList" data-f="from" autocomplete="off" placeholder="z. B. DUS" value="${esc(f.from)}"></label>
+    <label>Nach<input list="apList" data-f="to" autocomplete="off" placeholder="z. B. EBL" value="${esc(f.to)}"></label></div>
+    <div class="in"><label>Hinflug<input type="date" data-f="dep" min="${isoToday()}" value="${esc(f.dep)}"></label>
+    <label style="${f.ret ? '' : 'visibility:hidden'}">Rückflug<input type="date" data-f="back" min="${isoToday()}" value="${esc(f.back)}"></label>
+    <label>Preis €<input type="number" inputmode="decimal" min="1" step="0.01" data-f="price" value="${esc(f.price)}"></label></div></div>`;
+}
 async function renderErbil(msg) {
   const m = $('#main');
-  m.onclick = null;
+  m.onclick = null; m.oninput = null;
   m.innerHTML = '<h1>Erbil-Preise</h1><p class="note">Wird geladen …</p>';
   const [extra, own] = await Promise.all([api('/api/studio/fe-cities').catch(() => []), api('/api/studio/own-offers').catch(() => [])]);
-  const cities = [...FE_CITIES.map(([c, n]) => [c, n, false]), ...extra.filter((x) => !FE_CITIES.some(([c]) => c === x.code)).map((x) => [x.code, x.name, true])];
-  const saved = own.filter((o) => o.kind === 'flight' && o.to && o.to.code === 'EBL');
+  airportList = [...AIRPORTS, ...extra.filter((x) => !AIRPORTS.some((a) => a[0] === x.code)).map((x) => [x.code, x.name, ''])];
+  const saved = own.filter((o) => o.kind === 'flight');
   let h = '<h1>Erbil-Preise</h1>';
   if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="t">${esc(msg[0])}</div></div></div>`;
-  h += '<p class="note">Nur ausgefüllte Städte werden gespeichert: Hinflug und Preis sind Pflicht, Rückflug optional. Die Preise erscheinen danach unter Neu → Gespeichert.</p>';
-  h += cities.map(([c, n, extraCity]) => `<div class="fe" data-code="${esc(c)}" data-name="${esc(n)}"><div class="hd"><span>${esc(n)} → Erbil <small class="note">${esc(c)}</small></span>${extraCity ? `<button data-e="delcity" data-c="${esc(c)}" title="Stadt entfernen">✕</button>` : ''}</div>
-    <div class="in"><label>Hinflug<input type="date" data-f="dep" min="${isoToday()}"></label><label>Rückflug<input type="date" data-f="ret" min="${isoToday()}"></label><label>Preis €<input type="number" inputmode="decimal" min="1" step="0.01" data-f="price"></label></div></div>`).join('');
-  h += `<h2>Neue Stadt mit Direktflug</h2><div class="addc"><label class="note">Stadt<input id="eName" maxlength="40" placeholder="Nürnberg"></label><label class="note">Code<input id="eCode" maxlength="3" placeholder="NUE"></label><button data-e="addcity">Hinzufügen</button></div>`;
+  h += `<datalist id="apList">${airportList.map((a) => `<option value="${esc(apLabel(a))}">`).join('')}</datalist>`;
+  h += flights.map(flightHtml).join('');
+  if (flights.length < FLIGHTS_MAX) h += `<button class="sec" data-e="addflight">+ Weiterer Flug (${flights.length}/${FLIGHTS_MAX})</button>`;
   h += `<h2>Gültig bis</h2><div class="fe"><input type="date" id="eValid" value="${isoToday()}" min="${isoToday()}"></div>
-    <button class="big" data-e="save">Preise speichern</button>`;
-  h += `<h2>Gespeicherte Erbil-Preise <span class="pill grn">${saved.length}</span></h2>`;
-  h += saved.length ? saved.map((o) => `<div class="pl"><div class="x"><b>${esc(o.from.name)} → Erbil · ab ${fmtPrice(o.price)} €</b><div class="s">${esc(deDate(o.departureDate))}${o.returnDate ? ' – ' + esc(deDate(o.returnDate)) : ' · nur Hinflug'} · gültig bis ${esc(deDate(o.validUntil))}</div></div><button data-e="deloffer" data-k="${esc(o.key)}" title="Löschen">✕</button></div>`).join('')
-    : '<div class="empty">Keine gespeicherten Erbil-Preise.</div>';
+    <button class="big" data-e="save">Alle speichern</button>
+    <p class="note">Die Preise erscheinen danach unter Neu → Gespeichert.</p>`;
+  h += `<h2>Gespeicherte Flugpreise <span class="pill grn">${saved.length}</span></h2>`;
+  h += saved.length ? saved.map((o) => `<div class="pl"><div class="x"><b>${esc(o.from.name)} → ${esc(o.to.name)} · ab ${fmtPrice(o.price)} €</b><div class="s">${esc(deDate(o.departureDate))}${o.returnDate ? ' – ' + esc(deDate(o.returnDate)) : ' · nur Hinflug'} · gültig bis ${esc(deDate(o.validUntil))}</div></div><button data-e="deloffer" data-k="${esc(o.key)}" title="Löschen">✕</button></div>`).join('')
+    : '<div class="empty">Keine gespeicherten Flugpreise.</div>';
+  const own2 = extra.filter((x) => !AIRPORTS.some((a) => a[0] === x.code));
+  h += `<h2>Flughafen fehlt?</h2><p class="note">Einmal anlegen, dann erscheint er in der Suche.</p><div class="addc"><label class="note">Stadt<input id="eName" maxlength="40" placeholder="Duhok"></label><label class="note">Code<input id="eCode" maxlength="3" placeholder="XXX"></label><button data-e="addcity">Anlegen</button></div>`;
+  if (own2.length) h += own2.map((x) => `<div class="pl"><div class="x"><b>${esc(x.code)} – ${esc(x.name)}</b></div><button data-e="delcity" data-c="${esc(x.code)}" title="Entfernen">✕</button></div>`).join('');
   h += '<button class="sec" data-e="back" style="margin-top:12px">← Mehr</button>';
   m.innerHTML = h;
-  m.oninput = (e) => { const card = e.target.closest('.fe[data-code]'); if (card) card.classList.toggle('on', [...card.querySelectorAll('input')].some((i) => i.value)); };
   m.onclick = async (e) => {
     const b = e.target.closest('[data-e]'); if (!b) return;
     const act = b.dataset.e;
     if (act === 'back') { location.hash = 'mehr'; return; }
+    readFlights();
+    if (act === 'ret') { flights[+b.dataset.i].ret = b.dataset.v === '1'; return renderErbil(); }
+    if (act === 'addflight') { const last = flights[flights.length - 1]; flights.push({ ...last, price: '' }); renderErbil(); return; }
+    if (act === 'delflight') { flights.splice(+b.dataset.i, 1); return renderErbil(); }
     try {
       if (act === 'addcity') {
         await api('/api/studio/fe-cities', { method: 'POST', body: JSON.stringify({ name: $('#eName').value.trim(), code: $('#eCode').value.trim().toUpperCase() }) });
-        return renderErbil(['Stadt hinzugefügt.']);
+        return renderErbil(['Flughafen angelegt.']);
       }
-      if (act === 'delcity') { if (!confirm('Stadt aus der Liste entfernen?')) return; await api('/api/studio/fe-cities/' + b.dataset.c, { method: 'DELETE' }); return renderErbil(['Stadt entfernt.']); }
+      if (act === 'delcity') { if (!confirm('Flughafen aus der Liste entfernen?')) return; await api('/api/studio/fe-cities/' + b.dataset.c, { method: 'DELETE' }); return renderErbil(['Flughafen entfernt.']); }
       if (act === 'deloffer') { if (!confirm('Diesen Preis löschen?')) return; await api('/api/studio/own-offers/' + b.dataset.k, { method: 'DELETE' }); return renderErbil(['Preis gelöscht.']); }
       if (act === 'save') {
-        const valid = $('#eValid').value;
-        const offers = [], bad = [];
-        for (const r of m.querySelectorAll('.fe[data-code]')) {
-          const v = (f) => r.querySelector(`[data-f=${f}]`).value;
-          if (!v('dep') && !v('price') && !v('ret')) continue;
-          const price = Number(String(v('price')).replace(',', '.'));
-          if (!v('dep') || !(price > 0) || (v('ret') && v('ret') < v('dep'))) { bad.push(r.dataset.name); continue; }
-          offers.push({ kind: 'flight', fromName: r.dataset.name, fromCode: r.dataset.code, toName: 'Erbil', toCode: 'EBL', departureDate: v('dep'), returnDate: v('ret'), price, validUntil: valid });
-        }
-        if (bad.length) return alert('Bitte prüfen (Hinflug und Preis nötig, Rückflug nach Hinflug): ' + bad.join(', '));
-        if (!offers.length) return alert('Bitte mindestens eine Stadt ausfüllen.');
-        if (offers.length > 12) return alert('Höchstens 12 Städte auf einmal.');
+        const valid = $('#eValid').value, offers = [], bad = [];
+        flights.forEach((f, i) => {
+          const from = findAirport(f.from), to = findAirport(f.to), price = Number(String(f.price).replace(',', '.'));
+          const ok = from && to && from[0] !== to[0] && f.dep && f.dep >= isoToday() && price > 0 && price <= 100000 && (!f.ret || (f.back && f.back >= f.dep));
+          m.querySelector(`.fl[data-i="${i}"]`).classList.toggle('bad', !ok);
+          if (!ok) bad.push(i + 1);
+          else offers.push({ kind: 'flight', fromName: from[1], fromCode: from[0], toName: to[1], toCode: to[0], departureDate: f.dep, returnDate: f.ret ? f.back : '', price, validUntil: valid });
+        });
+        if (bad.length) return alert(`Bitte Flug ${bad.join(', ')} prüfen: Von und Nach aus der Liste wählen, Hinflug und Preis eingeben, Rückflug nicht vor dem Hinflug.`);
         if (!valid || valid < isoToday()) return alert('„Gültig bis“ darf nicht in der Vergangenheit liegen.');
         await api('/api/studio/own-offers/batch', { method: 'POST', body: JSON.stringify({ offers }) });
-        return renderErbil([`${offers.length} Erbil-${offers.length === 1 ? 'Preis' : 'Preise'} gespeichert.`]);
+        flights = [flightEmpty()];
+        return renderErbil([`${offers.length} ${offers.length === 1 ? 'Flugpreis' : 'Flugpreise'} gespeichert.`]);
       }
-    } catch (err) {
-      renderErbil([err.message === 'full' ? 'Speicher voll: bitte alte Angebote löschen.' : err.message === 'invalid' ? 'Eingabe ungültig – bitte Daten prüfen.' : 'Fehler: ' + err.message, 'err']);
-    }
+    } catch (err) { renderErbil(['Fehler: ' + err.message, 'err']); }
   };
 }
 
