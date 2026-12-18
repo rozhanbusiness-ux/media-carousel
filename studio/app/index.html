@@ -90,7 +90,7 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .dayh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute);font-size:13px;font-weight:700;text-transform:uppercase}.dayh.today{color:var(--gold)}
 .fe{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.fe.on{outline:2px solid var(--gold)}
 .fe .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}.fe .hd button{background:none;border:0;color:var(--mute);font-size:16px;cursor:pointer}
-.fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe .in2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}.fe.bad{outline:2px solid var(--red,#ff5a5a)}.fl .seg{margin:0;background:var(--card2)}.fe label{font-size:11px;color:var(--mute)}
+.fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe .in2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}.fe input.uns{outline:2px solid var(--yel)}.fe.bad{outline:2px solid var(--red,#ff5a5a)}.fl .seg{margin:0;background:var(--card2)}.fe label{font-size:11px;color:var(--mute)}
 .fe input,.addc input{width:100%;box-sizing:border-box;background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:8px 6px;font:15px system-ui,sans-serif;color-scheme:dark}
 .addc{display:grid;grid-template-columns:1fr 80px auto;gap:6px;align-items:end;margin:8px 0}.addc button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
@@ -266,7 +266,7 @@ function renderKind(id) {
     if (e.target.closest('[data-act="back"]')) return renderNeu();
     const w = (e.target.closest('[data-way]') || {}).dataset; if (!w) return;
     if (w.way === 'partner' || w.way === 'saved') { if (partner.kind !== id) { partner.kind = id; partner.pick = []; } return renderPartner(w.way === 'saved'); }
-    if (w.way === 'upload') return renderUpload();
+    if (w.way === 'upload') return id === 'flight' ? renderErbil(null, true) : renderUpload();
     if (w.way === 'manual') {
       if (id === 'flight') return renderErbil();
       Object.assign(up, { type: id, offers: [{ fields: {}, unsure: [] }], i: 0, manual: true }); return renderConfirm();
@@ -977,7 +977,7 @@ const AIRPORTS = ('DUS|Düsseldorf|Deutschland;CGN|Köln/Bonn|Deutschland;DTM|Do
 const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
 const deDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
 const FLIGHTS_MAX = 6;
-const flightEmpty = () => ({ from: '', to: '', ret: true, dep: '', back: '', price: '' });
+const flightEmpty = () => ({ from: '', to: '', ret: true, dep: '', back: '', price: '', unsure: [] });
 let flights = [flightEmpty()];
 let airportList = AIRPORTS;
 const apLabel = (a) => `${a[0]} – ${a[1]}${a[2] ? ', ' + a[2] : ''}`;
@@ -993,19 +993,57 @@ function readFlights() {
   for (const r of $('#main').querySelectorAll('.fl[data-i]')) {
     const f = flights[+r.dataset.i]; const v = (n) => r.querySelector(`[data-f=${n}]`).value;
     Object.assign(f, { from: v('from'), to: v('to'), dep: v('dep'), back: v('back'), price: v('price') });
+    f.unsure = (f.unsure || []).filter((n) => !r.querySelector(`[data-f=${n}]`) || r.querySelector(`[data-f=${n}]`).classList.contains('uns'));
   }
 }
 function flightHtml(f, i) {
+  const w = (n) => ((f.unsure || []).includes(n) ? ' class="uns"' : '');
   const opt = (on, val, label) => `<button data-e="ret" data-i="${i}" data-v="${val}" class="${on ? 'on' : ''}">${label}</button>`;
   return `<div class="fe fl" data-i="${i}"><div class="hd"><span>Flug ${i + 1}</span>${flights.length > 1 ? `<button data-e="delflight" data-i="${i}" title="Flug entfernen">✕</button>` : ''}</div>
     <div class="seg">${opt(!f.ret, 0, 'Nur Hinflug')}${opt(f.ret, 1, 'Hin und zurück')}</div>
-    <div class="in2"><label>Von<input list="apList" data-f="from" autocomplete="off" placeholder="z. B. DUS" value="${esc(f.from)}"></label>
-    <label>Nach<input list="apList" data-f="to" autocomplete="off" placeholder="z. B. EBL" value="${esc(f.to)}"></label></div>
-    <div class="in"><label>Hinflug<input type="date" data-f="dep" min="${isoToday()}" value="${esc(f.dep)}"></label>
-    <label style="${f.ret ? '' : 'visibility:hidden'}">Rückflug<input type="date" data-f="back" min="${isoToday()}" value="${esc(f.back)}"></label>
-    <label>Preis €<input type="number" inputmode="decimal" min="1" step="0.01" data-f="price" value="${esc(f.price)}"></label></div></div>`;
+    <div class="in2"><label>Von<input${w('from')} list="apList" data-f="from" autocomplete="off" placeholder="z. B. DUS" value="${esc(f.from)}"></label>
+    <label>Nach<input${w('to')} list="apList" data-f="to" autocomplete="off" placeholder="z. B. EBL" value="${esc(f.to)}"></label></div>
+    <div class="in"><label>Hinflug<input${w('dep')} type="date" data-f="dep" min="${isoToday()}" value="${esc(f.dep)}"></label>
+    <label style="${f.ret ? '' : 'visibility:hidden'}">Rückflug<input${w('back')} type="date" data-f="back" min="${isoToday()}" value="${esc(f.back)}"></label>
+    <label>Preis €<input${w('price')} type="number" inputmode="decimal" min="1" step="0.01" data-f="price" value="${esc(f.price)}"></label></div></div>`;
 }
-async function renderErbil(msg) {
+// Read flights from a supplier file into the form (same reader as everywhere: /extract).
+// Uncertain fields and every price are framed yellow; nothing is saved before "Alle speichern".
+async function readFlightFile(file) {
+  const m = $('#main');
+  if (file.size > 10 * 1024 * 1024) return renderErbil(['Die Datei ist größer als 10 MB.', 'err'], true);
+  m.onclick = null;
+  m.innerHTML = '<div class="spin"></div><p class="center">Flüge werden gelesen …</p>';
+  let r;
+  try { r = await api('/api/studio/extract', { method: 'POST', body: JSON.stringify({ file: await fileToDataUri(file) }) }); }
+  catch (err) { return renderErbil(['Nicht gelesen: ' + err.message, 'err'], true); }
+  if (r.type !== 'flight' || !r.offers.length) {
+    if (r.type && r.type !== 'other' && r.offers.length && TYPE_NAME[r.type]) {
+      Object.assign(up, { type: r.type, offers: r.offers, i: 0, manual: false }); neuKind = r.type;
+      m.innerHTML = `<h1>Andere Art erkannt</h1><div class="empty">Die Datei enthält kein Flugangebot, sondern „${esc(TYPE_NAME[r.type])}“.</div>
+        <button class="big" data-go="as" style="margin-top:12px">Als ${esc(TYPE_NAME[r.type])} weiter</button><button class="sec" data-go="back">Zurück zu den Flügen</button>`;
+      m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'back') { neuKind = 'flight'; return renderErbil(); } if (up.offers.length > 1) renderUpPick(); else renderConfirm(); };
+      return;
+    }
+    return renderErbil([r.type === 'other' ? 'In der Datei wurde kein Flugangebot erkannt.' : 'Keine Flüge gefunden.', 'err'], true);
+  }
+  const ap = (name, code) => { const a = (code && findAirport(code)) || findAirport(name); return a ? apLabel(a) : (code ? `${code} ${name || ''}`.trim() : (name || '')); };
+  const read = r.offers.map(({ fields: f, unsure }) => {
+    const from = ap(f.fromName, f.fromCode), to = ap(f.toName, f.toCode);
+    const u = new Set((unsure || []).map((n) => ({ fromName: 'from', fromCode: 'from', toName: 'to', toCode: 'to', departureDate: 'dep', returnDate: 'back' }[n] || n)));
+    u.add('price');
+    if (!findAirport(from)) u.add('from');
+    if (!findAirport(to)) u.add('to');
+    return { from, to, ret: !!f.returnDate, dep: f.departureDate || '', back: f.returnDate || '', price: f.price == null ? '' : String(f.price), unsure: [...u] };
+  });
+  const kept = flights.filter((f) => f.from || f.to || f.price);
+  const room = FLIGHTS_MAX - kept.length;
+  flights = [...kept, ...read.slice(0, room)];
+  if (!flights.length) flights = [flightEmpty()];
+  const n = Math.min(read.length, room), left = read.length - n;
+  renderErbil([`${n} ${n === 1 ? 'Flug' : 'Flüge'} aus der Datei eingetragen – gelb markierte Felder bitte prüfen.${left > 0 ? ` ${left} weitere passen nicht mehr ins Formular (höchstens ${FLIGHTS_MAX}).` : ''}`]);
+}
+async function renderErbil(msg, bigUpload) {
   const m = $('#main');
   m.onclick = null; m.oninput = null;
   m.innerHTML = '<h1>Flugpreise eingeben</h1><p class="note">Wird geladen …</p>';
@@ -1013,7 +1051,9 @@ async function renderErbil(msg) {
   airportList = [...AIRPORTS, ...extra.filter((x) => !AIRPORTS.some((a) => a[0] === x.code)).map((x) => [x.code, x.name, ''])];
   const saved = own.filter((o) => o.kind === 'flight');
   let h = '<button class="back" data-e="back">‹ Flug</button><h1>Flugpreise eingeben</h1>';
-  if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="t">${esc(msg[0])}</div></div></div>`;
+  if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="s" style="white-space:normal">${esc(msg[0])}</div></div></div>`;
+  h += bigUpload ? `<label class="drop"><i>📄</i><b>Foto oder PDF wählen</b><small class="note" style="display:block">Die Flüge werden unten eingetragen – bitte prüfen.</small><input type="file" id="flFile" accept="image/jpeg,image/png,image/webp,application/pdf"></label>`
+    : `<label class="sec" style="display:block;text-align:center;margin-bottom:10px">📄 Aus Foto oder PDF lesen<input type="file" id="flFile" accept="image/jpeg,image/png,image/webp,application/pdf" hidden></label>`;
   h += `<datalist id="apList">${airportList.map((a) => `<option value="${esc(apLabel(a))}">`).join('')}</datalist>`;
   h += flights.map(flightHtml).join('');
   if (flights.length < FLIGHTS_MAX) h += `<button class="sec" data-e="addflight">+ Weiterer Flug (${flights.length}/${FLIGHTS_MAX})</button>`;
@@ -1028,13 +1068,15 @@ async function renderErbil(msg) {
   if (own2.length) h += own2.map((x) => `<div class="pl"><div class="x"><b>${esc(x.code)} – ${esc(x.name)}</b></div><button data-e="delcity" data-c="${esc(x.code)}" title="Entfernen">✕</button></div>`).join('');
   h += '<button class="sec" data-e="back" style="margin-top:12px">‹ Flug</button>';
   m.innerHTML = h;
+  $('#flFile').onchange = () => { const f = $('#flFile').files[0]; if (f) { readFlights(); readFlightFile(f); } };
+  m.oninput = (e) => { if (e.target.classList.contains('uns')) e.target.classList.remove('uns'); };
   m.onclick = async (e) => {
     const b = e.target.closest('[data-e]'); if (!b) return;
     const act = b.dataset.e;
     if (act === 'back') return renderKind('flight');
     readFlights();
     if (act === 'ret') { flights[+b.dataset.i].ret = b.dataset.v === '1'; return renderErbil(); }
-    if (act === 'addflight') { const last = flights[flights.length - 1]; flights.push({ ...last, price: '' }); renderErbil(); return; }
+    if (act === 'addflight') { const last = flights[flights.length - 1]; flights.push({ ...last, price: '', unsure: [] }); renderErbil(); return; }
     if (act === 'delflight') { flights.splice(+b.dataset.i, 1); return renderErbil(); }
     try {
       if (act === 'addcity') {
