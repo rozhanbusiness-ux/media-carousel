@@ -19,6 +19,7 @@ const { STYLES } = require('./render');
 const { getFlightOffers } = require('./offers');
 const meta = require('./meta');
 const tiktok = require('./tiktok');
+const google = require('./google');
 const pub = require('./pub');
 const schedule = require('./schedule');
 const { downscaleJpeg } = require('../src/render');
@@ -329,6 +330,20 @@ module.exports = function mountStudio(app) {
       back('fehler');
     }
   });
+  // Google Business Profile (studio/google.js): connect the company account once.
+  router.get('/google/status', (req, res) => res.json(google.status()));
+  router.get('/google/connect', (req, res) => {
+    try { res.redirect(google.authorizeUrl()); } catch (err) { res.status(503).send(err.message); }
+  });
+  router.get('/google/callback', async (req, res) => {
+    const back = (msg) => res.redirect('/studio/app?google=' + encodeURIComponent(msg) + '#start');
+    if (req.query.error) return back('abgebrochen');
+    try { await google.handleCallback({ code: req.query.code, state: req.query.state }); back('verbunden'); } catch (err) {
+      console.error('studio google login:', err.message);
+      back('fehler');
+    }
+  });
+  router.post('/google/disconnect', async (req, res) => { await google.disconnect(); res.json({ ok: true }); });
   router.post('/tiktok/disconnect', (req, res) => { tiktok.disconnect(); res.json({ ok: true }); });
   router.get('/tiktok/creator', async (req, res) => {
     try { res.json(await tiktok.creatorInfo()); } catch (err) { res.status(502).json({ error: err.message }); }
