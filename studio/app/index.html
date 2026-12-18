@@ -233,17 +233,45 @@ function renderSoon(title) {
 
 
 // ---------------- Neu ----------------
-const WAYS = [
-  { id: 'partner', i: '✈️', t: 'Partner-Angebote', s: 'Live-Angebote von specials.de' },
-  { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Flug, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus' },
-  { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote' },
-  { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot selbst eingeben' },
-  { id: 'notice', i: '📢', t: 'Wichtige Info', s: 'Hinweis mit Bild in unserem Design', soon: 'kommt mit dem Design' },
+// Neu: the kind of offer first, then where it comes from (partner, file, by hand).
+const KINDS = [
+  { id: 'flight', i: '✈️', t: 'Flug', partner: true, upload: true, manual: true, saved: true },
+  { id: 'package', i: '🏝️', t: 'Pauschalreise', s: 'Flug + Hotel', partner: true, saved: true },
+  { id: 'hotel', i: '🏨', t: 'Hotel', upload: true, manual: true },
+  { id: 'sea', i: '🛳️', t: 'Kreuzfahrt', upload: true, manual: true },
+  { id: 'cruise', i: '🚢', t: 'Flusskreuzfahrt', upload: true, manual: true },
+  { id: 'home', i: '🏡', t: 'Ferienhaus', upload: true, manual: true },
 ];
+let neuKind = '';
 function renderNeu() {
-  $('#main').innerHTML = '<h1>Neu</h1><p class="note">Angebot wählen – den Rest bereitet die App vor.</p>' +
-    WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? (typeof w.soon === 'string' ? w.soon : 'kommt bald') : w.s)}</small></span></button>`).join('');
-  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(false); if (b.dataset.way === 'saved') renderPartner(true); if (b.dataset.way === 'upload') renderUpload(); if (b.dataset.way === 'manual') renderManual(); };
+  $('#main').onkeydown = null;
+  $('#main').innerHTML = '<h1>Neu</h1><p class="note">Welche Art von Angebot?</p>' +
+    KINDS.map((k) => `<button class="way" data-kind="${k.id}"><i>${k.i}</i><span><b>${esc(k.t)}</b>${k.s ? `<small>${esc(k.s)}</small>` : ''}</span></button>`).join('') +
+    '<button class="way" disabled><i>📢</i><span><b>Wichtige Info</b><small>kommt mit dem Design</small></span></button>';
+  $('#main').onclick = (e) => { const b = e.target.closest('[data-kind]'); if (b) renderKind(b.dataset.kind); };
+}
+function renderKind(id) {
+  neuKind = id;
+  const k = KINDS.find((x) => x.id === id);
+  const ways = [
+    k.partner && ['partner', '🤝', 'Partner-Angebote', 'Fertige Live-Angebote'],
+    k.upload && ['upload', '📄', 'Aus Foto oder PDF', 'Die App liest das Angebot aus der Datei'],
+    k.manual && ['manual', '✍️', 'Von Hand eingeben', id === 'flight' ? 'Bis zu 6 Flüge, auf einmal gespeichert' : 'Angebot selbst eingeben'],
+    k.saved && ['saved', '⭐', 'Gespeicherte Angebote', 'Selbst eingetragene Preise'],
+  ].filter(Boolean);
+  $('#main').onkeydown = null;
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Neu</button><h1>${k.i} ${esc(k.t)}</h1>` +
+    ways.map(([w, i, t, sub]) => `<button class="way" data-way="${w}"><i>${i}</i><span><b>${esc(t)}</b><small>${esc(sub)}</small></span></button>`).join('');
+  $('#main').onclick = (e) => {
+    if (e.target.closest('[data-act="back"]')) return renderNeu();
+    const w = (e.target.closest('[data-way]') || {}).dataset; if (!w) return;
+    if (w.way === 'partner' || w.way === 'saved') { if (partner.kind !== id) { partner.kind = id; partner.pick = []; } return renderPartner(w.way === 'saved'); }
+    if (w.way === 'upload') return renderUpload();
+    if (w.way === 'manual') {
+      if (id === 'flight') return renderErbil();
+      Object.assign(up, { type: id, offers: [{ fields: {}, unsure: [] }], i: 0, manual: true }); return renderConfirm();
+    }
+  };
 }
 
 const MAX_PICK = 6;
@@ -261,17 +289,14 @@ function renderPartner(own = partner.own) {
     const d = new Date(now.getFullYear(), now.getMonth() + i, 1);
     opts.push(`<option value="${ymOf(d)}">${MONTHS[d.getMonth()]} ${d.getFullYear()}</option>`);
   }
-  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${partner.own ? 'Gespeichert' : 'Partner-Angebote'}</h1>
-    <div class="seg"><button data-kind="flight">Flüge</button><button data-kind="package">Pakete</button></div>
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${partner.own ? 'Gespeichert' : 'Partner-Angebote'} · ${partner.kind === 'package' ? 'Pauschalreisen' : 'Flüge'}</h1>
     <select class="f" id="pMonth" aria-label="Monat">${opts.join('')}</select>
     <div id="pList"></div>
     <div class="bar"><button class="big" id="pGo" disabled>Angebot wählen</button>
     <p class="legal">Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.</p></div>`;
   $('#pMonth').value = partner.month;
   $('#main').onclick = (e) => {
-    if (e.target.closest('[data-act="back"]')) return renderNeu();
-    const k = e.target.closest('[data-kind]');
-    if (k && k.dataset.kind !== partner.kind) { partner.kind = k.dataset.kind; partner.pick = []; return loadPartner(); }
+    if (e.target.closest('[data-act="back"]')) return renderKind(partner.kind);
     const o = e.target.closest('[data-key]');
     if (o) togglePick(o.dataset.key);
     if (e.target.closest('#pGo')) createFromPartner();
@@ -282,7 +307,6 @@ function renderPartner(own = partner.own) {
 }
 
 async function loadPartner() {
-  for (const b of document.querySelectorAll('[data-kind]')) b.classList.toggle('on', b.dataset.kind === partner.kind);
   $('#pList').innerHTML = '<p class="note">Angebote werden geladen …</p>';
   updatePickBar();
   try {
@@ -306,7 +330,7 @@ function offerRow(o) {
 }
 function drawPartner() {
   $('#pList').innerHTML = partner.list.length ? partner.list.map(offerRow).join('')
-    : `<div class="empty">${partner.own ? 'Keine gespeicherten Angebote. Erbil-Preise und eigene Angebote werden unter „Mehr“ eingetragen (kommt bald; bis dahin im alten Studio).' : 'Keine Angebote in diesem Monat – anderen Monat wählen.'}</div>`;
+    : `<div class="empty">${partner.own ? (partner.kind === 'flight' ? 'Keine gespeicherten Flugpreise. Eintragen unter Flug → Von Hand eingeben.' : 'Keine gespeicherten Pauschalreisen.') : 'Keine Angebote in diesem Monat – anderen Monat wählen.'}</div>`;
   updatePickBar();
 }
 function togglePick(key) {
@@ -368,12 +392,12 @@ const FORM = {
 const up = { type: '', offers: [], i: 0, manual: false };
 
 function renderUpload() {
-  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Foto oder PDF</h1>
-    <p class="note">Screenshot, Preisliste oder Prospekt eines Anbieters. Die App erkennt die Art des Angebots.</p>
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${esc(TYPE_NAME[neuKind] || '')} aus Foto oder PDF</h1>
+    <p class="note">Screenshot, Preisliste oder Prospekt eines Anbieters.</p>
     <label class="drop"><i>📄</i><b>Datei wählen</b><small class="note" style="display:block">JPG, PNG oder PDF</small>
       <input type="file" id="upFile" accept="image/jpeg,image/png,image/webp,application/pdf"></label>
     <div id="upMsg"></div>`;
-  $('#main').onclick = (e) => { if (e.target.closest('[data-act="back"]')) renderNeu(); };
+  $('#main').onclick = (e) => { if (e.target.closest('[data-act="back"]')) renderKind(neuKind); };
   $('#upFile').onchange = () => { const f = $('#upFile').files[0]; if (f) readUpload(f); };
 }
 
@@ -416,6 +440,12 @@ async function readUpload(file) {
       ? 'Diese Art von Inhalt kann die App aus einer Datei nicht erstellen. Möglich sind: Flug, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus.'
       : 'In der Datei wurde kein Angebot erkannt.'}</div><button class="big" data-go="upload" style="margin-top:12px">Andere Datei</button>`;
     m.onclick = (e) => { if (e.target.closest('[data-go]')) renderUpload(); };
+    return;
+  }
+  if (neuKind && up.type !== neuKind) {
+    m.innerHTML = `<h1>Andere Art erkannt</h1><div class="empty">Die Datei enthält kein Angebot vom Typ „${esc(TYPE_NAME[neuKind])}“, sondern „${esc(TYPE_NAME[up.type])}“.</div>
+      <button class="big" data-go="as" style="margin-top:12px">Als ${esc(TYPE_NAME[up.type])} weiter</button><button class="sec" data-go="upload">Andere Datei</button>`;
+    m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'upload') return renderUpload(); neuKind = up.type; if (up.offers.length > 1) renderUpPick(); else renderConfirm(); };
     return;
   }
   if (up.offers.length > 1) renderUpPick(); else renderConfirm();
@@ -467,7 +497,7 @@ function renderConfirm() {
     <div style="margin-top:16px"><button class="big" id="cfGo">${up.manual ? 'Beitrag erstellen' : 'Stimmt – Beitrag erstellen'}</button>
     <p class="legal">Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.</p></div>`;
   m.onclick = (e) => {
-    if (e.target.closest('[data-act="back"]')) return up.manual ? renderManual() : up.offers.length > 1 ? renderUpPick() : renderUpload();
+    if (e.target.closest('[data-act="back"]')) return up.manual ? renderKind(up.type) : up.offers.length > 1 ? renderUpPick() : renderUpload();
     if (e.target.closest('#cfGo')) submitConfirm();
   };
 }
@@ -510,20 +540,6 @@ async function submitConfirm() {
   if (miss.length) { $('#cfErr').innerHTML = `<p class="err-msg">Bitte prüfen: ${esc(miss.join(', '))}</p>`; return; }
   await runCreate('Beitrag wird erstellt …', () => api(req.url, { method: 'POST', body: JSON.stringify(req.body) }), renderConfirm);
 }
-
-// ---------------- Neu: Von Hand ----------------
-// Same "Stimmt das?" form as for files, starting empty; the client picks the kind first.
-const MANUAL_ICON = { flight: '✈️', hotel: '🏨', sea: '🛳️', cruise: '🚢', home: '🏡' };
-function renderManual() {
-  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Von Hand</h1><p class="note">Was möchtest du eingeben?</p>` +
-    Object.keys(MANUAL_ICON).map((t) => `<button class="way" data-type="${t}"><i>${MANUAL_ICON[t]}</i><span><b>${esc(TYPE_NAME[t])}</b></span></button>`).join('');
-  $('#main').onclick = (e) => {
-    if (e.target.closest('[data-act="back"]')) return renderNeu();
-    const b = e.target.closest('[data-type]');
-    if (b) { Object.assign(up, { type: b.dataset.type, offers: [{ fields: {}, unsure: [] }], i: 0, manual: true }); renderConfirm(); }
-  };
-}
-
 
 // ---------------- Beitrag (post screen + Vorschau) ----------------
 const STATUS = { pending: ['Wartet auf Freigabe', 'yel'], approved: ['Freigegeben', 'grn'], rejected: ['Abgelehnt', 'red'] };
@@ -873,7 +889,6 @@ function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 // ---------------- Mehr ----------------
 const MORE = [
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
-  { id: 'erbil', i: '🛫', t: 'Erbil-Preise', s: 'Tagespreise nach Erbil eingeben' },
   { id: 'eigene', i: '⭐', t: 'Eigene Angebote', s: 'Gespeicherte Angebote verwalten', soon: true },
   { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Gespeicherte Fotos', soon: true },
   { id: 'musik', i: '🎵', t: 'Musik', s: 'Musik für Reels', soon: true },
@@ -884,7 +899,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (b.dataset.m === 'konten' || b.dataset.m === 'erbil') { location.hash = b.dataset.m; return; }
+    if (b.dataset.m === 'konten') { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -993,30 +1008,30 @@ function flightHtml(f, i) {
 async function renderErbil(msg) {
   const m = $('#main');
   m.onclick = null; m.oninput = null;
-  m.innerHTML = '<h1>Erbil-Preise</h1><p class="note">Wird geladen …</p>';
+  m.innerHTML = '<h1>Flugpreise eingeben</h1><p class="note">Wird geladen …</p>';
   const [extra, own] = await Promise.all([api('/api/studio/fe-cities').catch(() => []), api('/api/studio/own-offers').catch(() => [])]);
   airportList = [...AIRPORTS, ...extra.filter((x) => !AIRPORTS.some((a) => a[0] === x.code)).map((x) => [x.code, x.name, ''])];
   const saved = own.filter((o) => o.kind === 'flight');
-  let h = '<h1>Erbil-Preise</h1>';
+  let h = '<button class="back" data-e="back">‹ Flug</button><h1>Flugpreise eingeben</h1>';
   if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="t">${esc(msg[0])}</div></div></div>`;
   h += `<datalist id="apList">${airportList.map((a) => `<option value="${esc(apLabel(a))}">`).join('')}</datalist>`;
   h += flights.map(flightHtml).join('');
   if (flights.length < FLIGHTS_MAX) h += `<button class="sec" data-e="addflight">+ Weiterer Flug (${flights.length}/${FLIGHTS_MAX})</button>`;
   h += `<h2>Gültig bis</h2><div class="fe"><input type="date" id="eValid" value="${isoToday()}" min="${isoToday()}"></div>
     <button class="big" data-e="save">Alle speichern</button>
-    <p class="note">Die Preise erscheinen danach unter Neu → Gespeichert.</p>`;
+    <p class="note">Die Preise erscheinen danach unter Flug → Gespeicherte Angebote.</p>`;
   h += `<h2>Gespeicherte Flugpreise <span class="pill grn">${saved.length}</span></h2>`;
   h += saved.length ? saved.map((o) => `<div class="pl"><div class="x"><b>${esc(o.from.name)} → ${esc(o.to.name)} · ab ${fmtPrice(o.price)} €</b><div class="s">${esc(deDate(o.departureDate))}${o.returnDate ? ' – ' + esc(deDate(o.returnDate)) : ' · nur Hinflug'} · gültig bis ${esc(deDate(o.validUntil))}</div></div><button data-e="deloffer" data-k="${esc(o.key)}" title="Löschen">✕</button></div>`).join('')
     : '<div class="empty">Keine gespeicherten Flugpreise.</div>';
   const own2 = extra.filter((x) => !AIRPORTS.some((a) => a[0] === x.code));
   h += `<h2>Flughafen fehlt?</h2><p class="note">Einmal anlegen, dann erscheint er in der Suche.</p><div class="addc"><label class="note">Stadt<input id="eName" maxlength="40" placeholder="Duhok"></label><label class="note">Code<input id="eCode" maxlength="3" placeholder="XXX"></label><button data-e="addcity">Anlegen</button></div>`;
   if (own2.length) h += own2.map((x) => `<div class="pl"><div class="x"><b>${esc(x.code)} – ${esc(x.name)}</b></div><button data-e="delcity" data-c="${esc(x.code)}" title="Entfernen">✕</button></div>`).join('');
-  h += '<button class="sec" data-e="back" style="margin-top:12px">← Mehr</button>';
+  h += '<button class="sec" data-e="back" style="margin-top:12px">‹ Flug</button>';
   m.innerHTML = h;
   m.onclick = async (e) => {
     const b = e.target.closest('[data-e]'); if (!b) return;
     const act = b.dataset.e;
-    if (act === 'back') { location.hash = 'mehr'; return; }
+    if (act === 'back') return renderKind('flight');
     readFlights();
     if (act === 'ret') { flights[+b.dataset.i].ret = b.dataset.v === '1'; return renderErbil(); }
     if (act === 'addflight') { const last = flights[flights.length - 1]; flights.push({ ...last, price: '' }); renderErbil(); return; }
@@ -1064,7 +1079,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, erbil: () => renderErbil() };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -1074,7 +1089,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'erbil'].includes(tab) ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (tab === 'konten' ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
