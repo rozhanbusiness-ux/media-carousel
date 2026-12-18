@@ -489,7 +489,7 @@ guessing; keep answers short, few options.
   topics (30 % pillar).
 - Waiting: TikTok review answer, Google v4 answer.
 
-## 2026-12-18: new app steps 1-4 built (branch `studio`, NOT deployed) - READ THIS FIRST
+## 2026-12-18: new app steps 1-4 built (branch `studio`, NOT deployed)
 
 ### Rules agreed this session
 - **Deploy the whole new app in one go, only when it is completely finished** and the client
@@ -542,7 +542,7 @@ guessing; keep answers short, few options.
   their own style, not the carousel slides -> template in the Design phase. The connection is built
   first.
 
-### NEXT SESSION STARTS HERE
+### Next steps (superseded, see the end of this file)
 1. Google step 1 (client, guided one step per message): with the company account open
    `https://console.cloud.google.com/auth/overview?project=media-travel-posts` -> Get started:
    App name "Media Travel Publisher", support email = company mail, Audience External, contact
@@ -593,3 +593,37 @@ framed yellow). "Eigene Angebote" in Mehr is now a duplicate - removal not yet a
 | 6 best / weakest post | app ranks, client adds a one-line note |
 Client: about 10 minutes on Sunday. Monthly screen compares sales with the monthly targets.
 Not checked yet: which statistics permissions Meta / TikTok / Google need (may need a new review).
+
+### How the app chooses content and writes texts (principle agreed 2026-12-18)
+**Rules choose, AI writes, code checks, the client decides.** The AI never picks the content.
+1. Audience comes from the slot: Badini / Arabic = Iraqi and Kurdish community (flights home,
+   families, occasions); German = Germans (packages, river cruises, Google, website).
+2. Offer choice by coded rules, not AI: destination fitting the language (Erbil, Duhok,
+   Sulaymaniyah first for kmr/ar), current season or campaign, no destination repeated in the last
+   weeks, valid real price. The app shows the best 3; the client picks.
+3. Useful info: only the agreed official sources; coded topic filter for our audience (entry to
+   Iraq/Turkey, visas, German airports, strikes, baggage rules, school holidays); duplicates
+   removed; a few headlines shown; after the client's choice the AI writes our own text and names
+   the source (never copies).
+4. Text: the AI gets a fixed brief built from CONTENT_STRATEGY.md (voice, tone per language, the
+   slot's audience, one WhatsApp call to action, legal price notice).
+5. Code check before the client sees it: no airline names, no false urgency, at most one "!",
+   Western digits, price equals the offer, no phone number in Google text; failing texts are
+   rewritten or shown with a warning.
+6. Improvement: after the weekly numbers the client decides weight changes; nothing automatic.
+Honest limits told: the filter is rough at first; text quality depends on the brief and review.
+Known violation to fix (with approval): "die Plätze sind begrenzt" / "aber nicht mehr lange" in
+render.js ctaText (false urgency).
+
+## NEXT SESSION STARTS HERE (2026-12-18, end of session)
+Branch `studio` = `origin/studio`; nothing of the new app is deployed (server still runs the old
+studio; the Google code is not live). Tests: `NODE_ENV=test node --test studio/*.test.js` (110 pass).
+Agreed build order, one approved step per message:
+1. Finish the structure in order: decide removal of the duplicate "Eigene Angebote" in Mehr;
+   Fotobibliothek, Musik; file/manual entry for Pauschalreise (needs server work); partner hotels
+   (ask the client how the partner offers hotels).
+2. Step 6: switch-over + one deploy (restore point first; then connect Google in Konten, test post).
+3. Then the structure above: weekly plan (slots) -> content choice rules -> text brief + code check
+   -> "Zahlen" reports (check statistics permissions first).
+4. Design phase (templates, text style, photo style) separately.
+Open with the client: Yezidi 2027 dates, campaign names, hotel source at the partner.
