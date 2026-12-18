@@ -190,13 +190,14 @@ function renderSoon(title) {
 // ---------------- Neu ----------------
 const WAYS = [
   { id: 'partner', i: '✈️', t: 'Partner-Angebote', s: 'Live-Angebote von specials.de' },
-  { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Flug, Flusskreuzfahrt oder Ferienhaus eines Anbieters' },
+  { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Flug, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus' },
   { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote' },
   { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot oder Info selbst eingeben', soon: true },
+  { id: 'notice', i: '📢', t: 'Wichtige Info', s: 'Hinweis mit Bild in unserem Design', soon: 'kommt mit dem Design' },
 ];
 function renderNeu() {
   $('#main').innerHTML = '<h1>Neu</h1><p class="note">Angebot wählen – den Rest bereitet die App vor.</p>' +
-    WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? 'kommt bald' : w.s)}</small></span></button>`).join('');
+    WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? (typeof w.soon === 'string' ? w.soon : 'kommt bald') : w.s)}</small></span></button>`).join('');
   $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(false); if (b.dataset.way === 'saved') renderPartner(true); if (b.dataset.way === 'upload') renderUpload(); };
 }
 
@@ -277,14 +278,17 @@ function updatePickBar() {
 }
 function toast(t) { const b = $('#pGo'); if (b) { b.textContent = t; setTimeout(updatePickBar, 1800); } }
 
+// Packages German only (content strategy); flights keep the server's language rotation.
+const langsFor = (kind) => (kind === 'package' ? { langs: ['de'] } : {});
+
 async function createFromPartner() {
   const keys = partner.pick.slice(), kind = partner.kind, month = partner.month;
   if (!keys.length) return;
   await runCreate(`${keys.length === 1 ? 'Beitrag' : 'Karussell'} wird erstellt …`, async () => {
     if (keys.length === 1) {
-      await api('/api/studio/drafts/pick', { method: 'POST', body: JSON.stringify({ kind, key: keys[0], month }) });
+      await api('/api/studio/drafts/pick', { method: 'POST', body: JSON.stringify({ kind, key: keys[0], month, ...langsFor(kind) }) });
     } else {
-      await api('/api/studio/drafts/bundle', { method: 'POST', body: JSON.stringify({ kind, keys, month, style: 'flight-simple' }) });
+      await api('/api/studio/drafts/bundle', { method: 'POST', body: JSON.stringify({ kind, keys, month, style: 'flight-simple', ...langsFor(kind) }) });
       const t0 = Date.now();
       for (;;) {
         await new Promise((r) => setTimeout(r, 5000));
@@ -299,7 +303,7 @@ async function createFromPartner() {
 }
 
 // ---------------- Neu: Foto oder PDF ----------------
-const TYPE_NAME = { flight: 'Flug', cruise: 'Flusskreuzfahrt', home: 'Ferienhaus' };
+const TYPE_NAME = { flight: 'Flug', cruise: 'Flusskreuzfahrt', sea: 'Kreuzfahrt', hotel: 'Hotel', home: 'Ferienhaus' };
 const BOARD_NAME = { '': '–', none: 'Ohne Verpflegung', breakfast: 'Frühstück', half: 'Halbpension', full: 'Vollpension', all: 'All inclusive' };
 const FEATURE_NAME = { pool: 'Pool', sea: 'Meerblick', garden: 'Garten', wifi: 'WLAN', parking: 'Parkplatz', pets: 'Haustiere erlaubt' };
 // Field list per type: [name, label, input type, required]
@@ -309,6 +313,10 @@ const FORM = {
   ],
   cruise: [['price', 'Preis pro Person ab (€)', 'money', true], ['ship', 'Schiff', 'text', true], ['river', 'Fluss', 'text', true], ['route', 'Route', 'text', true], ['nights', 'Nächte', 'int', true],
     ['startDate', 'Abreise', 'date'], ['board', 'Verpflegung', 'board']],
+  sea: [['price', 'Preis pro Person ab (€)', 'money', true], ['ship', 'Schiff', 'text', true], ['sea', 'Meer / Region', 'text', true], ['route', 'Route', 'text', true],
+    ['nights', 'Nächte', 'int', true], ['startDate', 'Abreise', 'date'], ['board', 'Verpflegung', 'board']],
+  hotel: [['price', 'Preis pro Person ab (€)', 'money', true], ['hotel', 'Hotel', 'text', true], ['city', 'Ort', 'text', true], ['country', 'Land', 'text', true],
+    ['stars', 'Sterne (0–6)', 'int', true], ['nights', 'Nächte', 'int', true], ['board', 'Verpflegung', 'board']],
   home: [['priceNight', 'Preis pro Nacht ab (€)', 'money'], ['priceTotal', 'Gesamtpreis ab (€)', 'money'], ['home', 'Name des Hauses', 'text', true], ['place', 'Ort', 'text', true], ['country', 'Land', 'text'], ['persons', 'Personen (max.)', 'int', true],
     ['bedrooms', 'Schlafzimmer', 'int', true], ['nights', 'Nächte (für Gesamtpreis)', 'int'], ['features', 'Ausstattung', 'features']],
 };
@@ -360,7 +368,7 @@ async function readUpload(file) {
   }
   if (up.type === 'other' || !up.offers.length) {
     m.innerHTML = `<h1>Noch nicht möglich</h1><div class="empty">${up.type === 'other'
-      ? 'Diese Art von Angebot (z. B. Hotel, Paket, Hochseekreuzfahrt, Mietwagen, Parken) kann die App noch nicht erstellen. Das kommt in den nächsten Schritten.'
+      ? 'Diese Art von Inhalt kann die App aus einer Datei nicht erstellen. Möglich sind: Flug, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus.'
       : 'In der Datei wurde kein Angebot erkannt.'}</div><button class="big" data-go="upload" style="margin-top:12px">Andere Datei</button>`;
     m.onclick = (e) => { if (e.target.closest('[data-go]')) renderUpload(); };
     return;
@@ -370,7 +378,8 @@ async function readUpload(file) {
 
 function offerSummary(type, f) {
   if (type === 'flight') return [`${f.fromName || '?'} → ${f.toName || '?'}`, [fmtDate(f.departureDate), f.returnDate ? 'Hin & zurück' : 'nur Hinflug'].filter(Boolean).join(' · '), f.price];
-  if (type === 'cruise') return [f.ship || '?', [f.route, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
+  if (type === 'cruise' || type === 'sea') return [f.ship || '?', [f.route, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
+  if (type === 'hotel') return [f.hotel || '?', [f.city, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
   return [f.home || '?', [f.place, f.persons ? 'bis ' + f.persons + ' Pers.' : ''].filter(Boolean).join(' · '), f.priceNight || f.priceTotal];
 }
 function renderUpPick() {
@@ -425,10 +434,13 @@ function readForm() {
   const int = (n) => { const x = num(n); return x === null ? null : x; };
   if (up.type === 'flight') return { url: '/api/studio/manual', body: { fromName: val('fromName'), fromCode: val('fromCode').toUpperCase(), toName: val('toName'),
     toCode: val('toCode').toUpperCase(), departureDate: val('departureDate'), returnDate: val('returnDate'), price: num('price') } };
-  if (up.type === 'cruise') return { url: '/api/studio/manual-extra', body: { kind: 'cruise', ship: val('ship'), river: val('river'), route: val('route'),
-    nights: int('nights'), startDate: val('startDate'), board: val('board'), price: num('price') } };
+  // Packages, cruises and holiday homes are German only (content strategy).
+  if (up.type === 'cruise' || up.type === 'sea') return { url: '/api/studio/manual-extra', body: { kind: 'cruise', sea: up.type === 'sea', ship: val('ship'),
+    river: val(up.type === 'sea' ? 'sea' : 'river'), route: val('route'), nights: int('nights'), startDate: val('startDate'), board: val('board'), price: num('price'), langs: ['de'] } };
+  if (up.type === 'hotel') return { url: '/api/studio/manual-extra', body: { kind: 'hotel', hotel: val('hotel'), city: val('city'), country: val('country'),
+    stars: int('stars'), nights: int('nights'), board: val('board'), price: num('price'), langs: ['de'] } };
   return { url: '/api/studio/manual-extra', body: { kind: 'home', home: val('home'), place: val('place'), country: val('country'), persons: int('persons'),
-    bedrooms: int('bedrooms'), nights: int('nights'), features: fd.getAll('features'), priceNight: num('priceNight') || '', priceTotal: num('priceTotal') || '' } };
+    bedrooms: int('bedrooms'), nights: int('nights'), features: fd.getAll('features'), priceNight: num('priceNight') || '', priceTotal: num('priceTotal') || '', langs: ['de'] } };
 }
 
 // Same limits as the server, so the client sees what is missing before anything is sent.

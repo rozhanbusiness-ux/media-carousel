@@ -3,7 +3,7 @@ const assert = require('node:assert');
 const { clean, extractOffer } = require('./extract');
 
 test('unknown type is "other" with no offers', () => {
-  assert.deepStrictEqual(clean({ type: 'hotel', offers: [{ fields: { price: 99 } }] }), { type: 'other', offers: [] });
+  assert.deepStrictEqual(clean({ type: 'car', offers: [{ fields: { price: 99 } }] }), { type: 'other', offers: [] });
   assert.deepStrictEqual(clean(null), { type: 'other', offers: [] });
 });
 
@@ -33,4 +33,11 @@ test('at most 10 offers', () => {
 
 test('only images and PDFs are sent', async () => {
   await assert.rejects(extractOffer('data:text/html;base64,AAAA', async () => { throw new Error('no call'); }), /Nur JPG/);
+});
+
+test('sea cruise keeps the sea name, hotel fields are checked', () => {
+  const sea = clean({ type: 'sea', offers: [{ fields: { ship: 'Aurora', sea: 'Mittelmeer', river: 'x', nights: 7, price: 899 } }] });
+  assert.deepStrictEqual(sea.offers[0].fields, { ship: 'Aurora', sea: 'Mittelmeer', route: '', nights: 7, startDate: '', board: '', price: 899 });
+  const h = clean({ type: 'hotel', offers: [{ fields: { hotel: 'Hotel Sol', city: 'Alanya', country: 'Türkei', stars: 9, nights: 7, board: 'half', price: '499' } }] });
+  assert.deepStrictEqual(h.offers[0].fields, { hotel: 'Hotel Sol', city: 'Alanya', country: 'Türkei', stars: null, nights: 7, board: 'half', price: 499 });
 });

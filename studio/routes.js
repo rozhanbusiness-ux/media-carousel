@@ -175,7 +175,7 @@ module.exports = function mountStudio(app) {
     }
   });
 
-  // Manual river cruise or holiday home (client decision: entered by hand, not available from specials).
+  // Manual river/sea cruise, holiday home or hotel (entered by hand or read from a file in the new app).
   router.post('/manual-extra', async (req, res) => {
     const b = req.body || {};
     const text = (v, min, max) => typeof v === 'string' && v.trim().length >= min && v.length <= max && !/[<>{}]/.test(v);
@@ -188,7 +188,14 @@ module.exports = function mountStudio(app) {
     if (b.kind === 'cruise' && text(b.ship, 2, 80) && text(b.river, 2, 60) && text(b.route, 2, 120) && int(b.nights, 1, 60)
       && iso(b.startDate) && (b.board === '' || Object.hasOwn(BOARD_KEYS, b.board)) && Number(b.price) > 0 && Number(b.price) < 100000) {
       offer = { kind: 'cruise', key: 'c-' + id, to: { code: '', name: b.river.trim() }, ship: b.ship.trim(), route: b.route.trim(),
-        nights: b.nights, startDate: b.startDate || '', board: b.board, price: Number(b.price), country: '' };
+        nights: b.nights, startDate: b.startDate || '', board: b.board, price: Number(b.price), country: '', sea: b.sea === true };
+    }
+    // Hotel without flight (new app): the package card, written by code like the specials packages.
+    if (b.kind === 'hotel' && text(b.hotel, 2, 120) && text(b.city, 2, 60) && text(b.country, 2, 60) && int(b.stars, 0, 6) && int(b.nights, 1, 60)
+      && (b.board === '' || Object.hasOwn(BOARD_KEYS, b.board)) && Number(b.price) > 0 && Number(b.price) < 100000) {
+      const BOARD_DE = { none: 'Nur Übernachtung', breakfast: 'Frühstück', half: 'Halbpension', full: 'Vollpension', all: 'All Inclusive' };
+      offer = { kind: 'package', key: 'mh-' + id, to: { code: '', name: b.city.trim() }, region: '', country: b.country.trim(), hotel: b.hotel.trim(),
+        stars: b.stars, nights: b.nights, details: BOARD_DE[b.board] || '', price: Number(b.price), image: null };
     }
     const feats = Array.isArray(b.features) ? b.features : [];
     if (b.kind === 'home' && text(b.home, 2, 80) && text(b.place, 2, 60) && (b.country === '' || text(b.country, 2, 60))

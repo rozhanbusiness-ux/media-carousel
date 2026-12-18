@@ -177,7 +177,8 @@ async function buildCaption(flight, lang, fetchImpl = fetch) {
   const f = FIXED[lang];
   const isPackage = flight.kind === 'package';
   const isCard = ['package', 'cruise', 'home'].includes(flight.kind);
-  const PRODUCT = { package: 'package holiday (hotel + flight)', cruise: 'river cruise', home: 'holiday home / villa rental' };
+  const hotelOnly = isPackage && String(flight.key || '').startsWith('mh-'); // hotel entered in the new app, no flight
+  const PRODUCT = { package: hotelOnly ? 'hotel stay (without flight)' : 'package holiday (hotel + flight)', cruise: flight.sea ? 'sea cruise' : 'river cruise', home: 'holiday home / villa rental' };
   const offer = isCard ? {
     kind: PRODUCT[flight.kind], toName: cityName(flight.to, lang), fromName: 'Germany',
     hotel: flight.hotel || flight.ship || flight.home, region: flight.region || flight.route || '', country: flight.country || '',
@@ -200,7 +201,7 @@ async function buildCaption(flight, lang, fetchImpl = fetch) {
   const body = aiOk ? ai.body.trim() : f.fallbackBody;
   const hashtags = ((aiOk && Array.isArray(ai.hashtags)) ? ai.hashtags.filter(isSafeHashtag) : [])
     .concat([tagWord(offer.toName), tagWord(offer.toName + (lang === 'de' ? 'Urlaub' : '')), ...BASE_TAGS[lang], '#MediaTravel', '#MediaTravelTourism'])
-    .map((t) => (isCard && t === '#Flugangebot' ? ({ package: '#Pauschalreise', cruise: '#Flusskreuzfahrt', home: '#Ferienhaus' })[flight.kind] : t))
+    .map((t) => (isCard && t === '#Flugangebot' ? ({ package: hotelOnly ? '#Hotel' : '#Pauschalreise', cruise: flight.sea ? '#Kreuzfahrt' : '#Flusskreuzfahrt', home: '#Ferienhaus' })[flight.kind] : t))
     .filter((t, i, all) => isSafeHashtag(t) && all.indexOf(t) === i)
     .slice(0, 22);
 

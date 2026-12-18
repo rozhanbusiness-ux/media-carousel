@@ -84,7 +84,8 @@ const NAME_QUERIES = {
   zakho: ['Zakho Delal bridge', 'Zakho Kurdistan', 'Kurdistan river mountains'],
 };
 const queriesFor = (offer) => QUERIES[offer.to.code] || NAME_QUERIES[(offer.to.name || '').trim().toLowerCase()] || (offer.kind === 'cruise'
-  ? [`${offer.to.name} river cruise`, `${offer.to.name} river sunny`, `${(offer.route || '').split(/[–,-]/)[0].trim()} river`]
+  ? (offer.sea ? [`${offer.to.name} cruise ship sea`, `${offer.to.name} coast sunny`, `${(offer.route || '').split(/[–,-]/)[0].trim()} harbour`]
+    : [`${offer.to.name} river cruise`, `${offer.to.name} river sunny`, `${(offer.route || '').split(/[–,-]/)[0].trim()} river`])
   : offer.kind === 'home'
     ? [`${offer.to.name} ${offer.country} villa`.trim(), `${offer.to.name} ${offer.country}`.trim(), `${offer.country} countryside sunny`.trim()]
     : offer.kind === 'package'

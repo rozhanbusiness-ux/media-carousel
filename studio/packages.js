@@ -80,6 +80,7 @@ const FEATURES = {
 const BOARD_KEYS = { none: 4, breakfast: 3, half: 2, full: 1, all: 0 };
 const KIND_LABELS = {
   cruise: { de: ['Flusskreuzfahrt', 'Deine Reise'], ar: ['رحلة نهرية', 'رحلتك'], ckb: ['گەشتا ڕووباری', 'گەشتا تە'] },
+  seaCruise: { de: ['Kreuzfahrt', 'Deine Reise'], ar: ['رحلة بحرية', 'رحلتك'], ckb: ['گەشتا دەریایی', 'گەشتا تە'] },
   home: { de: ['Ferienhaus', 'Dein Zuhause auf Zeit'], ar: ['بيت عطلات', 'بيتك في العطلة'], ckb: ['خانیێ بێهنڤەدانێ', 'خانیێ تە'] },
 };
 const PER = {
@@ -93,7 +94,7 @@ function cardFor(o, lang, fmtPrice) {
   if (o.kind === 'cruise') {
     const board = BOARDS[BOARD_KEYS[o.board]];
     return {
-      kicker: KIND_LABELS.cruise[lang][0], detailsTitle: KIND_LABELS.cruise[lang][1],
+      kicker: KIND_LABELS[o.sea ? 'seaCruise' : 'cruise'][lang][0], detailsTitle: KIND_LABELS[o.sea ? 'seaCruise' : 'cruise'][lang][1],
       title: o.ship, stars: '', place: o.route,
       line: [o.nights ? NIGHTS[lang](o.nights) : '', board ? board[lang] : '', o.startDate ? '\u2066' + fmt(o.startDate) + '\u2069' : ''].filter(Boolean).join(' · '),
       priceValue: o.price, per: PER.person[lang],
@@ -112,7 +113,10 @@ function cardFor(o, lang, fmtPrice) {
       per: night ? [PER.night[lang], total].filter(Boolean).join(' · ') : NIGHTS[lang](o.nights || 1),
     };
   }
+  // Hotel without flight (new app, key mh-): own kicker; otherwise the package labels stay.
+  const hotelOnly = String(o.key || '').startsWith('mh-');
   return { // package
+    ...(hotelOnly ? { kicker: { de: 'Hotel', ar: 'فندق', ckb: 'ئوتێل' }[lang] } : {}),
     title: o.hotel, stars: starText(o.stars), place: [o.to.name, countryName(o.country, lang)].filter(Boolean).join(', '),
     line: factLine(o, lang), priceValue: o.price, per: PER.person[lang],
   };
