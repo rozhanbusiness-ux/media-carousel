@@ -88,6 +88,11 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .mo .e .et{display:none}@media(min-width:700px){.mo .e .et{display:inline}.mo .e{font-size:11px}}
 .mo .e.err{background:var(--red)!important;color:#fff}.mo .more{font-size:10px;color:var(--mute);padding-left:2px}
 .dayh{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;color:var(--mute);font-size:13px;font-weight:700;text-transform:uppercase}.dayh.today{color:var(--gold)}
+.fe{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.fe.on{outline:2px solid var(--gold)}
+.fe .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:6px}.fe .hd button{background:none;border:0;color:var(--mute);font-size:16px;cursor:pointer}
+.fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe label{font-size:11px;color:var(--mute)}
+.fe input,.addc input{width:100%;box-sizing:border-box;background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:8px 6px;font:15px system-ui,sans-serif;color-scheme:dark}
+.addc{display:grid;grid-template-columns:1fr 80px auto;gap:6px;align-items:end;margin:8px 0}.addc button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -868,7 +873,7 @@ function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 // ---------------- Mehr ----------------
 const MORE = [
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
-  { id: 'erbil', i: '🛫', t: 'Erbil-Preise', s: 'Tagespreise eingeben', soon: true },
+  { id: 'erbil', i: '🛫', t: 'Erbil-Preise', s: 'Tagespreise nach Erbil eingeben' },
   { id: 'eigene', i: '⭐', t: 'Eigene Angebote', s: 'Gespeicherte Angebote verwalten', soon: true },
   { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Gespeicherte Fotos', soon: true },
   { id: 'musik', i: '🎵', t: 'Musik', s: 'Musik für Reels', soon: true },
@@ -879,7 +884,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (b.dataset.m === 'konten') { location.hash = 'konten'; return; }
+    if (b.dataset.m === 'konten' || b.dataset.m === 'erbil') { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -926,6 +931,65 @@ async function renderKonten() {
   };
 }
 
+// ---------------- Erbil-Preise (Fly Erbil daily prices -> own offers) ----------------
+const FE_CITIES = [['DUS', 'Düsseldorf'], ['MUC', 'München'], ['HAJ', 'Hannover'], ['STR', 'Stuttgart'], ['FRA', 'Frankfurt'], ['CGN', 'Köln'], ['BER', 'Berlin'], ['HAM', 'Hamburg']];
+const isoToday = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; };
+const deDate = (iso) => (iso ? iso.split('-').reverse().join('.') : '');
+async function renderErbil(msg) {
+  const m = $('#main');
+  m.onclick = null;
+  m.innerHTML = '<h1>Erbil-Preise</h1><p class="note">Wird geladen …</p>';
+  const [extra, own] = await Promise.all([api('/api/studio/fe-cities').catch(() => []), api('/api/studio/own-offers').catch(() => [])]);
+  const cities = [...FE_CITIES.map(([c, n]) => [c, n, false]), ...extra.filter((x) => !FE_CITIES.some(([c]) => c === x.code)).map((x) => [x.code, x.name, true])];
+  const saved = own.filter((o) => o.kind === 'flight' && o.to && o.to.code === 'EBL');
+  let h = '<h1>Erbil-Preise</h1>';
+  if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="t">${esc(msg[0])}</div></div></div>`;
+  h += '<p class="note">Nur ausgefüllte Städte werden gespeichert: Hinflug und Preis sind Pflicht, Rückflug optional. Die Preise erscheinen danach unter Neu → Gespeichert.</p>';
+  h += cities.map(([c, n, extraCity]) => `<div class="fe" data-code="${esc(c)}" data-name="${esc(n)}"><div class="hd"><span>${esc(n)} → Erbil <small class="note">${esc(c)}</small></span>${extraCity ? `<button data-e="delcity" data-c="${esc(c)}" title="Stadt entfernen">✕</button>` : ''}</div>
+    <div class="in"><label>Hinflug<input type="date" data-f="dep" min="${isoToday()}"></label><label>Rückflug<input type="date" data-f="ret" min="${isoToday()}"></label><label>Preis €<input type="number" inputmode="decimal" min="1" step="0.01" data-f="price"></label></div></div>`).join('');
+  h += `<h2>Neue Stadt mit Direktflug</h2><div class="addc"><label class="note">Stadt<input id="eName" maxlength="40" placeholder="Nürnberg"></label><label class="note">Code<input id="eCode" maxlength="3" placeholder="NUE"></label><button data-e="addcity">Hinzufügen</button></div>`;
+  h += `<h2>Gültig bis</h2><div class="fe"><input type="date" id="eValid" value="${isoToday()}" min="${isoToday()}"></div>
+    <button class="big" data-e="save">Preise speichern</button>`;
+  h += `<h2>Gespeicherte Erbil-Preise <span class="pill grn">${saved.length}</span></h2>`;
+  h += saved.length ? saved.map((o) => `<div class="pl"><div class="x"><b>${esc(o.from.name)} → Erbil · ab ${fmtPrice(o.price)} €</b><div class="s">${esc(deDate(o.departureDate))}${o.returnDate ? ' – ' + esc(deDate(o.returnDate)) : ' · nur Hinflug'} · gültig bis ${esc(deDate(o.validUntil))}</div></div><button data-e="deloffer" data-k="${esc(o.key)}" title="Löschen">✕</button></div>`).join('')
+    : '<div class="empty">Keine gespeicherten Erbil-Preise.</div>';
+  h += '<button class="sec" data-e="back" style="margin-top:12px">← Mehr</button>';
+  m.innerHTML = h;
+  m.oninput = (e) => { const card = e.target.closest('.fe[data-code]'); if (card) card.classList.toggle('on', [...card.querySelectorAll('input')].some((i) => i.value)); };
+  m.onclick = async (e) => {
+    const b = e.target.closest('[data-e]'); if (!b) return;
+    const act = b.dataset.e;
+    if (act === 'back') { location.hash = 'mehr'; return; }
+    try {
+      if (act === 'addcity') {
+        await api('/api/studio/fe-cities', { method: 'POST', body: JSON.stringify({ name: $('#eName').value.trim(), code: $('#eCode').value.trim().toUpperCase() }) });
+        return renderErbil(['Stadt hinzugefügt.']);
+      }
+      if (act === 'delcity') { if (!confirm('Stadt aus der Liste entfernen?')) return; await api('/api/studio/fe-cities/' + b.dataset.c, { method: 'DELETE' }); return renderErbil(['Stadt entfernt.']); }
+      if (act === 'deloffer') { if (!confirm('Diesen Preis löschen?')) return; await api('/api/studio/own-offers/' + b.dataset.k, { method: 'DELETE' }); return renderErbil(['Preis gelöscht.']); }
+      if (act === 'save') {
+        const valid = $('#eValid').value;
+        const offers = [], bad = [];
+        for (const r of m.querySelectorAll('.fe[data-code]')) {
+          const v = (f) => r.querySelector(`[data-f=${f}]`).value;
+          if (!v('dep') && !v('price') && !v('ret')) continue;
+          const price = Number(String(v('price')).replace(',', '.'));
+          if (!v('dep') || !(price > 0) || (v('ret') && v('ret') < v('dep'))) { bad.push(r.dataset.name); continue; }
+          offers.push({ kind: 'flight', fromName: r.dataset.name, fromCode: r.dataset.code, toName: 'Erbil', toCode: 'EBL', departureDate: v('dep'), returnDate: v('ret'), price, validUntil: valid });
+        }
+        if (bad.length) return alert('Bitte prüfen (Hinflug und Preis nötig, Rückflug nach Hinflug): ' + bad.join(', '));
+        if (!offers.length) return alert('Bitte mindestens eine Stadt ausfüllen.');
+        if (offers.length > 12) return alert('Höchstens 12 Städte auf einmal.');
+        if (!valid || valid < isoToday()) return alert('„Gültig bis“ darf nicht in der Vergangenheit liegen.');
+        await api('/api/studio/own-offers/batch', { method: 'POST', body: JSON.stringify({ offers }) });
+        return renderErbil([`${offers.length} Erbil-${offers.length === 1 ? 'Preis' : 'Preise'} gespeichert.`]);
+      }
+    } catch (err) {
+      renderErbil([err.message === 'full' ? 'Speicher voll: bitte alte Angebote löschen.' : err.message === 'invalid' ? 'Eingabe ungültig – bitte Daten prüfen.' : 'Fehler: ' + err.message, 'err']);
+    }
+  };
+}
+
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
 async function runCreate(text, job, back) {
   const m = $('#main');
@@ -943,7 +1007,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, erbil: () => renderErbil() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -953,7 +1017,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (tab === 'konten' ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'erbil'].includes(tab) ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
