@@ -117,7 +117,7 @@ document.querySelector('.app').prepend(document.querySelector('header'));
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok' };
+const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google' };
 const LANG = { de: 'Deutsch', ar: 'Arabisch', ckb: 'Kurdisch' };
 
 async function api(url, opts = {}) {
@@ -579,22 +579,24 @@ async function renderPost(id, msg) {
 let ready = null; // which platforms the server can publish to
 async function loadReady() {
   if (ready) return;
-  const [m, t] = await Promise.all([api('/api/studio/meta-status').catch(() => ({})), api('/api/studio/tiktok/status').catch(() => ({}))]);
-  ready = ['facebook', 'instagram', 'tiktok'].filter((p) => (p === 'tiktok' ? t.connected : m.configured));
+  const [m, t, g] = await Promise.all(['meta-status', 'tiktok/status', 'google/status'].map((u) => api('/api/studio/' + u).catch(() => ({}))));
+  ready = ['facebook', 'instagram', 'tiktok', 'google'].filter((p) => (p === 'tiktok' ? t.connected : p === 'google' ? g.connected : m.configured));
 }
+// Google posts are German only (one photo, text without hashtags).
+const platformsFor = (v) => ready.filter((p) => p !== 'google' || v.lang === 'de');
 function publishHtml(d, v, hasFeed) {
   let h = '<h2>Veröffentlichen</h2>';
   if (d.status !== 'approved') return h + '<div class="empty">Erst freigeben, dann veröffentlichen oder planen.</div>';
   if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>';
-  if (!ready.length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>';
+  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>';
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
-  for (const p of ready) {
+  for (const p of platformsFor(v)) {
     const done = pubd[p], e = plans[p];
     if (done) h += `<div class="pl"><div class="x"><b>✓ ${PLATFORM[p]}</b><div class="s">${esc(dayTime(done.at))}${done.privacy === 'SELF_ONLY' ? ' · privat' : ''}${done.pending ? ' · TikTok verarbeitet noch' : ''}</div></div>${done.url ? `<a href="${esc(done.url)}" target="_blank" rel="noopener">Ansehen</a>` : ''}</div>`;
     else if (e) h += `<div class="pl"><div class="x"><b>${e.state === 'failed' ? '⚠' : '⏰'} ${PLATFORM[p]}</b><div class="s">${esc(dayTime(e.at))}${e.state === 'failed' ? ' · fehlgeschlagen: ' + esc(e.error || '') : ' · geplant'}</div></div><button data-p="pnow" data-pf="${p}">${e.state === 'failed' ? 'Erneut versuchen' : 'Jetzt'}</button><button data-p="pdel" data-pf="${p}" title="Planung löschen">✕</button></div>`;
     else h += `<div class="pl"><div class="x"><b>${PLATFORM[p]}</b><div class="s">noch nicht veröffentlicht</div></div></div>`;
   }
-  if (ready.some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
+  if (platformsFor(v).some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
   return h;
 }
 function localInput(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`; }
@@ -644,11 +646,11 @@ async function tiktokOptions(caption) {
 // Returns { text, job } for the busy screen, or null when cancelled.
 async function publishFlow(d, v, mode) {
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
-  const open = ready.filter((p) => !pubd[p] && !plans[p]);
+  const open = platformsFor(v).filter((p) => !pubd[p] && !plans[p]);
   const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
   const choice = await dialog(`<h2>${mode === 'plan' ? 'Planen' : 'Jetzt veröffentlichen'} (${esc(LANG[v.lang] || v.lang)})</h2>
     ${mode === 'plan' ? `<label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>` : '<p class="note">Das ist sofort öffentlich sichtbar.</p>'}
-    ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}</label>`).join('')}
+    ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}
     ${mode === 'plan' ? '<p class="note">Wird der Beitrag später geändert, wird die Planung gelöscht.</p>' : ''}`,
   (f) => ({ at: f.at ? f.at.value : null, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }));
   if (!choice || !choice.platforms.length) return null;

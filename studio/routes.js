@@ -350,12 +350,20 @@ module.exports = function mountStudio(app) {
   });
   // One publish, used by the button ("now") and by the schedule timer. Throws with a
   // status code on refusals; checks approval, readiness and "never twice" every time.
+  const PLATFORM_NAME = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google' };
+  const platformReady = (p) => (p === 'tiktok' ? tiktok.status().connected : p === 'google' ? google.status().connected : meta.configured());
+  const publicBase = () => (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
+  // Google: the post text without hashtags (they have no use there).
+  const googleText = (t) => (typeof t === 'string' ? t.replace(/(^|\s)#\p{L}[\p{L}\p{N}_]*/gu, '$1').replace(/[ \t]+$/gm, '').replace(/\n{3,}/g, '\n\n').trim() : t);
   const refuse = (status, error, extra) => Object.assign(new Error(error), { status, extra });
   async function publishVersion(id, lang, platform, caption, tt) {
     if (!LANG_SET.includes(lang) || !schedule.PLATFORMS.includes(platform)) throw refuse(400, 'bad request');
-    const max = platform === 'tiktok' ? tiktok.DESC_MAX : meta.CAPTION_MAX;
-    if (typeof caption !== 'string' || !caption.trim() || caption.length > max) throw refuse(400, 'bad caption');
-    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) throw refuse(503, `${platform === 'tiktok' ? 'TikTok' : 'Meta'} ist nicht eingerichtet`);
+    if (platform === 'google' && lang !== 'de') throw refuse(400, 'Google-Beiträge nur auf Deutsch');
+    const max = platform === 'tiktok' ? tiktok.DESC_MAX : platform === 'google' ? google.SUMMARY_MAX : meta.CAPTION_MAX;
+    if (typeof caption !== 'string' || !caption.trim()) throw refuse(400, 'bad caption');
+    const text = platform === 'google' ? googleText(caption) : caption; // what the platform receives
+    if (!text || text.length > max) throw refuse(400, 'bad caption');
+    if (!platformReady(platform)) throw refuse(503, `${PLATFORM_NAME[platform]} ist nicht eingerichtet`);
     if (platform === 'tiktok' && (!tt || typeof tt !== 'object')) throw refuse(400, 'bad request');
     const draft = store.getDraft(id);
     if (!draft) throw refuse(404, 'not found');
@@ -373,8 +381,13 @@ module.exports = function mountStudio(app) {
     try {
       let result;
       if (platform === 'facebook') result = await meta.publishFacebook(files, caption);
+      else if (platform === 'google') { // one image only (the first slide) until its own template exists
+        tokens.push(pub.create(files[0]));
+        result = await google.publishPost(`${publicBase()}/pub/${tokens[0]}.jpg`, text);
+        tokens.length = 0; // Google may fetch the image after answering: let the one-hour link expire by itself
+      }
       else {
-        const base = (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
+        const base = publicBase();
         // TikTok accepts photos up to 1080 px wide; our slides are rendered at 2x.
         const sent = platform === 'tiktok' ? await tiktokCopies(files) : files;
         for (const f of sent) tokens.push(pub.create(f));
@@ -418,7 +431,8 @@ module.exports = function mountStudio(app) {
     if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });
     const { lang, platform, at, caption, tiktok: tt } = req.body || {};
     if (!LANG_SET.includes(lang)) return res.status(400).json({ error: 'bad request' });
-    if (platform === 'tiktok' ? !tiktok.status().connected : !meta.configured()) return res.status(503).json({ error: 'Plattform ist nicht eingerichtet' });
+    if (!platformReady(platform)) return res.status(503).json({ error: 'Plattform ist nicht eingerichtet' });
+    if (platform === 'google' && lang !== 'de') return res.status(400).json({ error: 'Google-Beiträge nur auf Deutsch' });
     const draft = store.getDraft(req.params.id);
     if (!draft) return res.status(404).json({ error: 'not found' });
     try { schedule.plan(draft, { lang, platform, at, caption, tiktok: tt }); } catch (err) { return res.status(400).json({ error: err.message }); }

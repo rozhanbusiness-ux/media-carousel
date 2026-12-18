@@ -7,7 +7,7 @@
 //  code as the "publish now" button. Nothing here talks to a network.
 // ============================================================
 
-const PLATFORMS = ['facebook', 'instagram', 'tiktok'];
+const PLATFORMS = ['facebook', 'instagram', 'tiktok', 'google'];
 const MAX_AHEAD_MS = 120 * 24 * 3600 * 1000; // up to about 4 months ahead
 const LATE_MS = 10 * 60 * 1000; // published more than 10 min after the planned time = late
 
