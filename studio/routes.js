@@ -336,7 +336,7 @@ module.exports = function mountStudio(app) {
     try { res.redirect(google.authorizeUrl()); } catch (err) { res.status(503).send(err.message); }
   });
   router.get('/google/callback', async (req, res) => {
-    const back = (msg) => res.redirect('/studio/app?google=' + encodeURIComponent(msg) + '#start');
+    const back = (msg) => res.redirect('/studio/app?google=' + encodeURIComponent(msg) + '#konten');
     if (req.query.error) return back('abgebrochen');
     try { await google.handleCallback({ code: req.query.code, state: req.query.state }); back('verbunden'); } catch (err) {
       console.error('studio google login:', err.message);

@@ -762,6 +762,67 @@ async function renderKalender(keep) {
   };
 }
 
+// ---------------- Mehr ----------------
+const MORE = [
+  { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
+  { id: 'erbil', i: '🛫', t: 'Erbil-Preise', s: 'Tagespreise eingeben', soon: true },
+  { id: 'eigene', i: '⭐', t: 'Eigene Angebote', s: 'Gespeicherte Angebote verwalten', soon: true },
+  { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Gespeicherte Fotos', soon: true },
+  { id: 'musik', i: '🎵', t: 'Musik', s: 'Musik für Reels', soon: true },
+];
+function renderMehr() {
+  const m = $('#main');
+  m.innerHTML = '<h1>Mehr</h1>' + MORE.map((w) => `<button class="way" data-m="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? 'kommt bald – bis dahin im alten Studio' : w.s)}</small></span></button>`).join('') +
+    `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
+  m.onclick = (e) => {
+    const b = e.target.closest('[data-m]'); if (!b) return;
+    if (b.dataset.m === 'konten') { location.hash = 'konten'; return; }
+    if (b.dataset.m === 'logout') logout();
+  };
+}
+// Log out of the Nginx Basic Auth (realm "Restricted"): a request with deliberately wrong
+// credentials makes the browser drop the saved ones; the next visit asks for the password again.
+async function logout() {
+  if (!confirm('Abmelden?')) return;
+  try { await fetch('/studio/logout', { headers: { Authorization: 'Basic ' + btoa('logout:logout') }, cache: 'no-store' }); } catch { /* 401 expected */ }
+  document.body.innerHTML = '<main style="padding:40px;text-align:center"><h2>Abgemeldet</h2><p>Zum erneuten Anmelden die Seite neu laden. Falls das Passwort nicht abgefragt wird: Browser schließen.</p></main>';
+}
+const LOGIN_MSG = { verbunden: ['✓ Verbunden.', ''], abgebrochen: ['Verbindung abgebrochen.', 'err'], fehler: ['Verbindung fehlgeschlagen. Bitte erneut versuchen.', 'err'] };
+let kontoMsg = null;
+{ // message from the Google login callback (?google=...), shown once on the Konten screen
+  const q = new URLSearchParams(location.search).get('google');
+  if (q) { kontoMsg = LOGIN_MSG[q] ? ['Google: ' + LOGIN_MSG[q][0], LOGIN_MSG[q][1]] : null; history.replaceState(null, '', location.pathname + location.hash); }
+}
+async function renderKonten() {
+  const m = $('#main');
+  m.onclick = null;
+  m.innerHTML = '<h1>Konten</h1><p class="note">Wird geladen …</p>';
+  const [meta, tt, gg] = await Promise.all(['meta-status', 'tiktok/status', 'google/status'].map((u) => api('/api/studio/' + u).catch(() => null)));
+  ready = null; // publish screens read the states again
+  const row = (name, color, st, actions) => `<div class="pl"><div class="x"><b><span style="color:${color}">●</span> ${name}</b><div class="s">${st}</div></div>${actions}</div>`;
+  const oauth = (key, name, s) => {
+    if (!s) return row(name, PCOLOR[key], 'Status unbekannt', '');
+    if (!s.configured) return row(name, PCOLOR[key], 'Auf dem Server nicht eingerichtet (Schlüssel fehlen)', '');
+    return s.connected
+      ? row(name, PCOLOR[key], `✓ Verbunden${s.name ? ': ' + esc(s.name) : ''}`, `<button data-k="off" data-p="${key}">Trennen</button>`)
+      : row(name, PCOLOR[key], 'Nicht verbunden', `<a href="/api/studio/${key}/connect">Verbinden</a>`);
+  };
+  let h = '<h1>Konten</h1>';
+  if (kontoMsg) { h += `<div class="card ${kontoMsg[1]}"><div class="x"><div class="t">${esc(kontoMsg[0])}</div></div></div>`; kontoMsg = null; }
+  h += row('Facebook + Instagram', PCOLOR.facebook, meta ? (meta.configured ? '✓ Eingerichtet (Seite „Media Travel“)' : 'Nicht eingerichtet (Zugang fehlt auf dem Server)') : 'Status unbekannt', '');
+  h += oauth('tiktok', 'TikTok', tt) + oauth('google', 'Google Unternehmensprofil', gg);
+  h += '<p class="note">Verbinden öffnet die Anmeldung der Plattform. Bitte mit dem Firmenkonto anmelden.</p><button class="sec" data-k="back">← Mehr</button>';
+  m.innerHTML = h;
+  m.onclick = async (e) => {
+    const b = e.target.closest('[data-k]'); if (!b) return;
+    if (b.dataset.k === 'back') { location.hash = 'mehr'; return; }
+    const name = b.dataset.p === 'google' ? 'Google' : 'TikTok';
+    if (!confirm(`${name}-Konto trennen? Geplante Beiträge für ${name} schlagen dann fehl.`)) return;
+    try { await api(`/api/studio/${b.dataset.p}/disconnect`, { method: 'POST' }); } catch (err) { alert('Fehler: ' + err.message); }
+    renderKonten();
+  };
+}
+
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
 async function runCreate(text, job, back) {
   const m = $('#main');
@@ -779,7 +840,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: renderKalender, mehr: () => renderSoon('Mehr') };
+const TABS = { start: renderStart, neu: renderNeu, kalender: renderKalender, mehr: renderMehr, konten: renderKonten };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -789,7 +850,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === tab);
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (tab === 'konten' ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
