@@ -623,4 +623,12 @@ module.exports = function mountStudio(app) {
   app.get('/studio', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(__dirname, 'studio.html')));
   // Vendored MP4 muxer for the in-browser Reel (studio/vendor, MIT).
   app.get('/studio/mp4-muxer.js', (req, res) => res.type('application/javascript').sendFile(path.join(__dirname, 'vendor', 'mp4-muxer.js')));
+
+  // New studio app (installable web app), built next to the old page; same API, same login.
+  const APP_DIR = path.join(__dirname, 'app');
+  app.get('/studio/app', (req, res) => res.set('Cache-Control', 'no-cache').sendFile(path.join(APP_DIR, 'index.html')));
+  app.get('/studio/app/logo.png', (req, res) => res.sendFile(path.join(__dirname, '..', 'templates', 'logo.png')));
+  app.get('/studio/app/sw.js', (req, res) => res.set('Cache-Control', 'no-cache').set('Service-Worker-Allowed', '/studio/app').type('application/javascript').sendFile(path.join(APP_DIR, 'sw.js')));
+  app.get('/studio/app/manifest.webmanifest', (req, res) => res.set('Cache-Control', 'no-cache').type('application/manifest+json').sendFile(path.join(APP_DIR, 'manifest.webmanifest')));
+  app.get(/^\/studio\/app\/icon-(192|512)\.png$/, (req, res) => res.sendFile(path.join(APP_DIR, `icon-${req.params[0]}.png`)));
 };
