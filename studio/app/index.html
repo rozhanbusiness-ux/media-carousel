@@ -192,13 +192,13 @@ const WAYS = [
   { id: 'partner', i: '✈️', t: 'Partner-Angebote', s: 'Live-Angebote von specials.de' },
   { id: 'upload', i: '📄', t: 'Foto oder PDF', s: 'Flug, Hotel, Kreuzfahrt, Flusskreuzfahrt, Ferienhaus' },
   { id: 'saved', i: '⭐', t: 'Gespeichert', s: 'Erbil-Preise und eigene Angebote' },
-  { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot oder Info selbst eingeben', soon: true },
+  { id: 'manual', i: '✍️', t: 'Von Hand', s: 'Angebot selbst eingeben' },
   { id: 'notice', i: '📢', t: 'Wichtige Info', s: 'Hinweis mit Bild in unserem Design', soon: 'kommt mit dem Design' },
 ];
 function renderNeu() {
   $('#main').innerHTML = '<h1>Neu</h1><p class="note">Angebot wählen – den Rest bereitet die App vor.</p>' +
     WAYS.map((w) => `<button class="way" data-way="${w.id}" ${w.soon ? 'disabled' : ''}><i>${w.i}</i><span><b>${esc(w.t)}</b><small>${esc(w.soon ? (typeof w.soon === 'string' ? w.soon : 'kommt bald') : w.s)}</small></span></button>`).join('');
-  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(false); if (b.dataset.way === 'saved') renderPartner(true); if (b.dataset.way === 'upload') renderUpload(); };
+  $('#main').onclick = (e) => { const b = e.target.closest('[data-way]'); if (!b) return; if (b.dataset.way === 'partner') renderPartner(false); if (b.dataset.way === 'saved') renderPartner(true); if (b.dataset.way === 'upload') renderUpload(); if (b.dataset.way === 'manual') renderManual(); };
 }
 
 const MAX_PICK = 6;
@@ -320,7 +320,7 @@ const FORM = {
   home: [['priceNight', 'Preis pro Nacht ab (€)', 'money'], ['priceTotal', 'Gesamtpreis ab (€)', 'money'], ['home', 'Name des Hauses', 'text', true], ['place', 'Ort', 'text', true], ['country', 'Land', 'text'], ['persons', 'Personen (max.)', 'int', true],
     ['bedrooms', 'Schlafzimmer', 'int', true], ['nights', 'Nächte (für Gesamtpreis)', 'int'], ['features', 'Ausstattung', 'features']],
 };
-const up = { type: '', offers: [], i: 0 };
+const up = { type: '', offers: [], i: 0, manual: false };
 
 function renderUpload() {
   $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Foto oder PDF</h1>
@@ -360,7 +360,7 @@ async function readUpload(file) {
   m.innerHTML = '<div class="spin"></div><p class="center">Angebot wird gelesen …</p>';
   try {
     const r = await api('/api/studio/extract', { method: 'POST', body: JSON.stringify({ file: await fileToDataUri(file) }) });
-    Object.assign(up, { type: r.type, offers: r.offers, i: 0 });
+    Object.assign(up, { type: r.type, offers: r.offers, i: 0, manual: false });
   } catch (err) {
     m.innerHTML = `<h1>Nicht gelesen</h1><div class="card err"><div class="x"><div class="t">Fehler</div><div class="s">${esc(err.message)}</div></div></div><button class="big" data-go="upload">Andere Datei</button>`;
     m.onclick = (e) => { if (e.target.closest('[data-go]')) renderUpload(); };
@@ -415,14 +415,14 @@ function fieldHtml([name, label, kind, req], f, unsure) {
 function renderConfirm() {
   const o = up.offers[up.i];
   const m = $('#main');
-  m.innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Stimmt das?</h1>
-    <p class="note">${esc(TYPE_NAME[up.type])} · Gelb = bitte genau prüfen. Der Preis wird erst nach deiner Prüfung verwendet.</p>
+  m.innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${up.manual ? esc(TYPE_NAME[up.type]) + ' eingeben' : 'Stimmt das?'}</h1>
+    <p class="note">${up.manual ? 'Felder mit * sind nötig.' : esc(TYPE_NAME[up.type]) + ' · Gelb = bitte genau prüfen. Der Preis wird erst nach deiner Prüfung verwendet.'}</p>
     <form id="cf">${FORM[up.type].map((d) => fieldHtml(d, o.fields, o.unsure)).join('')}</form>
     <div id="cfErr"></div>
-    <div style="margin-top:16px"><button class="big" id="cfGo">Stimmt – Beitrag erstellen</button>
+    <div style="margin-top:16px"><button class="big" id="cfGo">${up.manual ? 'Beitrag erstellen' : 'Stimmt – Beitrag erstellen'}</button>
     <p class="legal">Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.</p></div>`;
   m.onclick = (e) => {
-    if (e.target.closest('[data-act="back"]')) return up.offers.length > 1 ? renderUpPick() : renderUpload();
+    if (e.target.closest('[data-act="back"]')) return up.manual ? renderManual() : up.offers.length > 1 ? renderUpPick() : renderUpload();
     if (e.target.closest('#cfGo')) submitConfirm();
   };
 }
@@ -464,6 +464,19 @@ async function submitConfirm() {
   const miss = checkForm(req);
   if (miss.length) { $('#cfErr').innerHTML = `<p class="err-msg">Bitte prüfen: ${esc(miss.join(', '))}</p>`; return; }
   await runCreate('Beitrag wird erstellt …', () => api(req.url, { method: 'POST', body: JSON.stringify(req.body) }), renderConfirm);
+}
+
+// ---------------- Neu: Von Hand ----------------
+// Same "Stimmt das?" form as for files, starting empty; the client picks the kind first.
+const MANUAL_ICON = { flight: '✈️', hotel: '🏨', sea: '🛳️', cruise: '🚢', home: '🏡' };
+function renderManual() {
+  $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>Von Hand</h1><p class="note">Was möchtest du eingeben?</p>` +
+    Object.keys(MANUAL_ICON).map((t) => `<button class="way" data-type="${t}"><i>${MANUAL_ICON[t]}</i><span><b>${esc(TYPE_NAME[t])}</b></span></button>`).join('');
+  $('#main').onclick = (e) => {
+    if (e.target.closest('[data-act="back"]')) return renderNeu();
+    const b = e.target.closest('[data-type]');
+    if (b) { Object.assign(up, { type: b.dataset.type, offers: [{ fields: {}, unsure: [] }], i: 0, manual: true }); renderConfirm(); }
+  };
 }
 
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
