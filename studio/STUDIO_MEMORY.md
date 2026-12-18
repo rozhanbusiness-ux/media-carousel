@@ -389,7 +389,7 @@ Rule: sell more to the people who already trust us before looking for a new audi
 - Deferred fixes: show TikTok's error reason clearly in the studio; end long waits with a clear
   message (the browser waited a long time without feedback).
 
-## 2026-12-17 (later): Google status, scheduling live, new app structure agreed - READ THIS FIRST
+## 2026-12-17 (later): Google status, scheduling live, new app structure agreed
 
 ### Google Business Profile
 - Enabled without problems in project `media-travel-posts` (number 1023297132850):
@@ -488,3 +488,67 @@ guessing; keep answers short, few options.
 - Yezidi 2027 dates (client confirms), campaign names (client chooses), list of useful-info
   topics (30 % pillar).
 - Waiting: TikTok review answer, Google v4 answer.
+
+## 2026-12-18: new app steps 1-4 built (branch `studio`, NOT deployed) - READ THIS FIRST
+
+### Rules agreed this session
+- **Deploy the whole new app in one go, only when it is completely finished** and the client
+  approves. Until then commit and push to `studio` only. The old page `studio/studio.html` stays
+  untouched; the new app is at `/studio/app` (`studio/app/index.html`, plain JS, no build).
+- **No templates now.** All new templates (Wichtige Info, Google/website posts, ...) come in the
+  Design phase.
+
+### Built (each step approved by the client)
+| Commit | Content |
+|---|---|
+| `4901585` | step 1: shell (bottom bar, desktop side menu), PWA (manifest, network-only service worker, icons), Start (errors, waiting drafts, today's plan) |
+| `763feac` | step 2a: Neu - partner offers (tabs Flüge/Pakete, month, 1 offer -> pick, 2-6 -> bundle, never more) |
+| `827d83c` | step 2b: photo/PDF -> `studio/extract.js` (one Gemini call, strict field checks) -> "Stimmt das?" form (price first, always yellow; unsure fields yellow) |
+| `ee24dd0` | step 2c: Gespeichert = own offers (Erbil prices / own offers are entered under Mehr - still old studio) |
+| `753866e` | step 2d: types sea cruise (like river cruise) and hotel (key `mh-`, kicker "Hotel"); "Wichtige Info" tab disabled ("kommt mit dem Design") |
+| `41ea9a6` | step 2e: Von Hand - same checked form, empty |
+| `f9758ba` | step 3: post screen `#post/<id>`: slides, language tabs, caption edit + save, Neuer Text, own photo, approve / reject / undo / delete |
+| `01bd39f` | step 4: publish now + schedule (platform rows: published / planned / failed + retry / cancel), TikTok options dialog (same rules as the old page), share/download post + story slides, copy text |
+
+- Offer types (client): flight, hotel, sea cruise, river cruise, holiday home. **Cars and airport
+  parking cancelled for now.** Announcements ("Wichtige Info") = manual text + background photo +
+  brand template -> Design phase.
+- Tests: 101 pass (`NODE_ENV=test node --test studio/*.test.js`). Checked with Playwright and
+  mocked endpoints; real extraction checked on invented images.
+- **Not tested for real:** a real PDF, a real holiday-home draft, real pick/bundle from the app,
+  real publishing from the new app, the share sheet on a phone, PWA install with Basic Auth on the
+  server (may ask for the password again once installed).
+- Not moved to the new app yet: Reel video, detailed photo choice (link to the old studio).
+- Pre-existing issues seen, not fixed (ask before changing): last slide "die Plätze sind begrenzt"
+  (render.js ctaText) and captions "aber nicht mehr lange" (false urgency), "Link in der Bio",
+  `#Herbsturlaub` always added, `createBundleDraft` drops `coverKeyword`, hooks not regenerated for
+  a newly added language, duplicate `BCN` key in `QUERIES`, `src/extract-offer.js` still on
+  gemini-2.5-flash. Badini word "ئوتێل" (hotel) needs a native check.
+
+### Google Business Profile (2026-12-18)
+- Google support answered: the private API is visible only to the account that filed the request.
+  The client added `mediatravel2016@gmail.com` as Owner of `media-travel-posts` (invitation
+  accepted) and enabled there `mybusiness.googleapis.com` (Private API, 100 create/day, 60/min),
+  Account Management and Business Information. (Also enabled by mistake in the company account's
+  "My First Project" `shining-sol-518113-e6` - disable later, tidy-up only.)
+- **Design approved:** Google = 4th platform in the same Veröffentlichen screen (now + plan). One-time
+  "connect Google" button (company account, OAuth like TikTok): client id/secret only in the server
+  `.env`, refresh token in a cache file mode 600, scope `business.manage` only, nothing to the
+  browser or logs. On connect the studio reads account + location id. Post: one image, German
+  only, max 1500 characters, no hashtags, **no phone number in the text** (Google rejects it),
+  button "Anrufen" (CALL). Client chooses per post. Consent screen must be **In production**
+  (in Testing the refresh token dies after 7 days); one "unverified app" warning is accepted.
+- **Client decision:** Google posts (= the website "Aktuelles" posts) are their own post type with
+  their own style, not the carousel slides -> template in the Design phase. The connection is built
+  first.
+
+### NEXT SESSION STARTS HERE
+1. Google step 1 (client, guided one step per message): with the company account open
+   `https://console.cloud.google.com/auth/overview?project=media-travel-posts` -> Get started:
+   App name "Media Travel Publisher", support email = company mail, Audience External, contact
+   email, agree, Create. Then: publish the app ("In production"), create the OAuth client (Web,
+   redirect `https://carousel.media-travels.com/api/studio/google/callback`), client puts id/secret
+   into the server `.env` (hidden input). Then Claude writes `studio/google.js` + routes + tests.
+2. Then new app step 5: Kalender, then Mehr (Erbil prices, saved offers, library, music, accounts,
+   logout); step 6 switch-over; then the single deploy.
+3. Waiting: TikTok review answer (demo video sent 2026-12-17).
