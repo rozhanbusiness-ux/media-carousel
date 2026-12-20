@@ -683,3 +683,26 @@ box's country (like flight routes). The website also needs a hotel landing page 
   the price on flight/package slides; price notice tiny and not the agreed wording; ctaText
   "die Plätze sind begrenzt" (false urgency).
 - Next: research news sources (official, with terms of use), then music sources.
+
+## News and music sources (2026-12-20, client)
+- Existing sources in `news-sources.js` (feeds, Wikivoyage, school/public holidays, Open-Meteo,
+  Auswärtiges Amt) could not be checked from the cloud session (network blocks the hosts); check
+  them on the server after the deploy.
+- The SAD filter (drops strikes, cancellations, warnings, closures) stays for the daily ideas only.
+  "Wichtige Info" gets its own path from official sources and is NOT run through SAD.
+- Important notices, split (client approved):
+  - automatic suggestion: when the Auswärtiges Amt page of a watched country (IQ, TR, ...)
+    changes, the studio suggests a notice; we name the AA and link its page, we do not copy or
+    shorten its text (AA open-data terms: full, current, clearly attributed);
+  - by hand (client writes them in the Wichtige Info template): airport strikes in Germany
+    (announced by unions/airlines 1-2 days before; ADV adv.aero as reference), Erbil airport
+    news (official site unclear; Kurdistan24 is press, not an official source), Kurdistan entry /
+    visa rules (official: visit.gov.krd, services.gov.krd; commercial visa sites contradict).
+- Music: platform libraries (Meta Sound Collection, TikTok Commercial Music Library) work only
+  inside the apps, not through the publishing APIs. Client decision: the studio keeps mixing the
+  music itself and publishes automatically, with FREE music from Pixabay. Rule: only tracks whose
+  Pixabay page says they are NOT registered with Content ID; keep the track page URL as licence
+  proof. Known risk told to the client: Pixabay terms say promotional use "may need consent".
+  Paid alternative if problems appear: Epidemic Sound business plan.
+- Next: phase 3, content strategy inside the app (weekly plan, choice rules, publishing,
+  connections, reports).
