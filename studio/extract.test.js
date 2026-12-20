@@ -41,3 +41,10 @@ test('sea cruise keeps the sea name, hotel fields are checked', () => {
   const h = clean({ type: 'hotel', offers: [{ fields: { hotel: 'Hotel Sol', city: 'Alanya', country: 'Türkei', stars: 9, nights: 7, board: 'half', price: '499' } }] });
   assert.deepStrictEqual(h.offers[0].fields, { hotel: 'Hotel Sol', city: 'Alanya', country: 'Türkei', stars: null, nights: 7, board: 'half', price: 499 });
 });
+
+test('package (hotel with flight) uses the hotel fields and their checks', () => {
+  const r = clean({ type: 'package', offers: [{ fields: { hotel: 'Sunrise Resort', city: 'Side', country: 'Türkei', stars: 9, nights: 7, board: 'half', price: '899,00', extra: 'x' }, unsure: ['stars', 'airline'] }] });
+  assert.strictEqual(r.type, 'package');
+  assert.deepStrictEqual(r.offers[0].fields, { hotel: 'Sunrise Resort', city: 'Side', country: 'Türkei', stars: null, nights: 7, board: 'half', price: 899 });
+  assert.deepStrictEqual(r.offers[0].unsure, ['stars']);
+});

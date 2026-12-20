@@ -8,7 +8,7 @@
 //  Nothing is created here: the client confirms the fields first
 //  ("Stimmt das?") and the page then calls /manual or /manual-extra.
 //  Types the studio can build today: flight, cruise (river), sea (sea cruise),
-//  hotel (hotel without flight), home.
+//  hotel (hotel without flight), package (hotel with flight = Pauschalreise), home.
 //  Anything else comes back as type "other" (shown as not supported).
 // ============================================================
 
@@ -16,7 +16,7 @@ const config = require('../config');
 const { BOARD_KEYS, FEATURES } = require('./packages');
 
 const MODEL = 'gemini-3.5-flash';
-const TYPES = ['flight', 'cruise', 'sea', 'hotel', 'home'];
+const TYPES = ['flight', 'cruise', 'sea', 'hotel', 'package', 'home'];
 const MAX_OFFERS = 10;
 
 const FIELDS = {
@@ -24,6 +24,7 @@ const FIELDS = {
   cruise: ['ship', 'river', 'route', 'nights', 'startDate', 'board', 'price'],
   sea: ['ship', 'sea', 'route', 'nights', 'startDate', 'board', 'price'],
   hotel: ['hotel', 'city', 'country', 'stars', 'nights', 'board', 'price'],
+  package: ['hotel', 'city', 'country', 'stars', 'nights', 'board', 'price'],
   home: ['home', 'place', 'country', 'persons', 'bedrooms', 'nights', 'features', 'priceNight', 'priceTotal'],
 };
 
@@ -34,14 +35,15 @@ function buildPrompt(todayIso) {
     '- "flight": flight tickets (from a city/airport to a city/airport).',
     '- "cruise": RIVER cruises (a ship on a river, e.g. Rhein, Donau, Nil).',
     '- "sea": SEA / ocean cruises (a cruise ship on a sea, e.g. Mittelmeer, Nordsee, Karibik).',
-    '- "hotel": hotel stays (a hotel with nights and board), with or without flight.',
+    '- "hotel": hotel stays (a hotel with nights and board) WITHOUT flight.',
+    '- "package": package holidays (Pauschalreise): a hotel stay WITH the flight included in the price.',
     '- "home": holiday homes / holiday flats / villas rented as a whole.',
     '- "other": anything else (cars, airport parking, notices, ...).',
     'Then copy every offer of that type (at most 10), with these fields:',
     '- flight: fromName, fromCode (IATA, 3 capital letters), toName, toCode, departureDate, returnDate, price',
     '- cruise: ship, river, route (e.g. "Köln – Amsterdam – Köln"), nights, startDate, board, price (per person)',
     '- sea: ship, sea (sea or region, e.g. "Mittelmeer"), route, nights, startDate, board, price (per person)',
-    '- hotel: hotel (name), city, country, stars (0-6), nights, board, price (per person)',
+    '- hotel and package: hotel (name), city, country, stars (0-6), nights, board, price (per person)',
     '- home: home (name), place, country, persons (max), bedrooms, nights, features, priceNight, priceTotal',
     'Rules:',
     `- Today is ${todayIso}. Dates are in the future; output YYYY-MM-DD. A date without a year: this year if not past, else next year.`,
@@ -51,7 +53,7 @@ function buildPrompt(todayIso) {
     `- features: a list using only ${Object.keys(FEATURES).join(', ')}.`,
     '- NEVER guess. A value you cannot see: "" (or null for numbers). Never write airline names anywhere.',
     '- "unsure": the names of fields you filled but are not sure about (hard to read, ambiguous).',
-    'Answer ONLY with JSON: {"type":"flight|cruise|sea|hotel|home|other","offers":[{"fields":{...},"unsure":["..."]}]}',
+    'Answer ONLY with JSON: {"type":"flight|cruise|sea|hotel|package|home|other","offers":[{"fields":{...},"unsure":["..."]}]}',
   ].join('\n');
 }
 
@@ -77,7 +79,7 @@ function clean(answer) {
       const water = type === 'sea' ? 'sea' : 'river';
       fields = { ship: str(f.ship, 80), [water]: str(f[water], 60), route: str(f.route, 120), nights: int(f.nights, 1, 60),
         startDate: iso(f.startDate), board: Object.hasOwn(BOARD_KEYS, f.board) ? f.board : '', price: money(f.price) };
-    } else if (type === 'hotel') {
+    } else if (type === 'hotel' || type === 'package') {
       fields = { hotel: str(f.hotel, 120), city: str(f.city, 60), country: str(f.country, 60), stars: int(f.stars, 0, 6), nights: int(f.nights, 1, 60),
         board: Object.hasOwn(BOARD_KEYS, f.board) ? f.board : '', price: money(f.price) };
     } else {

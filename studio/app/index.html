@@ -245,7 +245,7 @@ function renderSoon(title) {
 // Neu: the kind of offer first, then where it comes from (partner, file, by hand).
 const KINDS = [
   { id: 'flight', i: '✈️', t: 'Flug', partner: true, upload: true, manual: true, saved: true },
-  { id: 'package', i: '🏝️', t: 'Pauschalreise', s: 'Flug + Hotel', partner: true, manual: true, saved: true },
+  { id: 'package', i: '🏝️', t: 'Pauschalreise', s: 'Flug + Hotel', partner: true, upload: true, manual: true, saved: true },
   { id: 'hotel', i: '🏨', t: 'Hotel', upload: true, manual: true },
   { id: 'sea', i: '🛳️', t: 'Kreuzfahrt', upload: true, manual: true },
   { id: 'cruise', i: '🚢', t: 'Flusskreuzfahrt', upload: true, manual: true },
@@ -278,7 +278,7 @@ function renderKind(id) {
     if (w.way === 'upload') return id === 'flight' ? renderErbil(null, true) : renderUpload();
     if (w.way === 'manual') {
       if (id === 'flight') return renderErbil();
-      if (id === 'package') return renderPackageForm();
+      if (id === 'package') { pkgUnsure = []; return renderPackageForm(); }
       Object.assign(up, { type: id, offers: [{ fields: {}, unsure: [] }], i: 0, manual: true }); return renderConfirm();
     }
   };
@@ -382,7 +382,7 @@ async function createFromPartner() {
 }
 
 // ---------------- Neu: Foto oder PDF ----------------
-const TYPE_NAME = { flight: 'Flug', cruise: 'Flusskreuzfahrt', sea: 'Kreuzfahrt', hotel: 'Hotel', home: 'Ferienhaus' };
+const TYPE_NAME = { flight: 'Flug', cruise: 'Flusskreuzfahrt', sea: 'Kreuzfahrt', hotel: 'Hotel', package: 'Pauschalreise', home: 'Ferienhaus' };
 const BOARD_NAME = { '': '–', none: 'Ohne Verpflegung', breakfast: 'Frühstück', half: 'Halbpension', full: 'Vollpension', all: 'All inclusive' };
 const FEATURE_NAME = { pool: 'Pool', sea: 'Meerblick', garden: 'Garten', wifi: 'WLAN', parking: 'Parkplatz', pets: 'Haustiere erlaubt' };
 // Field list per type: [name, label, input type, required]
@@ -464,7 +464,7 @@ async function readUpload(file) {
 function offerSummary(type, f) {
   if (type === 'flight') return [`${f.fromName || '?'} → ${f.toName || '?'}`, [fmtDate(f.departureDate), f.returnDate ? 'Hin & zurück' : 'nur Hinflug'].filter(Boolean).join(' · '), f.price];
   if (type === 'cruise' || type === 'sea') return [f.ship || '?', [f.route, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
-  if (type === 'hotel') return [f.hotel || '?', [f.city, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
+  if (type === 'hotel' || type === 'package') return [f.hotel || '?', [f.city, f.nights ? f.nights + ' Nächte' : ''].filter(Boolean).join(' · '), f.price];
   return [f.home || '?', [f.place, f.persons ? 'bis ' + f.persons + ' Pers.' : ''].filter(Boolean).join(' · '), f.priceNight || f.priceTotal];
 }
 function renderUpPick() {
@@ -499,6 +499,14 @@ function fieldHtml([name, label, kind, req], f, unsure) {
 
 function renderConfirm() {
   const o = up.offers[up.i];
+  // A package read from a file is checked in the package form and saved as own offer.
+  if (up.type === 'package') {
+    const f = o.fields;
+    pkgForm = { ...pkgForm, hotel: f.hotel || '', city: f.city || '', country: f.country || '', stars: f.stars == null ? pkgForm.stars : String(f.stars),
+      nights: f.nights == null ? '' : String(f.nights), board: f.board || pkgForm.board, withFlight: true, price: f.price == null ? '' : String(f.price).replace('.', ',') };
+    pkgUnsure = [...o.unsure, ...Object.keys(f).filter((k) => f[k] === '' || f[k] == null)];
+    return renderPackageForm(['Aus der Datei gelesen – gelb markierte Felder bitte prüfen, „Gültig bis“ setzen.']);
+  }
   const m = $('#main');
   m.innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${up.manual ? esc(TYPE_NAME[up.type]) + ' eingeben' : 'Stimmt das?'}</h1>
     <p class="note">${up.manual ? 'Felder mit * sind nötig.' : esc(TYPE_NAME[up.type]) + ' · Gelb = bitte genau prüfen. Der Preis wird erst nach deiner Prüfung verwendet.'}</p>
@@ -1203,18 +1211,20 @@ async function renderMusik(msg) {
 
 // ---------------- Neu: Pauschalreise von Hand (saved as own offer "mp-", then picked from "Gespeicherte Angebote") ----------------
 const PKG_BOARD = [['all', 'All Inclusive'], ['full', 'Vollpension'], ['half', 'Halbpension'], ['breakfast', 'Frühstück'], ['none', 'Nur Übernachtung']];
+let pkgUnsure = [];
 let pkgForm = { hotel: '', stars: '4', city: '', country: '', nights: '7', board: 'all', withFlight: true, price: '', validUntil: '' };
 function renderPackageForm(msg) {
   const f = pkgForm, m = $('#main');
-  const inp = (n, label, extra = '') => `<label class="f">${label} *<input class="f" name="${n}" value="${esc(f[n])}" ${extra}></label>`;
+  const wc = (n) => (pkgUnsure.includes(n) ? 'warn' : '');
+  const inp = (n, label, extra = '') => `<label class="f ${wc(n)}">${label} *<input class="f" name="${n}" value="${esc(f[n])}" ${extra}></label>`;
   m.onkeydown = null;
   m.innerHTML = `<button class="back" data-pk="back">‹ Pauschalreise</button><h1>Pauschalreise eingeben</h1>
     ${msg ? `<div class="card ${msg[1] || ''}"><div class="x"><div class="s">${esc(msg[0])}</div></div></div>` : ''}
     <form id="pk">${inp('hotel', 'Hotel', 'maxlength="120"')}
-    <label class="f">Sterne *<select class="fi" name="stars">${['5', '4', '3', '2', '1', '0'].map((v) => `<option value="${v}" ${v === f.stars ? 'selected' : ''}>${v === '0' ? '–' : v + ' ★'}</option>`).join('')}</select></label>
+    <label class="f ${wc('stars')}">Sterne *<select class="fi" name="stars">${['5', '4', '3', '2', '1', '0'].map((v) => `<option value="${v}" ${v === f.stars ? 'selected' : ''}>${v === '0' ? '–' : v + ' ★'}</option>`).join('')}</select></label>
     ${inp('city', 'Ort', 'maxlength="60" placeholder="z. B. Side"')}${inp('country', 'Land (deutsch)', 'maxlength="60" placeholder="z. B. Türkei"')}
     ${inp('nights', 'Nächte', 'inputmode="numeric" maxlength="2"')}
-    <label class="f">Verpflegung *<select class="fi" name="board">${PKG_BOARD.map(([v, t]) => `<option value="${v}" ${v === f.board ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label class="f ${wc('board')}">Verpflegung *<select class="fi" name="board">${PKG_BOARD.map(([v, t]) => `<option value="${v}" ${v === f.board ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label class="f" style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="withFlight" ${f.withFlight ? 'checked' : ''}> inkl. Flug</label>
     <label class="f warn">Preis pro Person ab (€) *<input class="f" name="price" inputmode="decimal" value="${esc(f.price)}"></label>
     <label class="f">Gültig bis *<input class="f" type="date" name="validUntil" min="${isoToday()}" value="${esc(f.validUntil)}"></label></form>
@@ -1224,7 +1234,7 @@ function renderPackageForm(msg) {
   m.onclick = async (e) => {
     const b = e.target.closest('[data-pk]'); if (!b) return;
     read();
-    if (b.dataset.pk === 'back') return renderKind('package');
+    if (b.dataset.pk === 'back') { pkgUnsure = []; return renderKind('package'); }
     const price = Number(f.price.replace(/\s/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')), nights = Number(f.nights);
     const miss = [];
     if (f.hotel.length < 2) miss.push('Hotel');
@@ -1237,7 +1247,7 @@ function renderPackageForm(msg) {
     try {
       await api('/api/studio/own-offers', { method: 'POST', body: JSON.stringify({ kind: 'package', hotel: f.hotel, stars: Number(f.stars), city: f.city, country: f.country,
         nights, board: f.board, withFlight: f.withFlight, price, validUntil: f.validUntil }) });
-      pkgForm = { ...pkgForm, hotel: '', price: '' };
+      pkgForm = { ...pkgForm, hotel: '', price: '' }; pkgUnsure = [];
       renderPackageForm([`Gespeichert: ${f.hotel}. Zu finden unter Pauschalreise → Gespeicherte Angebote.`]);
     } catch (err) { renderPackageForm(['Fehler: ' + err.message, 'err']); }
   };
