@@ -99,6 +99,9 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .cities{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.cities button{background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:7px 12px;font:inherit;cursor:pointer}.cities button.on{background:var(--gold);color:#111}
 .subh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}.subh button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}.subh button:disabled{opacity:.4}
 #zoomBox{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:50}#zoomBox img{max-width:96vw;max-height:92vh}
+.trk{background:var(--card);border-radius:12px;padding:10px 12px;margin-bottom:8px}.trk .hd{display:flex;justify-content:space-between;align-items:center;font-weight:700;gap:8px}
+.trk .hd button{background:none;border:0;color:var(--mute);font-size:16px;cursor:pointer}.trk audio{width:100%;height:36px;margin:8px 0}
+.trk .tags,.mup{display:grid;grid-template-columns:1fr 1fr;gap:6px}.trk select,.mup select{width:100%;background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:8px 6px;font:inherit}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -896,7 +899,7 @@ function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 const MORE = [
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
   { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Fotos je Stadt und Motiv' },
-  { id: 'musik', i: '🎵', t: 'Musik', s: 'Musik für Reels', soon: true },
+  { id: 'musik', i: '🎵', t: 'Musik', s: 'Eigene MP3 für Reels' },
 ];
 function renderMehr() {
   const m = $('#main');
@@ -904,7 +907,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (b.dataset.m === 'konten' || b.dataset.m === 'bilder') { location.hash = b.dataset.m; return; }
+    if (['konten', 'bilder', 'musik'].includes(b.dataset.m)) { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -1149,6 +1152,54 @@ async function renderBilder(msg) {
   if (job.running) libTimer = setTimeout(() => { if (location.hash === '#bilder') renderBilder(); }, 4000);
 }
 
+// ---------------- Mehr: Musik (own licensed MP3s for Reels; kind + mood tags drive the Reel's pick) ----------------
+const MKIND = { all: 'Passt zu allem', flight: '✈️ Flug', package: '🏝️ Pauschalreise' }, MMOOD = { calm: 'ruhig', lively: 'lebhaft' };
+const mopts = (names, cur) => Object.entries(names).map(([v, n]) => `<option value="${v}" ${v === cur ? 'selected' : ''}>${esc(n)}</option>`).join('');
+async function renderMusik(msg) {
+  const m = $('#main');
+  m.onclick = null; m.onchange = null;
+  m.innerHTML = '<h1>Musik</h1><p class="note">Wird geladen …</p>';
+  let tracks = [];
+  try { tracks = (await api('/api/studio/music')).tracks || []; } catch (err) { msg = ['Fehler: ' + err.message, 'err']; }
+  let h = '<button class="back" data-mu="back">‹ Mehr</button><h1>Musik</h1><p class="note">Eigene MP3 mit Lizenz (z. B. Pixabay Music), höchstens 10 MB. Die App wählt für jedes Reel ein passendes Stück, nicht eines der letzten drei.</p>';
+  if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="s">${esc(msg[0])}</div></div></div>`;
+  h += `<div class="mup"><select id="muKind">${mopts(MKIND, 'all')}</select><select id="muMood">${mopts(MMOOD, 'calm')}</select></div>
+    <label class="big" style="margin:8px 0 14px;text-align:center;cursor:pointer">🎵 MP3 hochladen<input type="file" id="muFile" accept="audio/mpeg,.mp3" hidden></label>`;
+  h += `<h2>Gespeicherte Musik <span class="pill grn">${tracks.length}</span></h2>`;
+  h += tracks.length ? tracks.map((t) => `<div class="trk" data-id="${esc(t.id)}"><div class="hd"><span>${esc(t.name)}</span><button data-mu="del" title="Löschen">✕</button></div>
+      <audio controls preload="none" src="/api/studio/music/${esc(t.id)}"></audio>
+      <div class="tags"><select data-tag="kind">${mopts(MKIND, t.kind || 'all')}</select><select data-tag="mood">${mopts(MMOOD, t.mood || 'calm')}</select></div></div>`).join('')
+    : '<div class="empty">Noch keine Musik – Reels sind dann ohne Ton.</div>';
+  m.innerHTML = h;
+  $('#muFile').onchange = async () => {
+    const f = $('#muFile').files[0]; if (!f) return;
+    if (f.size > 10 * 1024 * 1024) return renderMusik(['Datei zu groß (höchstens 10 MB).', 'err']);
+    m.innerHTML = '<div class="spin"></div><p class="center">Musik wird hochgeladen …</p>';
+    try {
+      const res = await fetch('/api/studio/music', { method: 'POST', credentials: 'same-origin', body: f, headers: { 'Content-Type': 'audio/mpeg',
+        'X-Track-Name': encodeURIComponent(f.name.replace(/\.mp3$/i, '')), ...muTags } });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error === 'too many tracks' ? 'Zu viele Stücke – bitte erst eines löschen.' : 'Nur MP3-Dateien bis 10 MB.');
+      renderMusik(['Musik gespeichert.']);
+    } catch (err) { renderMusik(['Fehler: ' + err.message, 'err']); }
+  };
+  let muTags = {};
+  const setTags = () => { muTags = { 'X-Track-Kind': $('#muKind').value, 'X-Track-Mood': $('#muMood').value }; };
+  setTags(); $('#muKind').onchange = setTags; $('#muMood').onchange = setTags;
+  m.onchange = async (e) => {
+    const row = e.target.closest('.trk'); if (!row || !e.target.dataset.tag) return;
+    try { await api('/api/studio/music/' + row.dataset.id, { method: 'PATCH', body: JSON.stringify({ kind: row.querySelector('[data-tag=kind]').value, mood: row.querySelector('[data-tag=mood]').value }) }); }
+    catch (err) { renderMusik(['Fehler: ' + err.message, 'err']); }
+  };
+  m.onclick = async (e) => {
+    const b = e.target.closest('[data-mu]'); if (!b) return;
+    if (b.dataset.mu === 'back') { location.hash = 'mehr'; return; }
+    if (!confirm('Diese Musik löschen?')) return;
+    try { await api('/api/studio/music/' + b.closest('.trk').dataset.id, { method: 'DELETE' }); renderMusik(['Musik gelöscht.']); }
+    catch (err) { renderMusik(['Fehler: ' + err.message, 'err']); }
+  };
+}
+
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
 async function runCreate(text, job, back) {
   const m = $('#main');
@@ -1166,7 +1217,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, bilder: () => renderBilder() };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -1176,7 +1227,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'bilder'].includes(tab) ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
