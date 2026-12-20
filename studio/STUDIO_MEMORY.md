@@ -706,3 +706,18 @@ box's country (like flight routes). The website also needs a hotel landing page 
   Paid alternative if problems appear: Epidemic Sound business plan.
 - Next: phase 3, content strategy inside the app (weekly plan, choice rules, publishing,
   connections, reports).
+
+## NEXT SESSION STARTS HERE (2026-12-20, end): discuss in depth, nothing built
+The client REJECTED the weekly plan mockup (6 slots Mon-Sat, pillars 40/30/20/10, rotating
+languages, Google twice a week). Reasons: image generation cost, the same post must go everywhere,
+image prompts for non-offer posts are not tuned. Open points, in this order:
+1. Weekly plan: rethink from scratch (the "Weekly workflow" section above is no longer agreed).
+2. Cost: how many posts per week; photo library first, new AI photo only when none fits.
+3. One post everywhere: the same post on Facebook, Instagram, TikTok, stories and WhatsApp
+   status (story size made automatically from the post).
+4. Language: one language per post, or one version per language of the same post (same image,
+   translated text)? Google and website stay German only.
+5. Image prompts: tune per post type (tips, greetings, place stories, ...) BEFORE the weekly plan;
+   only the destination photo prompt is tuned today.
+Points 3 and 4 contradict CONTENT_STRATEGY.md (sections 1 and 4); any decision is recorded there
+with its date, with the client's approval.
