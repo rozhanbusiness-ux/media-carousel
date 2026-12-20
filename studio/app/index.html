@@ -93,6 +93,12 @@ dialog input[type=checkbox]{width:auto;margin-right:6px}dialog a{color:var(--gol
 .fe .in{display:grid;grid-template-columns:1fr 1fr 90px;gap:6px}.fe .in2{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:8px 0 6px}.fe input.uns{outline:2px solid var(--yel)}.fe.bad{outline:2px solid var(--red,#ff5a5a)}.fl .seg{margin:0;background:var(--card2)}.fe label{font-size:11px;color:var(--mute)}
 .fe input,.addc input{width:100%;box-sizing:border-box;background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:8px 6px;font:15px system-ui,sans-serif;color-scheme:dark}
 .addc{display:grid;grid-template-columns:1fr 80px auto;gap:6px;align-items:end;margin:8px 0}.addc button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:9px 12px;font:inherit;cursor:pointer}
+.lib{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-bottom:6px}
+.lib figure{margin:0;position:relative;border-radius:10px;overflow:hidden;background:var(--card)}.lib img{width:100%;aspect-ratio:4/5;object-fit:cover;display:block;cursor:zoom-in}
+.lib figcaption{font-size:12px;color:var(--mute);padding:4px 6px}.lib .del{position:absolute;top:4px;right:4px;background:#000a;color:#fff;border:0;border-radius:50%;width:28px;height:28px;cursor:pointer}
+.cities{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}.cities button{background:var(--card);color:var(--ink);border:0;border-radius:20px;padding:7px 12px;font:inherit;cursor:pointer}.cities button.on{background:var(--gold);color:#111}
+.subh{display:flex;justify-content:space-between;align-items:center;margin:14px 0 6px}.subh button{background:var(--card2);color:var(--ink);border:0;border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}.subh button:disabled{opacity:.4}
+#zoomBox{position:fixed;inset:0;background:#000d;display:flex;align-items:center;justify-content:center;z-index:50}#zoomBox img{max-width:96vw;max-height:92vh}
 .big{display:block;width:100%;background:var(--gold);color:#111;border:0;border-radius:14px;padding:15px;font:800 16px system-ui,sans-serif;cursor:pointer}
 .big:disabled{opacity:.45;cursor:default}
 .back{background:none;border:0;color:var(--mute);font:600 15px system-ui,sans-serif;padding:6px 0;margin-bottom:4px;cursor:pointer}
@@ -889,7 +895,7 @@ function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 // ---------------- Mehr ----------------
 const MORE = [
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
-  { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Gespeicherte Fotos', soon: true },
+  { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Fotos je Stadt und Motiv' },
   { id: 'musik', i: '🎵', t: 'Musik', s: 'Musik für Reels', soon: true },
 ];
 function renderMehr() {
@@ -898,7 +904,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (b.dataset.m === 'konten') { location.hash = b.dataset.m; return; }
+    if (b.dataset.m === 'konten' || b.dataset.m === 'bilder') { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -1103,6 +1109,46 @@ async function renderErbil(msg, bigUpload) {
   };
 }
 
+// ---------------- Mehr: Fotobibliothek (photos per city and subject, reused in posts) ----------------
+const SUBJ_DE = { cover: 'Cover (Flugzeug)', landmark: 'Wahrzeichen', water: 'Wasser / Hafen', castle: 'Burg / Schloss', nature: 'Natur / Park', bridge: 'Brücke', heights: 'Aussicht / Berg', promenade: 'Promenade / Strand', museum: 'Museum' };
+let libKey = null, libTimer = null;
+async function renderBilder(msg) {
+  const m = $('#main');
+  clearTimeout(libTimer);
+  m.onclick = null; m.oninput = null;
+  if (!m.querySelector('.cities')) m.innerHTML = '<h1>Fotobibliothek</h1><p class="note">Wird geladen …</p>';
+  let data;
+  try { data = await api('/api/studio/city-library'); }
+  catch (err) { m.innerHTML = `<h1>Fotobibliothek</h1><div class="card err"><div class="x"><div class="s">${esc(err.message)}</div></div></div>`; return; }
+  if (location.hash !== '#bilder') return;
+  if (!libKey || !data.cities.some((c) => c.key === libKey)) libKey = (data.cities[1] || data.cities[0]).key;
+  const c = data.cities.find((x) => x.key === libKey), job = data.job;
+  const jobCity = job.running ? (data.cities.find((x) => x.key === job.key) || {}).name || job.key : '';
+  let h = '<button class="back" data-l="back">‹ Mehr</button><h1>Fotobibliothek</h1><p class="note">Jedes Foto bleibt hier und wird in Beiträgen wieder benutzt.</p>';
+  if (msg) h += `<div class="card ${msg[1] || ''}"><div class="x"><div class="s">${esc(msg[0])}</div></div></div>`;
+  if (job.running) h += `<div class="card"><div class="x"><div class="s">⏳ Neues Foto wird erzeugt (${esc(jobCity)}, ${esc(SUBJ_DE[job.subject] || job.subject)}) … ca. 1 Minute</div></div></div>`;
+  else if (job.error) h += `<div class="card err"><div class="x"><div class="s">Letztes Foto nicht erzeugt: ${esc(job.error)}</div></div></div>`;
+  h += '<div class="cities">' + data.cities.map((x) => `<button data-city="${esc(x.key)}" class="${x.key === libKey ? 'on' : ''}">${esc(x.name)} (${x.count})</button>`).join('') + '</div>';
+  h += c.subjects.map((x) => `<div class="subh"><b>${esc(SUBJ_DE[x.id] || x.id)} <small class="note">(${x.files.length})</small></b><button data-gen="${esc(x.id)}" ${job.running ? 'disabled' : ''}>+ Neues Foto</button></div>` +
+    (x.files.length ? `<div class="lib">${x.files.map(({ file, place }) => `<figure><img src="/api/studio/library/${encodeURIComponent(file)}" alt="" loading="lazy" data-zoom="${esc(file)}">${place ? `<figcaption>${esc(place)}</figcaption>` : ''}<button class="del" data-del="${esc(file)}" title="Löschen">✕</button></figure>`).join('')}</div>` : '')).join('');
+  m.innerHTML = h;
+  m.onclick = async (e) => {
+    const t = e.target.closest('[data-l],[data-city],[data-gen],[data-del],[data-zoom]'); if (!t) return;
+    if (t.dataset.l) { location.hash = 'mehr'; return; }
+    if (t.dataset.city) { libKey = t.dataset.city; return renderBilder(); }
+    if (t.dataset.zoom) {
+      const z = document.createElement('div'); z.id = 'zoomBox';
+      z.innerHTML = `<img src="/api/studio/library/${encodeURIComponent(t.dataset.zoom)}" alt="">`;
+      z.onclick = () => z.remove(); document.body.appendChild(z); return;
+    }
+    try {
+      if (t.dataset.del) { if (!confirm('Dieses Foto löschen?')) return; await api('/api/studio/library/' + encodeURIComponent(t.dataset.del), { method: 'DELETE' }); return renderBilder(['Foto gelöscht.']); }
+      if (t.dataset.gen) { t.disabled = true; await api('/api/studio/city-library/generate', { method: 'POST', body: JSON.stringify({ key: libKey, subject: t.dataset.gen }) }); return renderBilder(); }
+    } catch (err) { renderBilder(['Fehler: ' + err.message, 'err']); }
+  };
+  if (job.running) libTimer = setTimeout(() => { if (location.hash === '#bilder') renderBilder(); }, 4000);
+}
+
 // Shared "creating" screen: spinner, then Fertig or the error with a way back.
 async function runCreate(text, job, back) {
   const m = $('#main');
@@ -1120,7 +1166,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, bilder: () => renderBilder() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -1130,7 +1176,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (tab === 'konten' ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'bilder'].includes(tab) ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
