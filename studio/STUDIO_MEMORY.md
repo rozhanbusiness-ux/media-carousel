@@ -627,3 +627,10 @@ Agreed build order, one approved step per message:
    -> "Zahlen" reports (check statistics permissions first).
 4. Design phase (templates, text style, photo style) separately.
 Open with the client: Yezidi 2027 dates, campaign names, hotel source at the partner.
+Done 2026-12-20 (branch `studio`): Eigene Angebote removed from Mehr (`39c4b06`), Fotobibliothek
+(`f9c433a`, same server prompt `generateSubjectPhoto`, new "+ Neues Foto" per subject), Musik
+(`f0404e4`), Pauschalreise by hand (saved as own offer `mp-`; packages need no server work for manual
+entry, only file reading does).
+Client note (2026-12-20): we need sources for music that may be used in posts without copyright
+issues (royalty-free / licensed for commercial social media). To research and list with their
+licence terms before relying on them; the Reel itself is still built in the old studio.
