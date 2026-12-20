@@ -645,3 +645,41 @@ Next try: tab "Individuelle Hotels/Angebote", else write to partner support (Ger
 Never publish its prices before their meaning is confirmed; reader must drop hotels outside the
 box's country (like flight routes). The website also needs a hotel landing page with
 `b2b.specials.de/index/jump/124/2818/993036/` entered as the box's target page.
+
+## Design phase decisions (2026-12-20, client)
+- New order of work: 1 design (templates) -> 2 news sources -> 3 content strategy inside the app
+  (weekly plan, choice rules, publishing, connections, reports) -> 4 switch-over + ONE deploy last.
+  This replaces "Step 6 switch-over" as the next step in the list above.
+- The brand already exists and stays: navy + gold, logo, "find your next YOU", existing offer
+  templates unchanged. No new brand, no extra brand settings.
+- Every new template: logo at the top, slogan "find your next YOU" ALWAYS centred at the bottom,
+  navy background with gold corner frame (like the closing slide), calm and uncluttered.
+- Long text uses the clear sans font (Plus Jakarta Sans, heavy weight; add the real bold file when
+  building), NOT the serif display font. Serif/script only for short headlines in offers/greetings.
+- Approved mockups (scratchpad only, nothing built yet):
+  - Wichtige Info: badge "Wichtige Info", title, 1-3 numbered points, source + date line, WhatsApp
+    button. Only for things that change a trip (strike, airport closure, entry/visa rules,
+    cancellations, office hours) - general advice belongs in the tips template.
+    Arabic button text exactly: "للاستفسار راسلنا على الواتس اب". Arabic texts are checked by
+    the client before publishing (my Arabic had grammar errors).
+  - Google / website (German, 4:3, no phone number - Google adds "Anrufen"): (1) offer with photo:
+    price plate "ab N EUR" + route at the top centre, open photo, logo + slogan at the bottom
+    centre; conditions sentence in the post text, not on the image; (2) "Aktuelles": like Wichtige Info.
+  - Greetings (occasions): full real AI photo matching the occasion (Newroz: spring mountains of
+    Kurdistan), greeting in gold, two lines of wishes, no price, no religious symbols. Line-art
+    drawings were rejected (not beautiful).
+  - Q&A carousel: question slide (big gold "?"), answer slide (one bold sentence, short text,
+    source + date), closing slide. Badge "Kundenfrage" when a real customer asked. Several
+    questions in one post possible.
+  - Tips carousel: cover with AI photo ("5 Tipps ..."), one slide per tip (big gold number), closing
+    slide: 3-5 tips = 5-7 slides.
+- Removed for good: customer story / testimonial (no customer photos at all, no reviews) and
+  "behind the scenes" (needs own photos every time). Trust pillar = Q&A, Wichtige Info, Aktuelles.
+  CONTENT_STRATEGY.md still to be updated accordingly (with approval).
+- Campaigns are NOT an overlay on normal posts: each campaign has its own posts, offers, design and
+  posting times (strategy section 8). Campaign templates (teaser, offer, reminder without false
+  urgency, greeting) are postponed until the client chooses the Newroz campaign name.
+- Known rule violations in existing templates, waiting for the client's decision: no "ab" before
+  the price on flight/package slides; price notice tiny and not the agreed wording; ctaText
+  "die Plätze sind begrenzt" (false urgency).
+- Next: research news sources (official, with terms of use), then music sources.
