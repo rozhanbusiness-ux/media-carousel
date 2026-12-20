@@ -634,3 +634,14 @@ entry, only file reading does).
 Client note (2026-12-20): we need sources for music that may be used in posts without copyright
 issues (royalty-free / licensed for commercial social media). To research and list with their
 licence terms before relying on them; the Reel itself is still built in the old studio.
+Package holidays also read from photo/PDF (`ca92e29`, new extract type `package` = hotel WITH
+flight; "hotel" now means without flight - watch real files after deploy).
+Partner hotel box (2026-12-20) POSTPONED by the client: `teaserHotels.html?access=<key>` works
+(boxes 608e3eda..., then 269aa6db...; offer = <a class="teaser-small preload"> with hotel-title,
+stars as fa-star, "Ort - Region - Land", room + board, "8 Tage (7 Nächte)", "p.P. ab N €", link
+params regionId/giataId/duration). But the box ignores the chosen destination (Spain set, results
+from Dubai, Turkey, Vietnam ...) and prices are implausible ("ab 6 €" for 7 nights in Dubai).
+Next try: tab "Individuelle Hotels/Angebote", else write to partner support (German text offered).
+Never publish its prices before their meaning is confirmed; reader must drop hotels outside the
+box's country (like flight routes). The website also needs a hotel landing page with
+`b2b.specials.de/index/jump/124/2818/993036/` entered as the box's target page.
