@@ -721,3 +721,9 @@ image prompts for non-offer posts are not tuned. Open points, in this order:
    only the destination photo prompt is tuned today.
 Points 3 and 4 contradict CONTENT_STRATEGY.md (sections 1 and 4); any decision is recorded there
 with its date, with the client's approval.
+6. Website articles in several languages (client question 2026-12-21, for SEO). Fact from the
+   website memory: the site already has 5 locales `/de /en /ar /ckb /kmr` (next-intl, hreflang
+   headers, sitemap with alternates); the blog/travel guide is deferred (no schema yet).
+   Points told to the client: one URL per language + hreflang (exists), human-checked
+   translations (thin machine text hurts), Badini helps readers more than search; Google
+   Business posts stay German. Decide which languages "Aktuelles"/articles get.
