@@ -742,3 +742,9 @@ with its date, with the client's approval.
 - TikTok portal (screenshot 2026-12-22): Production version is "Draft" with no scopes and a
   "Submit for review" button - not approved for Production yet. Check the app review status and
   the e-mail to admin@media-travels.com.
+- 2026-12-22 (later): the 2026-12-17 submission never reached TikTok (Production draft had no
+  products/scopes, no e-mail came). Fixed in the Production version: Login Kit (redirect URI
+  above), Content Posting API with Direct Post, scopes user.info.basic, video.publish,
+  video.upload (included with the product; draft upload is NOT built, the review text says so).
+  Review text shortened to 931 chars; submitted. Status "In review" (TikTok warns reviews take
+  longer than usual). Do not press "Recall" or edit Production while in review.
