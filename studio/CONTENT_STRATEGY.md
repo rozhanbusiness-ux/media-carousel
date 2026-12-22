@@ -23,7 +23,7 @@ Every post belongs to exactly one pillar; a post that fits none is not published
 |---|---|---|---|
 | 1. Offers | 40 % | direct sales | flight offers, packages, "price of the week" |
 | 2. Useful information | 30 % | saves, shares, reach | entry rules, tips, Q&A carousels, checklists |
-| 3. Trust and service | 20 % | reassurance, decision | customer stories, behind the scenes, why book with us |
+| 3. Trust and service | 20 % | reassurance, decision | customer questions (Q&A), important notices, "Aktuelles" (no customer stories, no behind the scenes: client 2026-12-20) |
 | 4. Closeness and identity | 10 % | loyalty, engagement | occasions, memories, "from Halle to ..." |
 
 Shares are adjusted only by the numbers, after the monthly review.
@@ -46,23 +46,28 @@ confident.
 ## 4. Platform rules
 | Platform | Posts | Main format | Start time | Language |
 |---|---|---|---|---|
-| Facebook | almost daily | carousel, single image | 19-21 h | rotating de/ar/kmr |
-| Instagram | almost daily | carousel; Reels as an extra | 19-21 h | rotating de/ar/kmr |
-| TikTok | 3-5 per week | photo carousel; video as an extra | 19-22 h | rotating de/ar/kmr |
-| Google | twice a week | image + short text | 9-11 h | German |
-| Website | with every Google post | same content in "Aktuelles" | - | German |
+| Facebook | daily | carousel, single image | 19-21 h | rotating de/ar/kmr |
+| Instagram | daily | carousel; Reels as an extra | 19-21 h | rotating de/ar/kmr |
+| TikTok | daily | photo carousel; video as an extra | 19-22 h | rotating de/ar/kmr |
+| Google | 1-2 per week | German version of the week's best post, same image | 9-11 h | German |
+| Website | see below | "Aktuelles" mirrors Google; destination pages; one article a week | - | de + ar first |
 | WhatsApp status | daily / every other day | offers, important news | as now | separate, by hand |
 
 - At most one post per day per platform.
 - The same post goes to Facebook, Instagram and TikTok; Google and the website have their own
   short German content (every Google post is mirrored to the website automatically).
-- Longer website articles only when a real customer question deserves a full answer.
+- Decisions 2026-12-22 (client): one post a day, also on Sunday; one language per post, languages
+  rotate. The same post goes automatically to Facebook, Instagram, TikTok and the Facebook and
+  Instagram stories; TikTok story by hand (the posting API has no stories); WhatsApp status by
+  hand, offers and important notices only.
+- Website: permanent destination pages fed automatically with that destination's offers, Q&A and
+  tips; one article a week answering a real question (de + ar first, approved by the client);
+  no separate page per daily post (thin pages hurt the ranking).
 - Offers on the website disappear automatically after the end date we set when publishing.
 - Format follows the information: one short fact = one image (fine on Facebook); steps or
   question/answer = carousel of 3-6 slides. On TikTok and Instagram prefer a carousel, even with
   two slides (question, answer).
-- Prepared once a week in one sitting and scheduled; no daily work. Sunday is a rest day or a
-  repeat of the week's best post.
+- Prepared once a week in one sitting and scheduled; no daily work.
 - Times are a start only; after one month they are set by our own numbers.
 - A weak post is not published: a day without a post is better than a bad post.
 

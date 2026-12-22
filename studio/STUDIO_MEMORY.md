@@ -727,3 +727,18 @@ with its date, with the client's approval.
    Points told to the client: one URL per language + hreflang (exists), human-checked
    translations (thin machine text hurts), Badini helps readers more than search; Google
    Business posts stay German. Decide which languages "Aktuelles"/articles get.
+
+## Decisions 2026-12-22 (client), recorded in CONTENT_STRATEGY.md too
+- Point 4: one language per post, languages rotate (strategy unchanged).
+- Points 2+3: one post EVERY day (Sunday included). Same post automatically on Facebook,
+  Instagram, TikTok, Facebook + Instagram stories. TikTok story by hand (Content Posting API has
+  photo/video posts only, no stories). WhatsApp status by hand, offers + important notices only.
+- Point 6: Google = German version of the week's best 1-2 posts, same image (no extra cost);
+  "Aktuelles" mirrors Google. Website: destination pages fed automatically (offers, Q&A, tips),
+  one article a week (de + ar first, client approves), no page per daily post. Built in the
+  website repo; its blog is still deferred.
+- Strategy file updated: customer stories / behind the scenes removed from the trust pillar.
+- Still open: 5 image prompts per post type (next), then 1 the weekly plan on these decisions.
+- TikTok portal (screenshot 2026-12-22): Production version is "Draft" with no scopes and a
+  "Submit for review" button - not approved for Production yet. Check the app review status and
+  the e-mail to admin@media-travels.com.
