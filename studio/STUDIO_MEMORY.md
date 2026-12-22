@@ -748,3 +748,17 @@ with its date, with the client's approval.
   video.upload (included with the product; draft upload is NOT built, the review text says so).
   Review text shortened to 931 chars; submitted. Status "In review" (TikTok warns reviews take
   longer than usual). Do not press "Recall" or edit Production while in review.
+
+## Decisions 2026-12-22 (end), see CONTENT_STRATEGY.md section 4
+- Supersedes "same post goes to the stories": stories + WhatsApp/TikTok status = offers only.
+- Fixed week agreed (Mon/Wed/Fri offers, Tue info/myth, Thu destination, Sat guess/this-or-that,
+  Sun Q&A). Quarter content written in advance. Campaigns: max 2 posts a day in season.
+- Tests 2026-12-22 REJECTED: AI-only greeting (Newroz) and tips (suitcase) posts from a topic name;
+  text was banal, suitcase-with-mountains photo unrealistic and cliche. Lesson: AI cannot invent
+  useful knowledge; the content needs real sources. Rule: a carousel has ONE topic and a cover
+  photo that expresses that topic fully. The client has little time to write or review.
+- Next session topics (client): 1 sources and the content itself (quarter 1, start with the 12
+  Thursday destinations); 2 campaigns; 3 offers and their kinds; 4 more destination boxes and
+  packages on the website; 5 offer and topic pages on the website + Google Business; 6 landing
+  pages that collect phone numbers / e-mails for e-mail campaigns (needs GDPR consent, double
+  opt-in). Image prompts per type wait until the content is chosen.

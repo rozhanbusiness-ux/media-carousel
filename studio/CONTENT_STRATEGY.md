@@ -57,9 +57,19 @@ confident.
 - The same post goes to Facebook, Instagram and TikTok; Google and the website have their own
   short German content (every Google post is mirrored to the website automatically).
 - Decisions 2026-12-22 (client): one post a day, also on Sunday; one language per post, languages
-  rotate. The same post goes automatically to Facebook, Instagram, TikTok and the Facebook and
-  Instagram stories; TikTok story by hand (the posting API has no stories); WhatsApp status by
-  hand, offers and important notices only.
+  rotate. The same post goes to Facebook, Instagram and TikTok.
+- Stories and status (2026-12-22, client): Facebook + Instagram stories (automatic), TikTok story
+  and WhatsApp status (by hand) carry OFFERS only (and important notices), independent of the
+  day's feed post. During a campaign they carry the campaign's offers first.
+- Fixed week (2026-12-22, client): Mon offer; Tue useful info / myth or fact (alternating weekly);
+  Wed offer; Thu destination (once a month "one day in ..."); Fri offer; Sat guess the destination /
+  this or that (alternating); Sun Q&A. Never two offer days in a row. Destinations from the whole
+  world, not one region; a destination is not repeated for several weeks. The destination post may
+  end with a soft offer line when an offer exists. Flight-time map and school-holiday countdown
+  replace an offer slot when due; greetings and important notices replace the day's post.
+- Method (client): broad lines -> fine lines -> details -> design. Non-offer content is written
+  for a whole quarter in advance (about 65 posts), offers when their prices are known.
+- Campaigns: a second layer; in season at most 2 posts a day, the campaign post at its own time.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
