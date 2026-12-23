@@ -215,6 +215,9 @@ confident.
   (fireworks, crowd, torches), 7 child's hands with a narcissus bouquet. 7 campaign shots in total.
 - Other April 2027 feasts (client 2026-12-24): Easter left out for now; Yazidi New Year
   (Carsema Sor, 14 April 2027) still to be planned.
+- Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
+  "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
+  (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
 - CAMPAIGN TEMPLATE (client 2026-12-24, fixed for ALL future campaigns): photo in the upper part
   (about 68 %), fading into a navy band (#0a1838) at the bottom (about 430 of 1350 px) with a
   4 px gold top line (#C9A227); logo centred at the top; campaign slogan large, bold, in the gold
