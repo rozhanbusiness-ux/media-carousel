@@ -182,6 +182,11 @@ confident.
   keep the simple rule; details (scope, 50 % reduction) and sources go into the post text.
   All weekly post formats are now approved (Mon/Wed flights in the app design, Tue, Thu, Fri,
   Sat, Sun).
+- First campaign: NEWROZ 2027 (21 March), start early February (campaigns always start 4+ weeks
+  before). Audience: all Kurds. Mix: two thirds flight offers, one third about the feast itself
+  (traditions, greetings, countdown) - never Iraq as a tourist destination. Own campaign design
+  repeated on every campaign post + campaign slogan. No real photos available; illustrations
+  REJECTED by the client. Open: photo source, slogan, idea list, phase plan.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
