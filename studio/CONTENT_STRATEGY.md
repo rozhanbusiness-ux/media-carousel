@@ -235,6 +235,14 @@ confident.
 - Offers (client 2026-12-24): the single offer slide (one table, several airports) is REJECTED
   outright. Instead one carousel PER DESTINATION with its details and dates. Destination (arrival
   city) names ARE allowed in offers; the no-place-names rule covers generated images.
+- Offer carousel structure (client 2026-12-24, exact): slide 1 = campaign photo + campaign slogan
+  (cover); middle slides = navy background (no photo), ONE offer per slide, campaign slogan on
+  each; last slide = company info + WhatsApp. Mockup made (scratchpad k.js, fake offers):
+  NOT approved - the departure airport line is too weak/small; make it clearly visible.
+- Greeting post: naturcissus shot 7, "نوروز پیرۆز بێت" + "كل عام وأنتم بين أهلكم", no prices;
+  prepared and approved at least a week before, posted the morning of 21 March. Badini wording
+  still needs a native speaker's check.
+- Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).

@@ -799,3 +799,15 @@ All decisions are in `studio/CONTENT_STRATEGY.md` section 4 (commits 36ebb61..dd
   Iraq offers"); answers marked "own" need the client's 1-2 sentences. Then: campaigns, offer
   types, website boxes/pages, Google, landing pages; later build the approved formats in the app.
 - TikTok review still "In review" (no answer yet).
+
+## Session 2026-12-24 (content strategy, Newroz campaign)
+- All decisions are recorded in studio/CONTENT_STRATEGY.md (Newroz section): fixed campaign
+  template (photo + navy band with gold line) for ALL campaign posts of every future campaign;
+  no place names on generated images; Arabic + Kurdish Badini (Arabic script) only;
+  campaign volume ~15 feed posts, ~25 stories, 3 WhatsApp messages.
+- NEXT: fix the offer carousel (departure airport clearly visible), get it approved; then the
+  greeting post; feast-post texts; Yazidi New Year (14 April 2027).
+- Generated images live only in the scratchpad /tmp/claude-0/s/427905347624/scratchpad/nw/
+  (newroz1..7 incl. 2b/4b/6d, n8, n9b, n10) - not durable; store them before they are lost.
+- Client feedback: reply in Arabic ONLY (English slipped in twice); listen to the exact
+  structure he describes instead of re-guessing; no childish icons/drawings.
