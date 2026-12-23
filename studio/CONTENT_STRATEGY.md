@@ -204,7 +204,11 @@ confident.
   Plan (client 2026-12-24): first finish all campaign images (generated ONCE, outside the app,
   each approved), then build campaign support in the app before February: campaign image library,
   fixed Newroz template + slogan on every campaign post, offers composed as today, pre-approved
-  texts for non-promotional posts; no new image generation per post. Open: slogan, idea list, phase
+  texts for non-promotional posts; no new image generation per post.
+  Approved images so far: 1 bonfire + dabke at dusk, 2 arrivals reunion (2nd attempt), 3 plane
+  window over Kurdistan, 4 daytime Newroz picnic with dabke, dahol, zurna, fire (2nd attempt,
+  accepted as is). Rule (client 2026-12-24): every AI-generated image carries a very small note in
+  a corner of the slide saying it is AI-generated (wording and language to be agreed). Open: slogan, idea list, phase
   plan.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
