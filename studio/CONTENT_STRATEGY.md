@@ -192,7 +192,9 @@ confident.
   Test image approved (bonfire + dabke circle, bare Zagros ridges, dusk): this quality is the bar.
   Rule: every campaign image comes from an AGREED shot list - one very detailed prompt per shot
   (place, light, lens, people, clothes, what must not appear, empty area for text), approved by
-  the client before generating. Note "illustrative image" in the post text when people appear. Open: slogan, idea list, phase
+  the client before generating. Note "illustrative image" in the post text when people appear.
+  Campaign slogan (client 2026-12-24): "Newroz among your family" (Arabic: "نوروز بين أهلك");
+  Kurdish versions need a native speaker's check before use. Open: slogan, idea list, phase
   plan.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
