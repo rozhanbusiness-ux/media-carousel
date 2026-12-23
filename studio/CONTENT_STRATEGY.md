@@ -207,7 +207,8 @@ confident.
   texts for non-promotional posts; no new image generation per post.
   Approved images so far: 1 bonfire + dabke at dusk, 2 arrivals reunion (2nd attempt), 3 plane
   window over Kurdistan, 4 daytime Newroz picnic with dabke, dahol, zurna, fire (2nd attempt,
-  accepted as is). Rule (client 2026-12-24): every AI-generated image carries a very small note in
+  accepted as is), 5 torch on a summit at night. Shot 6 (feast dress in a German flat) DROPPED by
+  the client (dress looked Moroccan/Indian, not Kurdish). Rule (client 2026-12-24): every AI-generated image carries a very small note in
   a corner of the slide: "KI-generiertes Bild", top left, small white semi-transparent text
   (approved 2026-12-24; only on generated images; template change shown before building). Open: slogan, idea list, phase
   plan.
