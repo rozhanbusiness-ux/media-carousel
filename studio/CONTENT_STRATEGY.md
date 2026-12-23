@@ -214,8 +214,15 @@ confident.
   (no second green hillside / Zagros / dabke scene). Approved: 6 Erbil citadel on Newroz night
   (fireworks, crowd, torches), 7 child's hands with a narcissus bouquet. 7 campaign shots in total.
 - Other April 2027 feasts (client 2026-12-24): Easter left out for now; Yazidi New Year
-  (Carsema Sor, 14 April 2027) still to be planned. Rule (client 2026-12-24): every AI-generated image carries a very small note in
-  a corner of the slide: "KI-generiertes Bild", top left, small white semi-transparent text
+  (Carsema Sor, 14 April 2027) still to be planned.
+- CAMPAIGN TEMPLATE (client 2026-12-24, fixed for ALL future campaigns): photo in the upper part
+  (about 68 %), fading into a navy band (#0a1838) at the bottom (about 430 of 1350 px) with a
+  4 px gold top line (#C9A227); logo centred at the top; campaign slogan large, bold, in the gold
+  gradient (as the app's headlines); one short white line under it; brand slogan "find your next
+  YOU" at the bottom; "KI-generiertes Bild" tiny in the bottom-left corner on generated images.
+  No icons, no drawings, no pills, no orange. Rejected before: orange frame + flame + pill badge;
+  thin double frame + line-art sun ("childish"); editorial and cinematic variants. Rule (client 2026-12-24): every AI-generated image carries a very small note in
+  a corner of the slide: "KI-generiertes Bild", BOTTOM corner (client changed it from top left), small white semi-transparent text
   (approved 2026-12-24; only on generated images; template change shown before building). Open: slogan, idea list, phase
   plan.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
