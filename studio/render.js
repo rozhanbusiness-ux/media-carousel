@@ -28,13 +28,13 @@ const PACKAGE_LABELS = {
 const LABELS = {
   de: { kicker: 'Flugangebot', swipe: 'Wischen für Details →', detailsTitle: 'Dein Flug', priceLabel: 'ab', perPerson: 'pro Person',
     fromLabel: 'Ab', toLabel: 'Nach', datesLabel: 'Reisedatum', airlineLabel: 'Airline',
-    ctaTitle: 'Jetzt sichern', ctaText: 'Schreib uns auf WhatsApp.', ctaButton: '', notice: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.' },
+    ctaTitle: 'Jetzt sichern', ctaText: 'Schreib uns auf WhatsApp – die Plätze sind begrenzt.', ctaButton: '', notice: 'Preise schwanken täglich – wer früh bucht, reist günstiger.' },
   ar: { kicker: 'عرض طيران', swipe: '← اسحب للتفاصيل', detailsTitle: 'رحلتك', priceLabel: 'ابتداءً من', perPerson: 'للشخص',
     fromLabel: 'من', toLabel: 'إلى', datesLabel: 'موعد السفر', airlineLabel: 'شركة الطيران',
-    ctaTitle: 'احجز الآن', ctaText: 'راسلنا على واتساب.', ctaButton: '', notice: 'الأسعار للشخص الواحد، غير ملزمة، وحسب التوفر.' },
+    ctaTitle: 'احجز الآن', ctaText: 'راسلنا على واتساب – المقاعد محدودة بهذا السعر.', ctaButton: '', notice: 'الأسعار تتغير باستمرار، ومن يحجز أولاً يسافر بسعر أفضل.' },
   ckb: { kicker: 'پێشنیارا فرۆکێ', swipe: '← بکێشە بۆ وردەکاریان', detailsTitle: 'گەشتا تە', priceLabel: 'ژ', perPerson: 'بۆ هەر کەسەکی',
     fromLabel: 'ژ', toLabel: 'بۆ', datesLabel: 'دەمێ گەشتێ', airlineLabel: 'کۆمپانیا فرۆکێ',
-    ctaTitle: 'نوکە بوک بکە', ctaText: 'ل سەر واتسئاپێ نامەیەکێ بۆ مە بنێرە.', ctaButton: '', notice: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.' },
+    ctaTitle: 'نوکە بوک بکە', ctaText: 'ل سەر واتسئاپێ نامەیەکێ بۆ مە بنێرە – جهێن ب ڤی نرخی کێمن.', ctaButton: '', notice: 'نرخ بەردەوام دگوهۆڕن، ئەوێ زوی بوک بکەت ب نرخەکێ باشتر گەشتێ دکەت.' },
 };
 
 // Slide 3 button: the business WhatsApp number from the server .env (STUDIO_WHATSAPP,
@@ -99,8 +99,7 @@ function buildPriceHtml(price) {
  */
 const TRIP = { de: 'Hin & zurück', ar: 'ذهاب وعودة', ckb: 'چوون و هاتن' };
 // Prices change every day (client 2026-11-04): a short notice on the offer slides and the end slide.
-// Agreed wording (content strategy): price per person, not binding, subject to availability.
-const PRICE_NOTE = { de: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.', ar: 'الأسعار للشخص الواحد، غير ملزمة، وحسب التوفر.', ckb: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.' };
+const PRICE_NOTE = { de: 'Preise tagesaktuell und freibleibend – sie ändern sich täglich.', ar: 'الأسعار تتغير يوميًا وهي غير ملزمة.', ckb: 'نرخ هەر ڕۆژ دگوهۆڕن.' };
 const END_NOTE = { de: 'Preise ändern sich täglich – frag nach dem Tagespreis.', ar: 'الأسعار تتغير يوميًا – اسأل عن سعر اليوم.', ckb: 'نرخ هەر ڕۆژ دگوهۆڕن – پسیارا نرخێ ئەڤرۆ بکە.' };
 const waNumber = () => { const n = (process.env.STUDIO_WHATSAPP || '').trim(); return /^\+?[0-9 ]{6,20}$/.test(n) ? n : ''; };
 
