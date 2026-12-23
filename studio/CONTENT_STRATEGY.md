@@ -230,7 +230,11 @@ confident.
 - The campaign template is used for EVERY campaign post without exception (offers, feast posts,
   greeting) - it is the campaign's identity.
 - Campaign languages (client 2026-12-24): Arabic; Kurdish Badini in Arabic script; Kurdish
-  Sorani in Latin script or Kurmanji (to be clarified). Kurdish texts need a native speaker's check.
+  Sorani in Latin script or Kurmanji - SUPERSEDED: client 2026-12-24 final: Arabic + Kurdish
+  Badini in Arabic script only. Kurdish texts need a native speaker's check.
+- Offers (client 2026-12-24): the single offer slide (one table, several airports) is REJECTED
+  outright. Instead one carousel PER DESTINATION with its details and dates. Destination (arrival
+  city) names ARE allowed in offers; the no-place-names rule covers generated images.
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
