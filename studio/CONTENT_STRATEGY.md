@@ -103,6 +103,15 @@ confident.
   wk13 free -> best price of the week. Cities follow the price of the day. The client answers each
   myth in one sentence; visa facts are rechecked at the source right before posting.
   Daily offers also in stories / status.
+- Sunday Q&A Q1 (2026-12-23, client), lead-in to the Monday Iraq carousel: 1 entering Iraq with a
+  German passport (Foreign Office); 2 transit in Istanbul, do I leave the airport; 3 is my bag
+  checked through; 4 from which German airports to Erbil, Sulaymaniyah, Baghdad (own + partner
+  portal); 5 arriving in Erbil vs Baghdad, does entry differ (KRG visa portal + Foreign Office);
+  6 child travelling with one parent; 7 when to be at the airport; 8 direct vs transit (price,
+  time); 9 missed connection; 10 when to book before Easter / summer; 11 changing the return date;
+  12 entering with an expired Iraqi passport or an Iraqi ID (official Iraqi sources + own);
+  13 how much cash may leave Germany (German customs). Answers marked "own" come from the client
+  in one or two sentences (text or voice); no airline names in posts.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
