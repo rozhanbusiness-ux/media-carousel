@@ -145,6 +145,9 @@ confident.
   offers, one row each: departure airport, nights, stars + hotel name, board, price "ab"; below it
   "Preise pro Person, freibleibend, Verfuegbarkeit vorbehalten." + WhatsApp. One good offer only ->
   same slide with one row. Offers come from the partner portal.
+  Approved on the Madeira test (2026-12-23): the hook names the MONTH ("Fruehling im Januar?"),
+  no exact travel dates in the post; every "ab" price must be bookable in that month.
+  No unverifiable claims in the hook (dropped "Germany below zero").
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
