@@ -153,6 +153,12 @@ confident.
 - Flight carousels Mon/Wed use the EXISTING app design unchanged (studio/bundle.js +
   studio/templates, client 2026-12-23): cover, one slide per flight with its own photo (library
   first), closing slide; max 8 slides. The three known rule violations get fixed next.
+- Flight template (client 2026-12-23, after seeing all 9): only `flight-simple`, every day (as
+  STYLE_BY_WEEKDAY in render.js already does). The other 8 template files stay unused and
+  unchanged; templates/README "one style per weekday" is outdated. Violations fixed in 8d6bbbf
+  (ab in the price box, agreed notice, no urgency) - templates are never changed without a
+  request. Avoid repeating a destination inside one flight carousel (mixed destination /
+  departure photos are not acceptable).
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
