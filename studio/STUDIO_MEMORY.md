@@ -766,3 +766,5 @@ with its date, with the client's approval.
 ## Decisions 2026-12-23 (client), details in CONTENT_STRATEGY.md section 4
 - Q1 Thursday destinations fixed; Q2 is a draft; lead-in rule Sun->Mon, Tue->Wed, Thu->Fri.
 - Next: flight offer destinations for Mon/Wed in Q1 (26 slots); Sun/Tue topics follow from them.
+- 2026-12-23: flight offer plan Q1 agreed (Mon Iraq carousel weekly with Sun Iraq/transit Q&A;
+  Wed themed carousels with Tue lead-in table). Next: Thursday post content + Friday package.

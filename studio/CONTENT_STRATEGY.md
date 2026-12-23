@@ -82,6 +82,27 @@ confident.
 - Q2 draft (review in April with the numbers): Apr Crete, Sharm el-Sheikh, Lisbon, Batumi; May
   Croatia, Rhodes, Tunisia, Albania; Jun Bodrum, Agadir, Bulgaria, Bali or Vietnam only if the
   Thailand test worked (else Montenegro). Check Albania, Tunisia, Bulgaria in the partner portal.
+- Flight offers (2026-12-23, client): flights are always a CAROUSEL with several offers, never a
+  single offer. Erbil is the main route. Turkish cities are transit only, not sold. Airlines used
+  (internal only, never named in posts): Fly Erbil, Eurowings, Pegasus, AnadoluJet.
+  Monday = Iraq carousel EVERY week (Erbil, Sulaymaniyah, Baghdad), lead-in Sunday Q&A about the
+  Iraq trip and the transit (transit in Istanbul, baggage through-check, entry with a German
+  passport, children, baggage rules, airport arrival time).
+  Wednesday = themed carousel of expansion routes (Balkans excluded), lead-in Tuesday:
+  wk1 myth "Tuesday is cheapest" (own experience) -> Europe cities (Rome, Paris, Amsterdam, Lisbon);
+  wk2 visas Egypt/Morocco/Tunisia (Foreign Office) -> North Africa (Cairo, Tunis, Casablanca);
+  wk3 stopover in Dubai/Doha (official sites) -> Gulf (Dubai, Abu Dhabi, Doha, Muscat);
+  wk4 Georgia visa-free, Azerbaijan e-visa (Foreign Office) -> Caucasus (Tbilisi, Baku, Yerevan);
+  wk5 where is it 25 degrees in February (weather data) -> winter sun (Canaries, Agadir, Sharm);
+  wk6 EU travel with the ID card (Foreign Office) -> Greece + Cyprus (Athens, Crete, Larnaca);
+  wk7 myth "hand luggage is always free" -> under 2 hours (Prague, Budapest, London, Nice);
+  wk8 children's travel documents in Europe (Foreign Office) -> Europe cities 2 (Madrid, Milan,
+  Naples, Porto); wk9 best months for the Gulf (weather) -> Gulf 2; wk10 Easter holidays 2027 by
+  state (holiday data) -> Easter sun (Canaries, Egypt); wk11 best time for the Caucasus (weather)
+  -> Caucasus 2 (Baku, Yerevan); wk12 myth "price rises if you search often" -> under 2 hours 2;
+  wk13 free -> best price of the week. Cities follow the price of the day. The client answers each
+  myth in one sentence; visa facts are rechecked at the source right before posting.
+  Daily offers also in stories / status.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
