@@ -112,6 +112,15 @@ confident.
   12 entering with an expired Iraqi passport or an Iraqi ID (official Iraqi sources + own);
   13 how much cash may leave Germany (German customs). Answers marked "own" come from the client
   in one or two sentences (text or voice); no airline names in posts.
+- Saturday Q1 (2026-12-23, client), engagement only, alternating guess / this or that:
+  1 guess: old bridge over a river (Prague); 2 sea or mountains; 3 guess: colourful houses on a
+  hill (Lisbon); 4 busy city or quiet village; 5 guess: desert dunes at sunset (Dubai); 6 short
+  3-day trip or 2-week holiday; 7 guess: canals and boats (Amsterdam); 8 all-inclusive hotel or
+  apartment; 9 guess: white houses, blue domes (Santorini); 10 morning or night flight; 11 guess:
+  mountains and an old church on a hill (Georgia); 12 Europe or Asia for the summer; 13 guess:
+  golden temple (Bangkok). Poll answers feed the Q2 offer choice.
+- Symbols rule clarified (client): only ISLAMIC symbols are excluded (mosques, minarets);
+  churches and temples are allowed.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
