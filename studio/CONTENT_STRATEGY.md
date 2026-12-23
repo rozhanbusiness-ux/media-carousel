@@ -166,6 +166,10 @@ confident.
   named in the post text. One image per post.
 - Editing rule for all new post types (client question 2026-12-23): text and photo are separate;
   changing a word re-renders the slide from the saved photo in seconds, never a new image.
+- Saturday FORMAT approved (2026-12-23): ONE slide. Guess: photo of the place, no name or signs,
+  "Guess the destination - where is this? Answer in the comments, answer tomorrow"; the answer
+  comes the next day (story or pinned comment), never on a second slide. This-or-that: one photo
+  (half / half) + "which one?", vote in comments or a story poll.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
