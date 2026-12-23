@@ -216,6 +216,12 @@ confident.
 - Other April 2027 feasts (client 2026-12-24): Easter left out for now; Yazidi New Year
   (Carsema Sor, 14 April 2027) still to be planned. Client 2026-12-24: shot 12 (Gali Ali Beg
   waterfall) is also far from reality - not kept as Gali Ali Beg.
+- Newroz campaign volume (client approved 2026-12-24), 1 Feb - 21 Mar 2027: about 15 feed posts
+  (10 offers: the Monday carousel each week in the campaign template + 3 extra offer posts in
+  the last weeks; 5 feast posts: traditions, reunion, countdown, travel checklist, greeting on
+  21 March), about 25 stories/WhatsApp statuses (3-4 a week), 3 WhatsApp messages to subscribers
+  (start, middle, 10 days before). The regular Wednesday carousel stays outside the campaign.
+  Number of offers depends on real fares - none invented.
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
