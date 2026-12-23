@@ -148,6 +148,11 @@ confident.
   Approved on the Madeira test (2026-12-23): the hook names the MONTH ("Fruehling im Januar?"),
   no exact travel dates in the post; every "ab" price must be bookable in that month.
   No unverifiable claims in the hook (dropped "Germany below zero").
+  Prices change in the partner portal: the "ab" price is the price at posting time; the
+  "freibleibend" notice covers later changes (client).
+- Flight carousels Mon/Wed use the EXISTING app design unchanged (studio/bundle.js +
+  studio/templates, client 2026-12-23): cover, one slide per flight with its own photo (library
+  first), closing slide; max 8 slides. The three known rule violations get fixed next.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
