@@ -35,6 +35,7 @@
     background: var(--navy); color: #fff; border-bottom: calc(5 * var(--u)) solid var(--gold); box-shadow: 0 12px 34px rgba(0,0,0,.35); }
   .seal .p { font-size: calc(110 * var(--u)); line-height: 1; }
   .seal .pr .pt span:last-child { display: none; } /* "EUR" stands next to it instead of the € sign */
+  .ab { font-size: calc(30 * var(--u)); font-weight: 700; color: var(--gold); margin-bottom: calc(4 * var(--u)); }
   .seal small { font-size: calc(34 * var(--u)); font-weight: 800; letter-spacing: .14em; color: var(--gold); font-family: "Plus Jakarta Sans", sans-serif !important; }
 
   .route { margin-top: calc(40 * var(--u)); font-size: calc(76 * var(--u)); font-weight: 800; line-height: 1.15; text-wrap: balance; }
@@ -57,7 +58,7 @@
   .foot .slogan span { font-size: calc(54 * var(--u)) !important; }
 
   /* Price notice on the offer slides (prices change every day) */
-  .pnote { position: absolute; left: 60px; right: 60px; bottom: calc(36 * var(--u)); text-align: center; font-size: calc(19 * var(--u)); color: rgba(255,255,255,.8); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
+  .pnote { position: absolute; left: 60px; right: 60px; bottom: calc(36 * var(--u)); text-align: center; font-size: calc(24 * var(--u)); color: rgba(255,255,255,.9); text-shadow: 0 1px 6px rgba(0,0,0,.6); }
   .story .pnote { bottom: 150px; }
 
   /* Magazine cover (client decision 2026-11-04): masthead, issue line, cover lines, headline */
@@ -127,7 +128,7 @@
 
     <!-- slides 1 and 2: the offer (slide 2 repeats it for carousels) -->
     <div class="top" data-only="12">
-      <div class="seal"><div class="p">{{price}}</div><small>EUR</small></div>
+      <div class="ab">{{priceLabel}}</div><div class="seal"><div class="p">{{price}}</div><small>EUR</small></div>
       <div class="route flt">{{fromCity}}<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M21 16v-2l-8-5V3.5a1.5 1.5 0 0 0-3 0V9l-8 5v2l8-2.5V19l-2 1.5V22l3.5-1 3.5 1v-1.5L13 19v-5.5z"/></svg>{{toCity}}</div>
       <div class="trip flt">{{trip}}</div>
       <div class="tripdates flt">{{dates}}</div>

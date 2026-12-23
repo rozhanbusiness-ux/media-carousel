@@ -153,6 +153,9 @@ confident.
 - Flight carousels Mon/Wed use the EXISTING app design unchanged (studio/bundle.js +
   studio/templates, client 2026-12-23): cover, one slide per flight with its own photo (library
   first), closing slide; max 8 slides. The three known rule violations get fixed next.
+- Flight posts: avoid repeating a destination in one carousel (client 2026-12-23) - mixed photos
+  (destination on some slides, departure city on others) are not acceptable. Rejected redesigns
+  (blue slides without photos; photo per destination + blue table): keep the app design.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
