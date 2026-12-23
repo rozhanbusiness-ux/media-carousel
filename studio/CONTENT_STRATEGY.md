@@ -222,6 +222,10 @@ confident.
   21 March), about 25 stories/WhatsApp statuses (3-4 a week), 3 WhatsApp messages to subscribers
   (start, middle, 10 days before). The regular Wednesday carousel stays outside the campaign.
   Number of offers depends on real fares - none invented.
+- RULE (client 2026-12-24): never name any place in campaign posts or on generated images; real
+  famous places are not generated. Shots 11 (Zakho bridge) and 12 (waterfall) deleted; shot 9
+  regenerated as a generic mountain with Newroz fires above a city at night. Regular weekly
+  posts stay exactly as agreed and have nothing to do with the campaign.
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
