@@ -178,6 +178,10 @@ confident.
   (Bundespolizei); wk5 lost luggage - what to do? (EU rules); wk12 power bank on board
   (Bundespolizei / LBA). Sunday format = Tuesday format (photo question, blue answer, blue
   "careful", blue "tomorrow: our flight offers" + WhatsApp).
+  Approved on the wk1 mockup (2026-12-24, delay compensation 250/400/600 EUR, EU rules): slides
+  keep the simple rule; details (scope, 50 % reduction) and sources go into the post text.
+  All weekly post formats are now approved (Mon/Wed flights in the app design, Tue, Thu, Fri,
+  Sat, Sun).
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
