@@ -211,7 +211,10 @@ confident.
   the client (dress looked Moroccan/Indian, not Kurdish); grandmother-at-door and family-walking-
   uphill replacements rejected. Rules (client 2026-12-24): NO headscarves or hijab on any person
   (state it explicitly in every prompt); every shot must be visibly different from the others
-  (no second green hillside / Zagros / dabke scene). Rule (client 2026-12-24): every AI-generated image carries a very small note in
+  (no second green hillside / Zagros / dabke scene). Approved: 6 Erbil citadel on Newroz night
+  (fireworks, crowd, torches), 7 child's hands with a narcissus bouquet. 7 campaign shots in total.
+- Other April 2027 feasts (client 2026-12-24): Easter left out for now; Yazidi New Year
+  (Carsema Sor, 14 April 2027) still to be planned. Rule (client 2026-12-24): every AI-generated image carries a very small note in
   a corner of the slide: "KI-generiertes Bild", top left, small white semi-transparent text
   (approved 2026-12-24; only on generated images; template change shown before building). Open: slogan, idea list, phase
   plan.
