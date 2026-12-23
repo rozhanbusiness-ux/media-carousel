@@ -214,7 +214,8 @@ confident.
   (no second green hillside / Zagros / dabke scene). Approved: 6 Erbil citadel on Newroz night
   (fireworks, crowd, torches), 7 child's hands with a narcissus bouquet. 7 campaign shots in total.
 - Other April 2027 feasts (client 2026-12-24): Easter left out for now; Yazidi New Year
-  (Carsema Sor, 14 April 2027) still to be planned.
+  (Carsema Sor, 14 April 2027) still to be planned. Client 2026-12-24: shot 12 (Gali Ali Beg
+  waterfall) is also far from reality - not kept as Gali Ali Beg.
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
