@@ -70,6 +70,18 @@ confident.
 - Method (client): broad lines -> fine lines -> details -> design. Non-offer content is written
   for a whole quarter in advance (about 65 posts), offers when their prices are known.
 - Campaigns: a second layer; in season at most 2 posts a day, the campaign post at its own time.
+- Lead-in rule (2026-12-23, client): every offer is prepared by the post before it. Sun Q&A ->
+  Mon flight offer (same route); Tue useful info -> Wed flight offer; Thu destination -> Fri
+  package offer for the same destination. Saturday stays free (engagement only). Offer
+  destinations are planned per quarter; prices are set on the posting day, and if the price is
+  bad that week the best available offer replaces it.
+- Thursday destinations Q1 2027 (client): Jan Dubai, Teneriffa, Thailand (East Asia test, German
+  post, bookable via the partner portal), Hurghada; Feb Vienna, Tbilisi, Barcelona, Cyprus; Mar
+  Antalya, Algarve, Sicily, Mallorca; 13th Thursday "one day in ..." (one of these). Excluded:
+  Duhok/Amedi, Amman/Petra. Focus Europe, some Middle East, East Asia as a test. No food topics.
+- Q2 draft (review in April with the numbers): Apr Crete, Sharm el-Sheikh, Lisbon, Batumi; May
+  Croatia, Rhodes, Tunisia, Albania; Jun Bodrum, Agadir, Bulgaria, Bali or Vietnam only if the
+  Thailand test worked (else Montenegro). Check Albania, Tunisia, Bulgaria in the partner portal.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).

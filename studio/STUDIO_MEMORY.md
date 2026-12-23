@@ -762,3 +762,7 @@ with its date, with the client's approval.
   packages on the website; 5 offer and topic pages on the website + Google Business; 6 landing
   pages that collect phone numbers / e-mails for e-mail campaigns (needs GDPR consent, double
   opt-in). Image prompts per type wait until the content is chosen.
+
+## Decisions 2026-12-23 (client), details in CONTENT_STRATEGY.md section 4
+- Q1 Thursday destinations fixed; Q2 is a draft; lead-in rule Sun->Mon, Tue->Wed, Thu->Fri.
+- Next: flight offer destinations for Mon/Wed in Q1 (26 slots); Sun/Tue topics follow from them.
