@@ -134,6 +134,12 @@ confident.
   German audience, check the partner portal); Tue wk9 -> best time for Morocco; Wed wk9 Gulf 2 ->
   North Africa 2 (Marrakesh, Agadir, Hurghada); Sat wk5 guess -> Moroccan desert (Marrakesh).
   Iraq Monday carousel and Turkey stay (client). Canada and Brazil: study for Q2.
+- Thursday carousel FORMAT approved (2026-12-23, Madeira test), replaces the 7-slide layout above:
+  9 slides, photo then blue info slide: 1 cover photo; 2 blue "why now" (weather table);
+  3 photo place 1 (title only); 4 blue about place 1; 5 photo place 2; 6 blue; 7 photo place 3;
+  8 blue about place 3 + practical table; 9 blue closing "tomorrow: our offer" + WhatsApp.
+  Only 4 images per carousel; info always on the blue brand background, never on photos.
+  Slides run left to right (platform swipe order), also for Arabic.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
