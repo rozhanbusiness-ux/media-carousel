@@ -159,6 +159,13 @@ confident.
   (ab in the price box, agreed notice, no urgency) - templates are never changed without a
   request. Avoid repeating a destination inside one flight carousel (mixed destination /
   departure photos are not acceptable).
+- Tuesday FORMAT approved (2026-12-23, week 1 test "Tuesday cheapest?"): 4 slides, 1 photo hook
+  ("true or false?" / question), 2 blue answer with the honest finding (sources disagree -> "not
+  always true", never a false "myth" claim), 3 blue "what really matters" (3 rows), 4 blue
+  "tomorrow: our offers to ..." + WhatsApp. Sources (e.g. Expedia/ARC Air Hacks 2025, fluege.de)
+  named in the post text. One image per post.
+- Editing rule for all new post types (client question 2026-12-23): text and photo are separate;
+  changing a word re-renders the slide from the saved photo in seconds, never a new image.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
