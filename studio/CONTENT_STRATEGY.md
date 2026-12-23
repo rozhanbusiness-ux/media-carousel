@@ -126,6 +126,14 @@ confident.
   official tourism sites); 6 practical (flight time from Germany, documents via Foreign Office,
   best time); 7 closing "tomorrow: our offer to ..." + WhatsApp. Sources named in the post text
   (Wikivoyage licence needs attribution), never on the image.
+- Foreign Office rule (2026-12-23, client): before any destination or route is posted, check the
+  Auswaertiges Amt advice; a destination under a travel warning or "advise against travel" is not
+  posted. Found 2026-12-23: AA advises against non-essential travel to the UAE and Qatar (Iran war
+  2026), so Dubai and the Gulf were replaced: Thu wk1 Dubai -> Madeira; Tue wk3 -> entering Mexico
+  with a German passport; Wed wk3 Gulf -> Mexico (Cancun, Mexico City; long-haul test for the
+  German audience, check the partner portal); Tue wk9 -> best time for Morocco; Wed wk9 Gulf 2 ->
+  North Africa 2 (Marrakesh, Agadir, Hurghada); Sat wk5 guess -> Moroccan desert (Marrakesh).
+  Iraq Monday carousel and Turkey stay (client). Canada and Brazil: study for Q2.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
