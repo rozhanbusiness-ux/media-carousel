@@ -140,6 +140,11 @@ confident.
   8 blue about place 3 + practical table; 9 blue closing "tomorrow: our offer" + WhatsApp.
   Only 4 images per carousel; info always on the blue brand background, never on photos.
   Slides run left to right (platform swipe order), also for Arabic.
+- Friday package FORMAT (2026-12-23, client): no hotel photos. Slide 1 strong hook on a photo of
+  the destination (reuse one of Thursday's 4 images, not the cover); slide 2 blue table, max 4
+  offers, one row each: departure airport, nights, stars + hotel name, board, price "ab"; below it
+  "Preise pro Person, freibleibend, Verfuegbarkeit vorbehalten." + WhatsApp. One good offer only ->
+  same slide with one row. Offers come from the partner portal.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
