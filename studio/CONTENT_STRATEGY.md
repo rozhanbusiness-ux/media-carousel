@@ -121,6 +121,11 @@ confident.
   golden temple (Bangkok). Poll answers feed the Q2 offer choice.
 - Symbols rule clarified (client): only ISLAMIC symbols are excluded (mosques, minarets);
   churches and temples are allowed.
+- Thursday destination carousel (2026-12-23, client): 1 cover (destination photo, name, hook);
+  2 why now (weather there vs Germany that month); 3-5 one place or activity per slide (Wikivoyage,
+  official tourism sites); 6 practical (flight time from Germany, documents via Foreign Office,
+  best time); 7 closing "tomorrow: our offer to ..." + WhatsApp. Sources named in the post text
+  (Wikivoyage licence needs attribution), never on the image.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
