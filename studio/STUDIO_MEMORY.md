@@ -768,3 +768,34 @@ with its date, with the client's approval.
 - Next: flight offer destinations for Mon/Wed in Q1 (26 slots); Sun/Tue topics follow from them.
 - 2026-12-23: flight offer plan Q1 agreed (Mon Iraq carousel weekly with Sun Iraq/transit Q&A;
   Wed themed carousels with Tue lead-in table). Next: Thursday post content + Friday package.
+
+## Session 2026-12-23 (content strategy Q1, post formats) - READ FIRST next session
+All decisions are in `studio/CONTENT_STRATEGY.md` section 4 (commits 36ebb61..dd4e4e9).
+- Q1 topics fixed for every weekday (Thu destinations, Mon/Wed flight carousels with Tue lead-ins,
+  Sun Iraq/transit Q&A, Sat guess / this-or-that).
+- Foreign Office rule: no destination under a travel warning or "advise against travel". Found:
+  AA advises against UAE/Qatar travel -> Dubai/Gulf replaced (Madeira, Mexico test, Morocco,
+  North Africa 2). Iraq Monday carousel and Turkey stay (client: "change nothing else").
+- Formats approved (mockups only, built in the scratchpad, nothing in the app yet):
+  Thu 9 slides photo/blue alternating (Madeira test); Fri 2 slides hook photo + blue offer table
+  (max 4 rows, month instead of dates, no hotel photos); Tue 4 slides (1 photo + 3 blue, honest
+  sources); Sat ONE slide, answer the next day. Principle: photo = hook, blue = information.
+  Carousels always swipe left to right, also in Arabic.
+- Flight carousels: keep the app design; only `flight-simple` every day (already so in
+  STYLE_BY_WEEKDAY); other 8 template files unused. Avoid repeating a destination in one
+  carousel (mixed destination/departure photos are not acceptable). Rejected: blue slides without
+  photos, photo per destination + table.
+- Violations fixed in `8d6bbbf` (only 3 lines of text + "ab" word in flight-simple/flight-band
+  price box): agreed price notice, no false urgency in ctaText. Not touched (client decides):
+  `notice` label "wer früh bucht..." on closing slides of unused templates, Badini price notice,
+  caption texts in captions.js (still have urgency: fallbackBody / notice).
+- Lesson: the client said "fix the violations" and Claude changed extra things (font size,
+  captions) -> reverted (03e7b76). Never change templates or anything beyond the exact request;
+  show each exact change first. Also: do not present an existing template as if new without
+  saying so; do not propose redesigns after the client approved "as is".
+- Editing rule for new post types: text and photo separate; a word change re-renders from the
+  saved photo, never a new image.
+- NEXT: Sunday Q&A format (proposed: 4 slides like Tuesday, photo + answer + "careful" + "tomorrow
+  Iraq offers"); answers marked "own" need the client's 1-2 sentences. Then: campaigns, offer
+  types, website boxes/pages, Google, landing pages; later build the approved formats in the app.
+- TikTok review still "In review" (no answer yet).
