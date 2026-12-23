@@ -226,6 +226,11 @@ confident.
   famous places are not generated. Shots 11 (Zakho bridge) and 12 (waterfall) deleted; shot 9
   regenerated as a generic mountain with Newroz fires above a city at night. Regular weekly
   posts stay exactly as agreed and have nothing to do with the campaign.
+- Shot 9 regenerated (generic mountain fires above a city) approved 2026-12-24.
+- The campaign template is used for EVERY campaign post without exception (offers, feast posts,
+  greeting) - it is the campaign's identity.
+- Campaign languages (client 2026-12-24): Arabic; Kurdish Badini in Arabic script; Kurdish
+  Sorani in Latin script or Kurmanji (to be clarified). Kurdish texts need a native speaker's check.
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
   (bad), 11 Zakho bridge (in reality the old bridge stands alone, houses are far away).
