@@ -186,7 +186,10 @@ confident.
   before). Audience: all Kurds. Mix: two thirds flight offers, one third about the feast itself
   (traditions, greetings, countdown) - never Iraq as a tourist destination. Own campaign design
   repeated on every campaign post + campaign slogan. No real photos available; illustrations
-  REJECTED by the client. Open: photo source, slogan, idea list, phase plan.
+  REJECTED by the client. Photos: AI-generated, realistic, highest quality (client 2026-12-24;
+  Pexels search not wanted) - prompts name concrete Kurdish places and real spring details so the
+  result does not look like the Alps; client approves every image. Open: slogan, idea list, phase
+  plan.
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
