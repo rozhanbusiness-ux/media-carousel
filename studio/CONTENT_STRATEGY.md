@@ -170,6 +170,14 @@ confident.
   "Guess the destination - where is this? Answer in the comments, answer tomorrow"; the answer
   comes the next day (story or pinned comment), never on a second slide. This-or-that: one photo
   (half / half) + "which one?", vote in comments or a story poll.
+- Middle East (client 2026-12-24): Iraq / Kurdistan = flight offers ONLY (Monday carousel, expats
+  visiting family); no tourist or info content about Iraq. AA has a travel warning for all Iraq.
+  Rest of the Middle East excluded for now; Turkey stays; Egypt (North Africa) stays.
+  Sunday Q&A: the 4 Iraq questions replaced by general ones with official sources:
+  wk1 flight delayed - compensation? (EU passenger rights); wk4 liquids in hand luggage
+  (Bundespolizei); wk5 lost luggage - what to do? (EU rules); wk12 power bank on board
+  (Bundespolizei / LBA). Sunday format = Tuesday format (photo question, blue answer, blue
+  "careful", blue "tomorrow: our flight offers" + WhatsApp).
 - Website: permanent destination pages fed automatically with that destination's offers, Q&A and
   tips; one article a week answering a real question (de + ar first, approved by the client);
   no separate page per daily post (thin pages hurt the ranking).
