@@ -819,3 +819,20 @@ Client decision: NEVER use an external scheduling tool (not even a free one). Ti
 prepares video + caption + hashtags; the client uploads them in TikTok's OWN scheduler (TikTok
 Studio on the web, client decision 2026-12-24), a few days ahead, usually once a week.
 The existing TikTok code stays in the repo, unused for publishing.
+
+## NEXT SESSION STARTS HERE (2026-12-24, end)
+Client goal: within ~48 hours build the app fully and schedule H1 2027 incl. campaigns.
+Told honestly: offers Feb-Jun do not exist yet (no invented offers), other campaigns not planned.
+Agreed order (proposed, client not yet started it):
+1. Read studio/app/index.html + render.js, then present a build plan for campaign support
+   (campaign template photo+navy band, image library studio/campaigns/newroz-2027/, offer
+   carousel cover + one offer per navy slide + closing slide with navy bg, smaller WhatsApp,
+   e-mail, no end note; language chosen per post; per-language hashtag) - nothing edited yet.
+2. Schedule the Newroz campaign 1 Feb - 21 Mar 2027 (10 feast posts + greeting, offers when they arrive).
+3. Weekly fixed posts for H1.
+4. Full test, then the single deploy.
+Content state: everything approved is in CONTENT_STRATEGY.md (Newroz complete except the Badini
+native check). Next campaign to plan: Yazidi New Year 15 Apr 2027.
+TikTok: production rejected; posted via TikTok's own web scheduler (see section above).
+January offer hook (German) still open: client rejected "Neues Jahr, alte Heimat." and the
+first alternatives; no choice made.
