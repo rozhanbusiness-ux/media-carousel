@@ -371,3 +371,4 @@ Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho rep
   a short review afterwards.
 - Season calendar, rules of the first campaign (Newroz 2027) and further ideas:
   `STUDIO_MEMORY.md`.
+- Shot 02 (arrivals reunion, mother with a light headscarf): KEPT AS IS (client 2026-12-24).
