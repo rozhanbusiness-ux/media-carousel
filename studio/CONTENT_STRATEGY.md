@@ -271,15 +271,17 @@ confident.
   مالباتا خۆ دا بن" (native check); German "Frohes Newroz" / "Von Herzen – bei euren Liebsten"
   (free translation). No prices. Posted the morning of 21 March 2027. Mockup: scratchpad g.js.
 - CAPTION RULE (client 2026-12-24): every campaign post caption = TWO short sentences only, no
-  information/explanations; plus the fixed small line "صورة توضيحية مولّدة بالذكاء الاصطناعي"
-  (in the post language). Long informative captions were rejected twice.
+  information/explanations. The AI note is NOT in the caption (client 2026-12-24) - only the
+  "KI-generiertes Bild" note on the images themselves. Long informative captions were rejected twice.
 - Feast post captions APPROVED (Arabic; translate to Badini/German later):
   1 traditions (shot 01): "الحكاية لا تُروى من بعيد… تُعاش بين الأهل." / "نوروز بين أهلك 🔥"
   2 reunion (shot 02): "هناك عناق ينتظرك منذ سنة كاملة." / "نوروز بين أهلك 🤍"
   3 countdown, one week before (shot 09): "سبعة أيام… وتشتعل النار من جديد." / "نوروز بين أهلك 🔥"
   4 travel prep (shot 03): "الحقيبة جاهزة؟ القلب سبقك إلى هناك." / "نوروز بين أهلك ✈️"
 - HASHTAG (client 2026-12-24): the campaign slogan is also the campaign hashtag on every campaign
-  post: #نوروز_بين_أهلك (Badini and German forms to be confirmed).
+  post, one hashtag PER LANGUAGE (client 2026-12-24): #نوروز_بين_أهلك /
+  #نەورۆز_د_ناڤ_مالباتا_خۆ_دا (native check) / #NewrozBeiDeinenLiebsten.
+- Countdown: not designed yet (feast post 3 caption exists; format still to be agreed).
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
