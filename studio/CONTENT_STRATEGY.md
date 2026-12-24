@@ -259,6 +259,12 @@ confident.
   units); add "E-MAIL / info@media-travels.com" under it in the same style; NO end note sentence
   (no "prices change daily" line) on this slide. The real template is not edited yet - apply it
   when the campaign is built in the app.
+- FULL OFFER CAROUSEL APPROVED (client 2026-12-24), in Arabic, Badini and German: 1 cover
+  (campaign photo + navy band, campaign slogan + sub line: "عروض رحلات العيد" / Badini
+  "پێشکێشیێن گەشتێن جەژنێ" (native check) / "Flugangebote zum Fest"); 2..n one offer per slide;
+  last = closing slide. The closing slide's background must use the SAME navy as the offer
+  slides (radial #0F2359 -> #0a1838 -> #060f24), not the darker old end-slide background.
+  German cover slogan may wrap to two lines (accepted).
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
