@@ -253,6 +253,12 @@ confident.
   "چوون و هاتن", one way "تنێ چوون", cities هەولێر / سلێمانی / دوسلدۆرف / فرانکفۆرت. German:
   "Newroz bei deinen Liebsten", "Hin- und Rückflug", "Nur Hinflug". In German the route reads
   left to right.
+- CLOSING SLIDE APPROVED (client 2026-12-24): reuse the existing fixed end slide of
+  flight-simple (slide 3: gold corners, logo, watermark, "find your next YOU", MEDIA-TRAVELS.COM)
+  with three changes for the campaign: WhatsApp number about one third smaller (46 instead of 72
+  units); add "E-MAIL / info@media-travels.com" under it in the same style; NO end note sentence
+  (no "prices change daily" line) on this slide. The real template is not edited yet - apply it
+  when the campaign is built in the app.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
