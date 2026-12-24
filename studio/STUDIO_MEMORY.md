@@ -816,5 +816,6 @@ All decisions are in `studio/CONTENT_STRATEGY.md` section 4 (commits 36ebb61..dd
 Reviewer: regular apps are for commercially available apps serving external users; internal
 tools publishing to a single brand's own account are not eligible. Not fixable by resubmitting.
 Client decision: NEVER use an external scheduling tool (not even a free one). TikTok = the app
-prepares video + caption + hashtags, the client posts manually ("download + open TikTok").
+prepares video + caption + hashtags; the client uploads them in TikTok's OWN scheduler (TikTok
+Studio on the web, client decision 2026-12-24), a few days ahead, usually once a week.
 The existing TikTok code stays in the repo, unused for publishing.
