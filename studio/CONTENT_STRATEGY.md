@@ -289,7 +289,20 @@ confident.
   03 "الحقيبة جاهزة؟ القلب سبقك إلى هناك." | 04 "سفرة واحدة على العشب… تساوي سنة من الغربة." |
   05 "النار على القمة… والطريق إليها يبدأ من هنا." | 06 "سماء العيد لا تُرى من شاشة." |
   07 greeting post 21 March | 08 "خطوة بخطوة… حتى نصل إليهم." | 09 "كل نار هناك تقول: عُد." |
-  10 "من هنا يبدو البيت أقرب مما تظن." Badini/German translations to follow.
+  10 "من هنا يبدو البيت أقرب مما تظن."
+- Feast caption translations (approved 2026-12-24). Badini needs a native check. End line:
+  Badini "نەورۆز د ناڤ مالباتا خۆ دا", German "Newroz bei deinen Liebsten".
+  01 ku "چیرۆک ژ دویر ڤە نائێتە گۆتن… د ناڤ مالباتێ دا دئێتە ژیان." de "Geschichten erzählt man nicht aus der Ferne … man erlebt sie mit der Familie."
+  02 ku "هەمبێزەک ژ سالەکا تەمام ڤە ل هیڤییا تە یە." de "Eine Umarmung wartet seit einem ganzen Jahr auf dich."
+  03 ku "جانتا ئامادەیە؟ دلێ تە بەری تە گەهشتە وێرێ." de "Koffer gepackt? Dein Herz ist schon dort."
+  04 ku "سفرەکا ب تنێ ل سەر گیای… بهایێ سالەکا غەریبیێ یە." de "Ein Picknick im Gras … wiegt ein ganzes Jahr in der Fremde auf."
+  05 ku "ئاگر ل سەر چیای… و رێکا وێ ژ ڤێرێ دەست پێدکەت." de "Das Feuer auf dem Gipfel … der Weg dorthin beginnt hier."
+  06 ku "ئەسمانێ جەژنێ ژ شاشەیێ نائێتە دیتن." de "Den Himmel am Fest sieht man nicht auf dem Bildschirm."
+  08 ku "گاڤ ب گاڤ… هەتا دگەهینە وان." de "Schritt für Schritt … bis wir bei ihnen sind."
+  09 ku "هەر ئاگرەک ل وێرێ دبێژیت: ڤەگەڕە." de "Jedes Feuer dort ruft: Komm zurück."
+  10 ku "ژ ڤێرێ مال نێزیکترە ژ وێ یا تو هزر دکەی." de "Von hier oben ist das Zuhause näher, als du denkst."
+- LANGUAGE CHOICE (client 2026-12-24): every campaign post is stored in all three languages;
+  the client chooses in the app, per post, which language(s) it is published in.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
