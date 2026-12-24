@@ -281,7 +281,8 @@ confident.
 - HASHTAG (client 2026-12-24): the campaign slogan is also the campaign hashtag on every campaign
   post, one hashtag PER LANGUAGE (client 2026-12-24): #نوروز_بين_أهلك /
   #نەورۆز_د_ناڤ_مالباتا_خۆ_دا (native check) / #NewrozBeiDeinenLiebsten.
-- Countdown: not designed yet (feast post 3 caption exists; format still to be agreed).
+- Countdown (client 2026-12-24): NO countdown story series - "do not complicate it". Whether
+  feast post 3 (the single countdown post) stays is still to be confirmed.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
