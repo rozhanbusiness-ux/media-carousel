@@ -242,6 +242,17 @@ confident.
 - Greeting post: naturcissus shot 7, "نوروز پیرۆز بێت" + "كل عام وأنتم بين أهلكم", no prices;
   prepared and approved at least a week before, posted the morning of 21 March. Badini wording
   still needs a native speaker's check.
+- OFFER SLIDE APPROVED (client 2026-12-24): navy background, logo, campaign slogan at the top;
+  route = departure city and arrival city with a small gold dot each; round trip = dashed OVAL
+  with two planes in opposite directions (top towards the destination, bottom back); one way =
+  one dashed arc with one plane; dates as "10/04 – 16/04" (one way "12/04"); price "ab … €" large;
+  "Hin- und Rückflug"/"Nur Hinflug" line; legal notice. All gold is METALLIC shiny gold
+  (multi-stop gradient), never flat yellow. No boxes, nothing crowded. Mockup: scratchpad v.js.
+- Campaign languages FINAL (client 2026-12-24): Arabic, Kurdish Badini (Arabic script), German.
+  Badini draft texts (native check needed): slogan "نەورۆز د ناڤ مالباتا خۆ دا", round trip
+  "چوون و هاتن", one way "تنێ چوون", cities هەولێر / سلێمانی / دوسلدۆرف / فرانکفۆرت. German:
+  "Newroz bei deinen Liebsten", "Hin- und Rückflug", "Nur Hinflug". In German the route reads
+  left to right.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
