@@ -282,8 +282,14 @@ confident.
   post, one hashtag PER LANGUAGE (client 2026-12-24): #نوروز_بين_أهلك /
   #نەورۆز_د_ناڤ_مالباتا_خۆ_دا (native check) / #NewrozBeiDeinenLiebsten.
 - Countdown (client 2026-12-24): NO countdown at all - "do not complicate it". The countdown
-  story series and the countdown feast post (3) are dropped; feast posts = traditions, reunion,
-  travel prep + greeting.
+  story series and the countdown feast post (3) are dropped.
+- FEAST POSTS = 10, one per campaign shot (client 2026-12-24, corrects "4"). Captions approved
+  (Arabic, each ends with "نوروز بين أهلك"):
+  01 "الحكاية لا تُروى من بعيد… تُعاش بين الأهل." | 02 "هناك عناق ينتظرك منذ سنة كاملة." |
+  03 "الحقيبة جاهزة؟ القلب سبقك إلى هناك." | 04 "سفرة واحدة على العشب… تساوي سنة من الغربة." |
+  05 "النار على القمة… والطريق إليها يبدأ من هنا." | 06 "سماء العيد لا تُرى من شاشة." |
+  07 greeting post 21 March | 08 "خطوة بخطوة… حتى نصل إليهم." | 09 "كل نار هناك تقول: عُد." |
+  10 "من هنا يبدو البيت أقرب مما تظن." Badini/German translations to follow.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
