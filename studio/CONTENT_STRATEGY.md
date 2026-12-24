@@ -265,6 +265,11 @@ confident.
   last = closing slide. The closing slide's background must use the SAME navy as the offer
   slides (radial #0F2359 -> #0a1838 -> #060f24), not the darker old end-slide background.
   German cover slogan may wrap to two lines (accepted).
+- GREETING POST APPROVED (client 2026-12-24): campaign template on shot 07 (narcissus), extra
+  dark shade at the top so the logo stays readable, photo position centre 70 %. Texts: Arabic
+  "نوروز مبارك" / "كل عام وأنتم بين أهلكم"; Badini "نەورۆز پیرۆز بیت" / "هەمی سال هوین د ناڤ
+  مالباتا خۆ دا بن" (native check); German "Frohes Newroz" / "Von Herzen – bei euren Liebsten"
+  (free translation). No prices. Posted the morning of 21 March 2027. Mockup: scratchpad g.js.
 - Newroz shots now 10: 1-7, 8 (torch path), 9b (mountain fires above a city), 10 (valley).
 - Newroz extra shots (2026-12-24): kept 8 Akre torch path, 10 Duhok valley from above (client:
   "beautiful but not realistic, keep it"), 12 Gali Ali Beg waterfall. To redo: 9 Sulaymaniyah
