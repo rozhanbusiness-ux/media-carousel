@@ -811,3 +811,10 @@ All decisions are in `studio/CONTENT_STRATEGY.md` section 4 (commits 36ebb61..dd
   (newroz1..7 incl. 2b/4b/6d, n8, n9b, n10) - not durable; store them before they are lost.
 - Client feedback: reply in Arabic ONLY (English slipped in twice); listen to the exact
   structure he describes instead of re-guessing; no childish icons/drawings.
+
+## TikTok production review REJECTED (2026-12-24)
+Reviewer: regular apps are for commercially available apps serving external users; internal
+tools publishing to a single brand's own account are not eligible. Not fixable by resubmitting.
+Client decision: NEVER use an external scheduling tool (not even a free one). TikTok = the app
+prepares video + caption + hashtags, the client posts manually ("download + open TikTok").
+The existing TikTok code stays in the repo, unused for publishing.
