@@ -175,6 +175,13 @@ function checkPost(url, summary) {
 }
 
 /** One photo + German text + "Anrufen" button. Returns { id, url, state }. */
+// Button of every post (client 2026-12-24): WhatsApp chat with the business number
+// (STUDIO_WHATSAPP, server .env). Without a valid number: the old "Call" button.
+function callToAction() {
+  const digits = (process.env.STUDIO_WHATSAPP || '').replace(/[^0-9]/g, '');
+  return digits.length >= 6 && digits.length <= 20 ? { actionType: 'LEARN_MORE', url: `https://wa.me/${digits}` } : { actionType: 'CALL' };
+}
+
 async function publishPost(url, summary, opts = {}) {
   checkPost(url, summary);
   const a = readAuth();
@@ -184,7 +191,7 @@ async function publishPost(url, summary, opts = {}) {
     summary,
     topicType: 'STANDARD',
     media: [{ mediaFormat: 'PHOTO', sourceUrl: url }],
-    callToAction: { actionType: 'CALL' },
+    callToAction: callToAction(),
   }, opts);
   return { id: String(body.name || ''), url: /^https:\/\//.test(body.searchUrl || '') ? body.searchUrl : '', state: String(body.state || '') };
 }

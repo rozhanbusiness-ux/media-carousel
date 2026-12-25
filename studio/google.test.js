@@ -123,3 +123,13 @@ test('disconnect deletes the file and revokes the refresh token at Google', asyn
   assert.strictEqual(fs.existsSync(AUTH), false);
   assert.ok(f.calls[0].opts.body.startsWith('token=1%2F%2F'));
 });
+
+test('with a WhatsApp number the post carries a WhatsApp button (wa.me, digits only)', async () => {
+  await connect();
+  process.env.STUDIO_WHATSAPP = '+49 123 4567890';
+  try {
+    const f = fake([[/localPosts$/, { name: 'accounts/111/locations/222/localPosts/10', state: 'LIVE' }]]);
+    await google.publishPost(URL1, 'Test', { fetchFn: f.fetchFn });
+    assert.deepStrictEqual(JSON.parse(f.calls[0].opts.body).callToAction, { actionType: 'LEARN_MORE', url: 'https://wa.me/491234567890' });
+  } finally { delete process.env.STUDIO_WHATSAPP; }
+});
