@@ -378,3 +378,7 @@ Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho rep
 - Website (recap 2026-12-25, unchanged): offers appear automatically on permanent destination
   pages and vanish after their end date; "Aktuelles" mirrors Google; one article a week; no page
   per daily post. Website work is in the website repo and is not part of the 48-hour plan.
+- GOOGLE (client 2026-12-25): campaign Google post = cover image only, short German text ("Sie"),
+  1-2 per week, mirrored to the website "Aktuelles". NO link to the offer (offers come from
+  internal booking systems, not bookable on the website). Button: WhatsApp (wa.me link to the
+  business number from STUDIO_WHATSAPP). Today google.js sends no call-to-action - to build.
