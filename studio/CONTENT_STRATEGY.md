@@ -372,3 +372,9 @@ Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho rep
 - Season calendar, rules of the first campaign (Newroz 2027) and further ideas:
   `STUDIO_MEMORY.md`.
 - Shot 02 (arrivals reunion, mother with a light headscarf): KEPT AS IS (client 2026-12-24).
+- REELS DEFERRED (client 2026-12-25): carousel only for now (offers need readable details; time).
+  Later, after the deploy: one Reel a week made automatically from the carousel slides, music only
+  from the client's licensed library, auto-scheduled on Facebook/Instagram, TikTok by hand.
+- Website (recap 2026-12-25, unchanged): offers appear automatically on permanent destination
+  pages and vanish after their end date; "Aktuelles" mirrors Google; one article a week; no page
+  per daily post. Website work is in the website repo and is not part of the 48-hour plan.
