@@ -1,5 +1,8 @@
 # Content strategy - Media Travel & Tourism (the constitution)
 
+> 2026-12-25: the in-app assistant reads `studio/assistant/CONSTITUTION.md` (approved), which
+> condenses this file. Keep both in step; on conflict the newer dated decision wins.
+
 Agreed with the client on 2026-12-15/16. This is the fixed base strategy: we never deviate from
 it. Campaigns are a temporary layer on top (see the end). Changes only with the client's explicit
 decision, recorded here with a date.
