@@ -267,7 +267,7 @@ confident.
   German cover slogan may wrap to two lines (accepted).
 - GREETING POST APPROVED (client 2026-12-24): campaign template on shot 07 (narcissus), extra
   dark shade at the top so the logo stays readable, photo position centre 70 %. Texts: Arabic
-  "نوروز مبارك" / "كل عام وأنتم بين أهلكم"; Badini "نەورۆز پیرۆز بیت" / "هەمی سال هوین د ناڤ
+  "نوروز مبارك" / "كل عام وأنتم بين أهلكم"; Badini "نەورۆزاوە پیرۆز بیت" / "هەمی سال هوین د ناڤ
   مالباتا خۆ دا بن" (native check); German "Frohes Newroz" / "Von Herzen – bei euren Liebsten"
   (free translation). No prices. Posted the morning of 21 March 2027. Mockup: scratchpad g.js.
 - CAPTION RULE (client 2026-12-24): every campaign post caption = TWO short sentences only, no
@@ -382,3 +382,6 @@ Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho rep
   1-2 per week, mirrored to the website "Aktuelles". NO link to the offer (offers come from
   internal booking systems, not bookable on the website). Button: WhatsApp (wa.me link to the
   business number from STUDIO_WHATSAPP). Today google.js sends no call-to-action - to build.
+- Badini greeting corrected by the client (2026-12-25): "نەورۆزاوە پیرۆز بیت" (one joined word).
+- Campaign photo template built: studio/campaign-render.js (approved 2026-12-25 in all sizes and
+  languages; wider spacing between headline, sub line and slogan; text scaled per size).
