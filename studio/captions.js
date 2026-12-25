@@ -35,7 +35,7 @@ const CITY = {
   DXB: { de: 'Dubai', ar: 'دبي', ckb: 'دوبەی' },
   LON: { de: 'London', ar: 'لندن', ckb: 'لەندەن' },
   EBL: { de: 'Erbil', ar: 'أربيل', ckb: 'هەولێر' },
-  ISU: { de: 'Sulaimaniyya', ar: 'السليمانية', ckb: 'سلێمانی' },
+  ISU: { de: 'Sulaymaniyah', ar: 'السليمانية', ckb: 'سلێمانی' },
   BGW: { de: 'Bagdad', ar: 'بغداد', ckb: 'بەغدا' },
   HAM: { de: 'Hamburg', ar: 'هامبورغ', ckb: 'هامبۆرگ' },
   CGN: { de: 'Köln', ar: 'كولونيا', ckb: 'کۆڵن' },
