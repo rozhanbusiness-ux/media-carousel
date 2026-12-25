@@ -428,6 +428,17 @@ module.exports = function mountStudio(app) {
 
   // ---- Campaigns (studio/campaigns.js): a campaign post becomes a normal draft in one language ----
   const campaigns = require('./campaigns');
+  const assistant = require('./assistant');
+  let assistantBusy = false;
+  router.get('/assistant/messages', (req, res) => res.json({ messages: assistant.history() }));
+  router.post('/assistant/messages', async (req, res) => {
+    if (assistantBusy) return res.status(429).json({ error: 'Der Assistent antwortet noch' });
+    assistantBusy = true;
+    try { const r = await assistant.send(req.body && req.body.text); res.json(r); }
+    catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Fehler' }); }
+    finally { assistantBusy = false; }
+  });
+  router.delete('/assistant/messages', (req, res) => { assistant.clear(); res.json({ ok: true }); });
   router.get('/campaigns', (req, res) => res.json(campaigns.list()));
   router.get('/campaigns/:cid/photo/:file', (req, res) => {
     const f = campaigns.photoFile(req.params.cid, req.params.file);

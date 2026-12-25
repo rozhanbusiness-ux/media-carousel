@@ -137,6 +137,14 @@ nav .logo{display:none}
   nav button i{display:inline;font-size:18px}
   nav button.on{background:var(--card)}
 }
+.chat{display:flex;flex-direction:column;gap:10px;padding-bottom:84px}
+.msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
+.msg.u{align-self:flex-start;background:var(--gold);color:#111;border-bottom-left-radius:4px}
+.msg.a{align-self:flex-end;background:var(--card);border-bottom-right-radius:4px}
+.chatin{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0;background:var(--bg,#0a1430)}
+.chatin textarea{flex:1;resize:none;border-radius:20px;border:1px solid #2c3d7a;background:var(--card);color:inherit;padding:11px 15px;font:15px system-ui,sans-serif;max-height:140px}
+.chatin button{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold);color:#111;font-size:19px;cursor:pointer}
+.chatin button:disabled{opacity:.5}
 </style>
 </head>
 <body>
@@ -146,6 +154,7 @@ nav .logo{display:none}
   <nav id="nav">
     <img class="logo" src="/studio/app/logo.png" alt="MEDIA">
     <button data-tab="start"><i>🏠</i>Start</button>
+    <button data-tab="assistent"><i>💬</i>Assistent</button>
     <button data-tab="neu"><i>➕</i>Neu</button>
     <button data-tab="kalender"><i>📅</i>Kalender</button>
     <button data-tab="mehr"><i>☰</i>Mehr</button>
@@ -940,6 +949,34 @@ async function renderKampagnen(msg) {
   };
 }
 
+
+// ---------------- Assistent (step 1: chat only) ----------------
+// Minimal, safe formatting for assistant replies: escape first, then **bold**, ### headings, --- lines.
+const md = (t) => esc(t).replace(/^\s*&gt;\s?/gm, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{3,}/g, '\n\n').trim();
+async function renderAssistent() {
+  const m = $('#main');
+  m.innerHTML = '<div dir="rtl"><h1>المساعد</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="اكتب رسالتك…"></textarea><button id="chatGo">➤</button></div></div>';
+  const box = $('#chat');
+  const paint = (list) => {
+    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>`).join('')
+      : '<div class="msg a">أهلًا، أنا مساعد الاستوديو. أكتب لك الأفكار والنصوص والخطط. صنع الصور والمنشورات يأتي في الخطوة التالية.</div>';
+    window.scrollTo(0, document.body.scrollHeight);
+  };
+  let list = [];
+  try { list = (await api('/api/studio/assistant/messages')).messages; } catch (e) { box.innerHTML = `<div class="msg a">${esc(e.message)}</div>`; }
+  paint(list);
+  const tx = $('#chatTx'), go = $('#chatGo');
+  const sendIt = async () => {
+    const text = tx.value.trim(); if (!text || go.disabled) return;
+    go.disabled = true; tx.value = '';
+    paint(list.concat([{ role: 'user', text }, { role: 'assistant', text: '…' }]));
+    try { list = (await api('/api/studio/assistant/messages', { method: 'POST', body: JSON.stringify({ text }) })).messages; paint(list); }
+    catch (e) { paint(list.concat([{ role: 'user', text }, { role: 'assistant', text: 'خطأ: ' + e.message }])); tx.value = text; }
+    go.disabled = false; tx.focus();
+  };
+  go.onclick = sendIt;
+  tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); } };
+}
 // ---------------- Mehr ----------------
 const MORE = [
   { id: 'kampagnen', i: '🎉', t: 'Kampagnen', s: 'Fest-Beiträge: Sprache wählen, freigeben, planen' },
@@ -1307,7 +1344,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, kampagnen: () => renderKampagnen(), konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
+const TABS = { start: renderStart, assistent: renderAssistent, neu: renderNeu, kalender: openKalender, mehr: renderMehr, kampagnen: () => renderKampagnen(), konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
