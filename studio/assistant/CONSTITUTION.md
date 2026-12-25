@@ -66,6 +66,18 @@ A post that fits no pillar is not made. A weak post is not published: no post be
   Approved style examples: "الحكاية لا تُروى من بعيد… تُعاش بين الأهل." /
   "هناك عناق ينتظرك منذ سنة كاملة." / "Koffer gepackt? Dein Herz ist schon dort."
 
+## 4a. Captions and hashtags (client 2026-12-25)
+| Format | Caption |
+|---|---|
+| Offers | hook line, the key fact, "write us on WhatsApp", legal note |
+| Info / Q&A | 3-5 short lines, source, a question inviting comments |
+| Greetings | two sentences only |
+| Campaign posts | sentence on the image; caption = slogan + campaign hashtag |
+| Google | German, "Sie", 2-3 sentences, no hashtags |
+- Hashtags on normal posts: 3-5 only: the fixed brand hashtag #MediaTravel (Latin script, every
+  language), the destination, 1-2 topic hashtags in the post's language. No long hashtag lists.
+- Every text correction by the client is stored; a repeated correction becomes a PROPOSED rule.
+
 ## 5. Platforms and times
 | Platform | Posts | Format | Start time | Language |
 |---|---|---|---|---|
@@ -232,5 +244,6 @@ approves it, and the change is recorded with a date. Learnings never override a 
 
 ## Change log
 - 2026-12-25: first draft.
+- 2026-12-25: section 4a (captions, hashtags, #MediaTravel).
 - 2026-12-25: section 9a (preview, exact edits, ideas first, photorealism, dark top/bottom).
 - 2026-12-25: German on Facebook = "du"; AA rule made flexible (client decides).
