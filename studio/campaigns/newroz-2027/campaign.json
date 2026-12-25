@@ -1,0 +1,148 @@
+{
+  "id": "newroz-2027",
+  "name": "Newroz 2027",
+  "start": "2027-02-01",
+  "end": "2027-03-21",
+  "slogan": {
+    "ar": "نوروز بين أهلك",
+    "ckb": "نەورۆز د ناڤ مالباتا خۆ دا",
+    "de": "Newroz bei deinen Liebsten"
+  },
+  "coverSub": {
+    "ar": "عروض رحلات العيد",
+    "ckb": "پێشکێشیێن گەشتێن جەژنێ",
+    "de": "Flugangebote zum Fest"
+  },
+  "hashtag": {
+    "ar": "#نوروز_بين_أهلك",
+    "ckb": "#نەورۆز_د_ناڤ_مالباتا_خۆ_دا",
+    "de": "#NewrozBeiDeinenLiebsten"
+  },
+  "coverPhoto": "01.jpg",
+  "offers": {
+    "weekday": 1,
+    "time": "19:30",
+    "note": "Monday offer carousel every week of the campaign; offers are added when they arrive, never invented."
+  },
+  "posts": [
+    {
+      "n": 3,
+      "photo": "03.jpg",
+      "date": "2027-02-04",
+      "time": "19:30",
+      "line": {
+        "ar": "الحقيبة جاهزة؟ القلب سبقك إلى هناك.",
+        "ckb": "جانتا ئامادەیە؟ دلێ تە بەری تە گەهشتە وێرێ.",
+        "de": "Koffer gepackt? Dein Herz ist schon dort."
+      }
+    },
+    {
+      "n": 1,
+      "photo": "01.jpg",
+      "date": "2027-02-09",
+      "time": "19:30",
+      "line": {
+        "ar": "الحكاية لا تُروى من بعيد… تُعاش بين الأهل.",
+        "ckb": "چیرۆک ژ دویر ڤە نائێتە گۆتن… د ناڤ مالباتێ دا دئێتە ژیان.",
+        "de": "Geschichten erzählt man nicht aus der Ferne … man erlebt sie mit der Familie."
+      }
+    },
+    {
+      "n": 10,
+      "photo": "10.jpg",
+      "date": "2027-02-14",
+      "time": "19:30",
+      "line": {
+        "ar": "من هنا يبدو البيت أقرب مما تظن.",
+        "ckb": "ژ ڤێرێ مال نێزیکترە ژ وێ یا تو هزر دکەی.",
+        "de": "Von hier oben ist das Zuhause näher, als du denkst."
+      }
+    },
+    {
+      "n": 4,
+      "photo": "04.jpg",
+      "date": "2027-02-19",
+      "time": "19:30",
+      "line": {
+        "ar": "سفرة واحدة على العشب… تساوي سنة من الغربة.",
+        "ckb": "سفرەکا ب تنێ ل سەر گیای… بهایێ سالەکا غەریبیێ یە.",
+        "de": "Ein Picknick im Gras … wiegt ein ganzes Jahr in der Fremde auf."
+      }
+    },
+    {
+      "n": 5,
+      "photo": "05.jpg",
+      "date": "2027-02-24",
+      "time": "19:30",
+      "line": {
+        "ar": "النار على القمة… والطريق إليها يبدأ من هنا.",
+        "ckb": "ئاگر ل سەر چیای… و رێکا وێ ژ ڤێرێ دەست پێدکەت.",
+        "de": "Das Feuer auf dem Gipfel … der Weg dorthin beginnt hier."
+      }
+    },
+    {
+      "n": 8,
+      "photo": "08.jpg",
+      "date": "2027-03-01",
+      "time": "19:30",
+      "line": {
+        "ar": "خطوة بخطوة… حتى نصل إليهم.",
+        "ckb": "گاڤ ب گاڤ… هەتا دگەهینە وان.",
+        "de": "Schritt für Schritt … bis wir bei ihnen sind."
+      }
+    },
+    {
+      "n": 6,
+      "photo": "06.jpg",
+      "date": "2027-03-06",
+      "time": "19:30",
+      "line": {
+        "ar": "سماء العيد لا تُرى من شاشة.",
+        "ckb": "ئەسمانێ جەژنێ ژ شاشەیێ نائێتە دیتن.",
+        "de": "Den Himmel am Fest sieht man nicht auf dem Bildschirm."
+      }
+    },
+    {
+      "n": 9,
+      "photo": "09.jpg",
+      "date": "2027-03-11",
+      "time": "19:30",
+      "line": {
+        "ar": "كل نار هناك تقول: عُد.",
+        "ckb": "هەر ئاگرەک ل وێرێ دبێژیت: ڤەگەڕە.",
+        "de": "Jedes Feuer dort ruft: Komm zurück."
+      }
+    },
+    {
+      "n": 2,
+      "photo": "02.jpg",
+      "date": "2027-03-16",
+      "time": "19:30",
+      "line": {
+        "ar": "هناك عناق ينتظرك منذ سنة كاملة.",
+        "ckb": "هەمبێزەک ژ سالەکا تەمام ڤە ل هیڤییا تە یە.",
+        "de": "Eine Umarmung wartet seit einem ganzen Jahr auf dich."
+      }
+    },
+    {
+      "n": 7,
+      "photo": "07.jpg",
+      "date": "2027-03-21",
+      "time": "09:00",
+      "greeting": true,
+      "darkTop": true,
+      "photoPosition": "50% 70%",
+      "title": {
+        "ar": "نوروز مبارك",
+        "ckb": "نەورۆزاوە پیرۆز بیت",
+        "de": "Frohes Newroz"
+      },
+      "sub": {
+        "ar": "كل عام وأنتم بين أهلكم",
+        "ckb": "هەمی سال هوین د ناڤ مالباتا خۆ دا بن",
+        "de": "Von Herzen – bei euren Liebsten"
+      }
+    }
+  ],
+  "captionRule": "Image = the post's sentence (gold) + campaign slogan; text under the image = slogan + hashtag only (client 2026-12-25)."
+}

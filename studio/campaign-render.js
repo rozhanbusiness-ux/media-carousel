@@ -31,7 +31,7 @@ function photoSlideHtml(p, size) {
   const b = BAND[size];
   const title = String(p.title || '');
   const k = SCALE[size];
-  const fz = Math.round((title.length > 22 ? 72 : title.length > 14 ? 86 : 96) * k);
+  const fz = Math.round((title.length > 50 ? 48 : title.length > 34 ? 54 : title.length > 22 ? 66 : title.length > 14 ? 86 : 96) * k);
   const sub = String(p.sub || '');
   const sz = Math.round((sub.length > 30 ? 32 : 36) * k);
   const latin = p.lang === 'de' ? "font-family:'Plus Jakarta Sans',sans-serif;" : '';

@@ -385,3 +385,8 @@ Now by hand; later the studio collects 4-6 automatically and 1 from the Zoho rep
 - Badini greeting corrected by the client (2026-12-25): "نەورۆزاوە پیرۆز بیت" (one joined word).
 - Campaign photo template built: studio/campaign-render.js (approved 2026-12-25 in all sizes and
   languages; wider spacing between headline, sub line and slogan; text scaled per size).
+- FEAST POST TEXT PLACEMENT (client 2026-12-25): the post's sentence is written ON THE IMAGE
+  (gold, shrinks with length to stay in the band) with the campaign slogan below it; the text
+  under the image is only the slogan + the hashtag (no repetition). Same for the greeting post.
+- Newroz data file: studio/campaigns/newroz-2027/campaign.json (feast posts every ~5 days at
+  19:30 from 4 Feb, greeting 21 Mar 09:00, Monday offer carousel 19:30).
