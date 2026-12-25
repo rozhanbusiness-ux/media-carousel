@@ -426,6 +426,24 @@ module.exports = function mountStudio(app) {
     }
   });
 
+  // ---- Campaigns (studio/campaigns.js): a campaign post becomes a normal draft in one language ----
+  const campaigns = require('./campaigns');
+  router.get('/campaigns', (req, res) => res.json(campaigns.list()));
+  router.get('/campaigns/:cid/photo/:file', (req, res) => {
+    const f = campaigns.photoFile(req.params.cid, req.params.file);
+    if (!f) return res.status(400).end();
+    res.sendFile(f, (err) => { if (err && !res.headersSent) res.status(404).end(); });
+  });
+  router.post('/campaigns/:cid/posts/:n/draft', async (req, res) => {
+    const n = Number(req.params.n), lang = (req.body || {}).lang;
+    if (!/^[a-z0-9-]{3,40}$/.test(req.params.cid) || !Number.isInteger(n) || n < 1 || n > 99 || !LANG_SET.includes(lang)) return res.status(400).json({ error: 'bad request' });
+    if (generating) return res.status(429).json({ error: 'already generating' });
+    generating = true;
+    try { res.json(await campaigns.createDraft(req.params.cid, n, lang)); }
+    catch (err) { console.error('studio campaign:', err.message); res.status(err.message === 'not found' ? 404 : 500).json({ error: err.message }); }
+    finally { generating = false; }
+  });
+
   // ---- Scheduling (studio/schedule.js): plan, cancel, publish a planned post now, calendar ----
   router.post('/drafts/:id/schedule', (req, res) => {
     if (!ID.test(req.params.id)) return res.status(400).json({ error: 'bad id' });

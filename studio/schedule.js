@@ -8,7 +8,7 @@
 // ============================================================
 
 const PLATFORMS = ['facebook', 'instagram', 'tiktok', 'google'];
-const MAX_AHEAD_MS = 120 * 24 * 3600 * 1000; // up to about 4 months ahead
+const MAX_AHEAD_MS = 185 * 24 * 3600 * 1000; // up to about 6 months ahead (campaigns)
 const LATE_MS = 10 * 60 * 1000; // published more than 10 min after the planned time = late
 
 function entries(draft) {
@@ -28,7 +28,7 @@ function plan(draft, { lang, platform, at, caption, tiktok }, now = Date.now()) 
   const t = Date.parse(at);
   if (!Number.isFinite(t) || typeof at !== 'string' || at.length > 40) throw new Error('bad time');
   if (t < now + 60 * 1000) throw new Error('Zeitpunkt muss in der Zukunft liegen');
-  if (t > now + MAX_AHEAD_MS) throw new Error('Höchstens 4 Monate im Voraus');
+  if (t > now + MAX_AHEAD_MS) throw new Error('Höchstens 6 Monate im Voraus');
   if (typeof caption !== 'string' || !caption.trim() || caption.length > 4000) throw new Error('bad caption');
   if (platform === 'tiktok' && !(tiktok && typeof tiktok === 'object' && typeof tiktok.privacy === 'string')) throw new Error('bad tiktok options');
   const e = { at: new Date(t).toISOString(), caption, state: 'planned', setAt: new Date(now).toISOString() };

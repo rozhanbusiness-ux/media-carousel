@@ -714,7 +714,8 @@ async function tiktokOptions(caption) {
 async function publishFlow(d, v, mode) {
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
   const open = platformsFor(v).filter((p) => !pubd[p] && !plans[p]);
-  const t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
+  let t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
+  if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts: their planned date
   const choice = await dialog(`<h2>${mode === 'plan' ? 'Planen' : 'Jetzt veröffentlichen'} (${esc(LANG[v.lang] || v.lang)})</h2>
     ${mode === 'plan' ? `<label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>` : '<p class="note">Das ist sofort öffentlich sichtbar.</p>'}
     ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}
@@ -904,8 +905,44 @@ function bindCal(m) {
 // Fresh data every time the Kalender tab is opened.
 function openKalender() { cal.months = {}; cal.thumbs = {}; renderKalender(); }
 
+// ---------------- Kampagnen ----------------
+// Each campaign post: pick the language -> a normal post is made (then review, approve, plan
+// as every other post; the plan dialog proposes the campaign date). One language per post.
+async function renderKampagnen(msg) {
+  const m = $('#main');
+  m.innerHTML = '<h1>Kampagnen</h1><p class="note">Wird geladen …</p>';
+  let cs;
+  try { cs = await api('/api/studio/campaigns'); } catch (err) { m.innerHTML = `<h1>Kampagnen</h1><div class="card err"><div class="x"><div class="s">${esc(err.message)}</div></div></div>`; return; }
+  const dm = (iso) => iso.slice(8, 10) + '.' + iso.slice(5, 7) + '.';
+  let h = '<h1>Kampagnen</h1>';
+  if (msg) h += `<div class="card err"><div class="x"><div class="s">${esc(msg)}</div></div></div>`;
+  if (!cs.length) h += '<div class="empty">Keine Kampagne vorhanden.</div>';
+  for (const c of cs) {
+    h += `<h2>${esc(c.name)} <small class="note">${esc(dm(c.start))} – ${esc(dm(c.end))}</small></h2>`;
+    for (const p of c.posts) {
+      const d = p.drafts[0];
+      const line = (p.line && (p.line.de || p.line.ar)) || '';
+      h += `<div class="card"><div class="th" style="background-image:url('/api/studio/campaigns/${esc(c.id)}/photo/${esc(p.photo)}')"></div><div class="x">
+        <div class="t">${esc(dm(p.date))} ${esc(p.time)}${p.greeting ? ' · Glückwunsch' : ''}</div><div class="s">${esc(line)}</div>
+        ${d ? `<button class="sec" data-open="${esc(d.id)}">${esc(LANG[d.lang] || d.lang)} · ${esc((STATUS[d.status] || [d.status])[0])} – öffnen</button>`
+          : `<div class="row2">${['ar', 'ckb', 'de'].map((l) => `<button class="sec" data-c="${esc(c.id)}" data-n="${p.n}" data-l="${l}">${esc(LANG[l])}</button>`).join('')}</div>`}
+      </div></div>`;
+    }
+  }
+  m.innerHTML = h;
+  m.onclick = async (e) => {
+    const o = e.target.closest('[data-open]');
+    if (o) { location.hash = 'post/' + o.dataset.open; return; }
+    const b = e.target.closest('[data-c]'); if (!b) return;
+    m.innerHTML = '<h1>Kampagnen</h1><div class="spin"></div><p class="center">Beitrag wird erstellt …</p>';
+    try { const d = await api(`/api/studio/campaigns/${b.dataset.c}/posts/${b.dataset.n}/draft`, { method: 'POST', body: JSON.stringify({ lang: b.dataset.l }) }); location.hash = 'post/' + d.id; }
+    catch (err) { renderKampagnen(err.message); }
+  };
+}
+
 // ---------------- Mehr ----------------
 const MORE = [
+  { id: 'kampagnen', i: '🎉', t: 'Kampagnen', s: 'Fest-Beiträge: Sprache wählen, freigeben, planen' },
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
   { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Fotos je Stadt und Motiv' },
   { id: 'musik', i: '🎵', t: 'Musik', s: 'Eigene MP3 für Reels' },
@@ -916,7 +953,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (['konten', 'bilder', 'musik'].includes(b.dataset.m)) { location.hash = b.dataset.m; return; }
+    if (['kampagnen', 'konten', 'bilder', 'musik'].includes(b.dataset.m)) { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -1270,7 +1307,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
+const TABS = { start: renderStart, neu: renderNeu, kalender: openKalender, mehr: renderMehr, kampagnen: () => renderKampagnen(), konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -1280,7 +1317,7 @@ function show(tab) {
     return renderPost(pm[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['kampagnen', 'konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
