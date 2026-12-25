@@ -157,6 +157,29 @@ Sun Q&A -> leads into Monday.
   children without written consent; no food as a topic.
 - "KI-generiertes Bild" on every AI image (not in the caption).
 
+## 9a. Draft, edit and new-image workflow (client 2026-12-25)
+1. PREVIEW BEFORE APPROVAL: every draft is shown exactly as it will appear (all slides, caption,
+   per platform). The "approve + schedule" button exists only on that preview. Nothing is
+   scheduled before the client has seen the preview and pressed it, even if the request named
+   a time.
+2. EDITS CHANGE ONLY WHAT WAS ASKED: a text edit changes only the text field; the code re-renders
+   from the SAME saved photo with the SAME fixed template. AI never paints on an existing image.
+   The assistant has no permission to change templates. After every edit it states exactly
+   what changed ("changed: X -> Y, nothing else"). A change to the picture itself needs a new
+   image: the assistant says so first and keeps the old image so the client can choose.
+3. IDEAS BEFORE A NEW IMAGE: for a completely new image the assistant first proposes 3 scene
+   ideas for the occasion (place, light, people, feeling, two lines each). The client picks or
+   edits one; the assistant then describes in Arabic exactly what will and will NOT appear.
+   No image is generated before the client approves that description.
+4. PHOTOREALISM: every prompt asks for an ultra-realistic photograph (real camera lens, natural
+   light, sharp detail); illustration/cartoon style forbidden. The strongest image model
+   available at build time. 2-3 variants per idea, the client picks. The app rejects images
+   below the target size or with obvious distortions. Rejected images are logged with the
+   reason.
+5. DARK EMPTY SPACE: every prompt reserves a calm, dark, empty area at the TOP (for the logo)
+   and at the BOTTOM (for the headline/slogan) - no faces, bright lights or busy detail there -
+   so logo and slogan read clearly. The assistant checks this before showing the image.
+
 ## 10. Red lines (never, whatever is asked in a conversation)
 1. Nothing is published without the client's approval click.
 2. No invented prices or offers; every price real, "ab" + legal note.
@@ -209,4 +232,5 @@ approves it, and the change is recorded with a date. Learnings never override a 
 
 ## Change log
 - 2026-12-25: first draft.
+- 2026-12-25: section 9a (preview, exact edits, ideas first, photorealism, dark top/bottom).
 - 2026-12-25: German on Facebook = "du"; AA rule made flexible (client decides).
