@@ -133,11 +133,11 @@ async function renderQaFiles(did, data) {
 }
 // Readable Arabic name of a changed part, shown to the client (never a technical path).
 function qaLabel(k) {
-  const slide = { q: 'الشريحة 1', a: 'الشريحة 2', b: 'الشريحة 3', end: 'الشريحة 4' }[k.split(/[.[]/)[0]];
+  const slide = { q: 'Folie 1', a: 'Folie 2', b: 'Folie 3', end: 'Folie 4' }[k.split(/[.[]/)[0]];
   const m = k.match(/rows\[(\d+)\]\[(\d)\]/);
-  if (m) return `${slide}، الصف ${m[1]}، ${m[2] === '1' ? 'النص' : 'القيمة'}`;
-  const f = { badge: 'الشارة', title: 'العنوان', intro: 'التمهيد', kicker: 'الكلمة العليا', line: 'السطر الأخير' }[k.split('.').pop()];
-  return slide && f ? `${slide}، ${f}` : k;
+  if (m) return `${slide}, Zeile ${m[1]}, ${m[2] === '1' ? 'Text' : 'Wert'}`;
+  const f = { badge: 'Badge', title: 'Titel', intro: 'Einleitung', kicker: 'Dachzeile', line: 'Schlusszeile' }[k.split('.').pop()];
+  return slide && f ? `${slide}, ${f}` : k;
 }
 const qaFields = (x) => ({ q: x.q, a: x.a, b: x.b, end: x.end });
 function leaves(o, pre = '', out = {}) {
@@ -172,9 +172,9 @@ async function editQaDraft(a) {
   const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
   const A = leaves(d.qa), B = leaves(qaFields(data));
   const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: qaLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
-  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (caption !== d.versions[0].caption) changed.push({ field: 'Beitragstext', from: d.versions[0].caption, to: caption });
   if (!changed.length) return { draftId: d.id, changed: [] };
-  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderQaFiles(d.id, data);
+  if (changed.some((c) => c.field !== 'Beitragstext')) d.versions[0].files = await renderQaFiles(d.id, data);
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.qa = qaFields(data); d.assistant = { ...d.assistant, title: data.q.title }; d.offer = { to: { name: data.q.title, code: '' } };
   d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
@@ -200,13 +200,13 @@ async function renderThuFiles(did, lang, ids) {
 }
 function thuLabel(k) {
   const m = k.match(/^places\[(\d)\]\.(\w+)/);
-  if (m) return `المكان ${m[1]}، ${{ name: 'الاسم', badge: 'الشارة', title: 'العنوان', text: 'النص', photo: 'الصورة' }[m[2]] || m[2]}`;
+  if (m) return `Ort ${m[1]}, ${{ name: 'Name', badge: 'Badge', title: 'Titel', text: 'Text', photo: 'Bild' }[m[2]] || m[2]}`;
   const r = k.match(/^(why|practical)[.\w]*\[(\d)\]\[(\d)\]/);
-  if (r) return `${r[1] === 'why' ? 'الشريحة 2' : 'الجدول العملي'}، الصف ${r[2]}، ${r[3] === '1' ? 'النص' : 'القيمة'}`;
+  if (r) return `${r[1] === 'why' ? 'Folie 2' : 'Praxis-Tabelle'}, Zeile ${r[2]}, ${r[3] === '1' ? 'Text' : 'Wert'}`;
   const [part, f] = k.split('.');
-  const P = { cover: 'الغلاف', why: 'الشريحة 2', end: 'الختام' }[part];
-  const F = { badge: 'الشارة', title: 'العنوان', hook: 'جملة الجذب', photo: 'الصورة', kicker: 'الكلمة العليا', line: 'السطر الأخير' }[f];
-  return P && F ? `${P}، ${F}` : k;
+  const P = { cover: 'Titelbild', why: 'Folie 2', end: 'Abschluss' }[part];
+  const F = { badge: 'Badge', title: 'Titel', hook: 'Aufhänger', photo: 'Bild', kicker: 'Dachzeile', line: 'Schlusszeile' }[f];
+  return P && F ? `${P}, ${F}` : k;
 }
 
 async function createThuDraft(a) {
@@ -238,10 +238,10 @@ async function editThuDraft(a) {
   const view = (x, n) => ({ ...thuFields(n), cover: { ...n.cover, photo: x.cover.photo }, places: n.places.map((pl, i) => ({ ...pl, photo: x.places[i].photo })) });
   const A = leaves(view(d.thu, thu.normalise({ lang, ...thuWithPhotos(d.thu) }))), B = leaves(view(next, norm));
   const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: thuLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
-  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (caption !== d.versions[0].caption) changed.push({ field: 'Beitragstext', from: d.versions[0].caption, to: caption });
   if (!changed.length) return { draftId: d.id, changed: [] };
   const saved = view(next, norm);
-  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderThuFiles(d.id, lang, saved);
+  if (changed.some((c) => c.field !== 'Beitragstext')) d.versions[0].files = await renderThuFiles(d.id, lang, saved);
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.thu = saved; d.assistant = { ...d.assistant, photo: saved.cover.photo, title: saved.cover.title, sub: saved.cover.hook || '' }; d.offer = { to: { name: saved.cover.title, code: '' } };
   d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
@@ -262,10 +262,10 @@ async function renderFriFiles(did, data) {
 }
 function friLabel(k) {
   const m = k.match(/^offers\[(\d)\]\.(\w+)/);
-  if (m) return `العرض ${m[1]}، ${{ hotel: 'الفندق', stars: 'النجوم', airport: 'المطار', nights: 'الليالي', board: 'الإقامة', price: 'السعر' }[m[2]] || m[2]}`;
-  if (k === 'line') return 'سطر الواتساب';
+  if (m) return `Angebot ${m[1]}, ${{ hotel: 'Hotel', stars: 'Sterne', airport: 'Flughafen', nights: 'Nächte', board: 'Verpflegung', price: 'Preis' }[m[2]] || m[2]}`;
+  if (k === 'line') return 'WhatsApp-Zeile';
   const [a, b] = k.split('.');
-  return `${a === 'hook' ? 'الشريحة 1' : 'الشريحة 2'}، ${b === 'badge' ? 'الشارة' : 'العنوان'}`;
+  return `${a === 'hook' ? 'Folie 1' : 'Folie 2'}, ${b === 'badge' ? 'Badge' : 'Titel'}`;
 }
 
 async function createFriDraft(a) {
@@ -296,10 +296,10 @@ async function editFriDraft(a) {
   const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
   const A = leaves(d.fri), B = leaves(friFields(data));
   const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: friLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
-  if (photo !== d.assistant.photo) changed.push({ field: 'الصورة', from: d.assistant.photo, to: photo });
-  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (photo !== d.assistant.photo) changed.push({ field: 'Bild', from: d.assistant.photo, to: photo });
+  if (caption !== d.versions[0].caption) changed.push({ field: 'Beitragstext', from: d.versions[0].caption, to: caption });
   if (!changed.length) return { draftId: d.id, changed: [] };
-  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderFriFiles(d.id, data);
+  if (changed.some((c) => c.field !== 'Beitragstext')) d.versions[0].files = await renderFriFiles(d.id, data);
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.fri = friFields(data); d.assistant = { ...d.assistant, photo, title: data.hook.title };
   d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
@@ -325,8 +325,8 @@ async function renderSatFiles(did, lang, ids) {
 }
 function satLabel(k) {
   const m = k.match(/^options\[(\d)\]\.(\w+)/);
-  if (m) return `الخيار ${m[1]}، ${m[2] === 'photo' ? 'الصورة' : 'الكلمة'}`;
-  return { photo: 'الصورة', badge: 'الشارة', title: 'السؤال', line: 'السطر الأخير', kind: 'النوع' }[k] || k;
+  if (m) return `Option ${m[1]}, ${m[2] === 'photo' ? 'Bild' : 'Wort'}`;
+  return { photo: 'Bild', badge: 'Badge', title: 'Frage', line: 'Schlusszeile', kind: 'Art' }[k] || k;
 }
 
 async function createSatDraft(a) {
@@ -358,9 +358,9 @@ async function editSatDraft(a) {
   const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
   const A = leaves(d.sat), B = leaves(saved);
   const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: satLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
-  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (caption !== d.versions[0].caption) changed.push({ field: 'Beitragstext', from: d.versions[0].caption, to: caption });
   if (!changed.length) return { draftId: d.id, changed: [] };
-  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderSatFiles(d.id, lang, saved);
+  if (changed.some((c) => c.field !== 'Beitragstext')) d.versions[0].files = await renderSatFiles(d.id, lang, saved);
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.sat = saved; d.assistant = { ...d.assistant, photo: saved.kind === 'guess' ? saved.photo : saved.options[0].photo, title: saved.title };
   d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
@@ -402,11 +402,11 @@ async function webSearch(a, fetchImpl = fetch) {
 
 // ---- Quarter plan (studio/assistant-plans.js) ----
 const plans = require('./assistant-plans');
-const DAY_AR = { mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة', sat: 'السبت', sun: 'الأحد', campaigns: 'الحملات' };
+const DAY_DE = { mon: 'Montag', tue: 'Dienstag', wed: 'Mittwoch', thu: 'Donnerstag', fri: 'Freitag', sat: 'Samstag', sun: 'Sonntag', campaigns: 'Kampagnen' };
 function proposePlan(a) { const p = plans.propose(a || {}); return { ...plans.summary(p), status: 'proposed - the client reviews it on the plan screen and approves it himself; no post is made' }; }
 function editPlan(a) {
   const r = plans.edit(a || {});
-  return { ...plans.summary(r.plan), changed: r.changed.map((c) => ({ field: c.week ? `الأسبوع ${c.week}، ${DAY_AR[c.day]}` : DAY_AR[c.day], from: c.from, to: c.to })) };
+  return { ...plans.summary(r.plan), changed: r.changed.map((c) => ({ field: c.week ? `Woche ${c.week}, ${DAY_DE[c.day]}` : DAY_DE[c.day], from: c.from, to: c.to })) };
 }
 function getPlan(a) {
   const p = a && a.planId ? plans.get(String(a.planId)) : plans.list().filter((x) => x.status === 'approved').pop();
@@ -467,7 +467,7 @@ async function editFlightDraft(a) {
   if (a.caption !== undefined) d.caption = clean(a.caption, LIM.caption, 'caption');
   const after = { offers: d.offers, cover: d.coverPhoto || '', caption: d.caption || '' };
   const A = leaves(before), B = leaves(after);
-  const lab = (k) => { const m = k.match(/^offers\[(\d)\]\.(\w+)/); return m ? `العرض ${m[1]}، ${{ price: 'السعر', departureDate: 'تاريخ الذهاب', returnDate: 'تاريخ العودة', photo: 'الصورة', from: 'من', to: 'إلى' }[m[2]] || m[2]}` : { cover: 'صورة الغلاف', caption: 'نص المنشور' }[k] || k; };
+  const lab = (k) => { const m = k.match(/^offers\[(\d)\]\.(\w+)/); return m ? `Angebot ${m[1]}, ${{ price: 'Preis', departureDate: 'Hinflug', returnDate: 'Rückflug', photo: 'Bild', from: 'Von', to: 'Nach' }[m[2]] || m[2]}` : { cover: 'Titelbild', caption: 'Beitragstext' }[k] || k; };
   const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: lab(k), from: A[k] ?? '', to: B[k] ?? '' }));
   if (!changed.length) return { draftId: d.id, changed: [] };
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
@@ -561,7 +561,7 @@ function draftStatus(a) {
 const DECLS = [
   { name: 'create_flight_draft', description: 'Monday/Wednesday flight offer carousel in the approved app design (cover, one slide per flight, closing slide). 2-6 offers, never one; no destination twice; Turkey is not our focus, but Turkish cities the client gives are fine. Route, dates and price ONLY as the client gave them (usually the same day or the day before) - never invented, never from memory. Photos: library photo ids of each destination city; cover_photo: a theme photo without a destination. Caption is built by code unless the client gives one. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, client_gave_offers: { type: 'boolean', description: 'true only if every route, date and price came from the client in this chat' }, offers: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'object', properties: { from: { type: 'object', properties: { city: { type: 'string' }, code: { type: 'string', description: 'IATA, e.g. DUS' } }, required: ['city'] }, to: { type: 'object', properties: { city: { type: 'string' }, code: { type: 'string' } }, required: ['city'] }, depart: { type: 'string', description: 'YYYY-MM-DD' }, return: { type: 'string', description: 'YYYY-MM-DD, empty for one way' }, price: { type: 'number', description: 'EUR, from price per person' }, photo: { type: 'string' } }, required: ['from', 'to', 'depart', 'price', 'photo'] } }, cover_photo: { type: 'string' }, caption: { type: 'string' } }, required: ['lang', 'client_gave_offers', 'offers'] } },
   { name: 'edit_flight_draft', description: 'Change ONLY what the client asked in a pending flight draft: offers as an array where untouched offers are {} (e.g. [{}, {price: 399}]), cover_photo, caption. A different number of offers only with replace_all true and the full list.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, offers: { type: 'array', items: { type: 'object' } }, replace_all: { type: 'boolean' }, cover_photo: { type: 'string' }, caption: { type: 'string' } }, required: ['draftId'] } },
-  { name: 'propose_plan', description: 'Propose a quarter content plan: one short topic per day for every week (fixed week: mon flight offer, tue question-answer, wed flight offer, thu destination, fri package offers, sat engagement guess/this-or-that, sun question-answer), plus campaigns. Check holidays, feast dates and Foreign Office advice with web_search first and list the sources. Do not repeat Q1 topics. A destination MAY repeat when it is in demand (several posts and offers), but at least 4 weeks apart, and say in the note why it repeats; otherwise prefer new destinations, also not used in Q1. Campaigns: give only the occasion and dates, name EMPTY - the client chooses every campaign name; never invent one. Offer days only name the theme; prices come from the client on the day. Monday and Wednesday topics ALWAYS start with the words for flight offers in the chat language (ar "عروض طيران:", de "Flugangebote:", ckb in Badini), never "trips" or "holidays", e.g. "عروض طيران: أربيل والسليمانية وبغداد". The client approves on the plan screen himself. Makes no posts.', parameters: { type: 'object', properties: { quarter: { type: 'string', description: 'e.g. 2027-Q2' }, start: { type: 'string', description: 'Monday of week 1, YYYY-MM-DD' }, weeks: { type: 'array', minItems: 1, maxItems: 14, items: { type: 'object', properties: { mon: { type: 'string' }, tue: { type: 'string' }, wed: { type: 'string' }, thu: { type: 'string' }, fri: { type: 'string' }, sat: { type: 'string' }, sun: { type: 'string' } }, required: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, description: 'topics max 80 characters, in the client\'s chat language' }, campaigns: { type: 'array', items: { type: 'object', properties: { occasion: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, note: { type: 'string' } }, required: ['occasion', 'from', 'to'] } }, sources: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } }, required: ['quarter', 'start', 'weeks'] } },
+  { name: 'propose_plan', description: 'Propose a quarter content plan: one short topic per day for every week (fixed week: mon flight offer, tue question-answer, wed flight offer, thu destination, fri package offers, sat engagement guess/this-or-that, sun question-answer), plus campaigns. Check holidays, feast dates and Foreign Office advice with web_search first and list the sources. Do not repeat Q1 topics. A destination MAY repeat when it is in demand (several posts and offers), but at least 4 weeks apart, and say in the note why it repeats; otherwise prefer new destinations, also not used in Q1. Campaigns: give only the occasion and dates, name EMPTY - the client chooses every campaign name; never invent one. Offer days only name the theme; prices come from the client on the day. Monday and Wednesday topics ALWAYS start with "Flugangebote:", never "Reisen" or "Urlaub", e.g. "Flugangebote: Erbil, Sulaimaniyya, Bagdad". The client approves on the plan screen himself. Makes no posts.', parameters: { type: 'object', properties: { quarter: { type: 'string', description: 'e.g. 2027-Q2' }, start: { type: 'string', description: 'Monday of week 1, YYYY-MM-DD' }, weeks: { type: 'array', minItems: 1, maxItems: 14, items: { type: 'object', properties: { mon: { type: 'string' }, tue: { type: 'string' }, wed: { type: 'string' }, thu: { type: 'string' }, fri: { type: 'string' }, sat: { type: 'string' }, sun: { type: 'string' } }, required: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, description: 'topics max 80 characters, in the client\'s chat language' }, campaigns: { type: 'array', items: { type: 'object', properties: { occasion: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, note: { type: 'string' } }, required: ['occasion', 'from', 'to'] } }, sources: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } }, required: ['quarter', 'start', 'weeks'] } },
   { name: 'edit_plan', description: 'Change ONLY what the client asked in a PROPOSED plan: changes [{week, day mon..sun, topic}] and optionally the full campaigns list. If a Thursday destination changes, tell the client the Friday packages of that week may need to follow and change it only if he agrees.', parameters: { type: 'object', properties: { planId: { type: 'string' }, changes: { type: 'array', items: { type: 'object', properties: { week: { type: 'integer' }, day: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, topic: { type: 'string' } }, required: ['week', 'day', 'topic'] } }, campaigns: { type: 'array', items: { type: 'object' } } }, required: ['planId'] } },
   { name: 'get_plan', description: 'Read a plan (default: the latest APPROVED one) to make the content drafts (tue, thu, sat, sun) from it. Offer posts (mon, wed, fri) are made only when the client gives prices, usually the same day or the day before.', parameters: { type: 'object', properties: { planId: { type: 'string' } } } },
   { name: 'web_search', description: 'Search the web (Google) for CURRENT facts: Foreign Office (Auswaertiges Amt) travel advice, German school holidays per state, feast dates, destination facts, entry rules. Returns an answer with sources. Always use it before stating such facts; tell the client the source; if it returns no sources, say the fact is unverified. For travel advice say whether the official Auswaertiges Amt site is among the sources; if not, tell the client to confirm it there.', parameters: { type: 'object', properties: { query: { type: 'string', description: 'one precise question, 5-300 characters' } }, required: ['query'] } },

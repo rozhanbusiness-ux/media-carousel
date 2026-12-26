@@ -32,7 +32,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mute);font-weight:700;letter-spa
 .pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:4px}
 .red{background:#4d1622;color:var(--red)}.grn{background:#143826;color:var(--grn)}.yel{background:#463a12;color:var(--yel)}
 .empty{background:var(--card);border-radius:14px;padding:14px;color:var(--mute);font-size:14px}
-.dcard.plan{border:1px solid var(--gold)}.qwk{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.qwk summary{cursor:pointer;color:var(--gold)}.prow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--card2);font-size:14px;line-height:1.35}.prow>span[dir]{flex:1}.pd{width:52px;flex:none;color:var(--mute)}.pchip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--mute);margin-right:auto;white-space:nowrap}.camp{background:#2a1f4d;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}
+.dcard.plan{border:1px solid var(--gold)}.qwk{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.qwk summary{cursor:pointer;color:var(--gold)}.prow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--card2);font-size:14px;line-height:1.35}.prow>span[dir]{flex:1}.pd{width:52px;flex:none;color:var(--mute)}.pchip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--mute);margin-left:auto;white-space:nowrap}.camp{background:#2a1f4d;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}
 .soon{background:var(--card);border-radius:14px;padding:18px;color:var(--mute)}
 .soon a{color:var(--gold)}
 .way{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;font:inherit}
@@ -140,10 +140,10 @@ nav .logo{display:none}
 }
 .chat{display:flex;flex-direction:column;gap:10px;padding-bottom:84px}
 .msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
-.msg.u{align-self:flex-start;background:var(--gold);color:#111;border-bottom-left-radius:4px}
-.msg.a{align-self:flex-end;background:var(--card);border-bottom-right-radius:4px}
-.dcard{align-self:flex-end;width:86%;background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}.dcard img{width:100%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;background:#0006}.dcard .s{font-size:13px;color:var(--mute)}.dcard .big{margin:0}
-.cands{align-self:flex-end;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:92%}.cands .dcard{width:auto}
+.msg.u{align-self:flex-end;background:var(--gold);color:#111;border-bottom-right-radius:4px}
+.msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
+.dcard{align-self:flex-start;width:86%;background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}.dcard img{width:100%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;background:#0006}.dcard .s{font-size:13px;color:var(--mute)}.dcard .big{margin:0}
+.cands{align-self:flex-start;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:92%}.cands .dcard{width:auto}
 .dcard.rule{border:1px solid #8b6be0;background:#2a1f4d}
 .chatin{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0;background:var(--bg,#0a1430)}
 .chatin textarea{flex:1;resize:none;border-radius:20px;border:1px solid #2c3d7a;background:var(--card);color:inherit;padding:11px 15px;font:15px system-ui,sans-serif;max-height:140px}
@@ -158,7 +158,7 @@ nav .logo{display:none}
   <nav id="nav">
     <img class="logo" src="/studio/app/logo.png" alt="MEDIA">
     <button data-tab="start"><i>🏠</i>Start</button>
-    <button data-tab="assistent"><i>💬</i>Assistent</button>
+    <button data-tab="assistent"><i>💬</i>Media Assistent</button>
     <button data-tab="neu"><i>➕</i>Neu</button>
     <button data-tab="kalender"><i>📅</i>Kalender</button>
     <button data-tab="mehr"><i>☰</i>Mehr</button>
@@ -592,7 +592,7 @@ async function renderPost(id, msg) {
   const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide);
   const [st, cls] = STATUS[d.status] || [d.status, 'yel'];
   const busy = (t) => `<div class="spin"></div><p class="center">${esc(t)}</p>`;
-  let h = (d.source === 'assistant' ? '<button class="sec" data-p="assistent">💬 Zurück zum Assistenten</button>' : '') + `<h1>${esc(draftTitle(d))}</h1><p class="note">${esc(dayTime(d.createdAt))} <span class="pill ${cls}">${esc(st)}</span></p>`;
+  let h = (d.source === 'assistant' ? '<button class="sec" data-p="assistent">💬 Zurück zum Media Assistent</button>' : '') + `<h1>${esc(draftTitle(d))}</h1><p class="note">${esc(dayTime(d.createdAt))} <span class="pill ${cls}">${esc(st)}</span></p>`;
   if (d.planAt && d.status !== 'rejected' && new Date(d.planAt) > new Date() && !Object.values(d.schedule || {}).some((x) => Object.keys(x || {}).length)) h += `<div class="card"><div class="x"><div class="t">📅 Vorgeschlagener Termin: ${esc(dayTime(d.planAt))}</div><div class="s">Noch nicht geplant – nach der Freigabe unter „Planen“ übernehmen.</div></div></div>`;
   if (msg) h += `<div class="card err"><div class="x"><div class="t">Fehler</div><div class="s">${esc(msg)}</div></div></div>`;
   if (d.warning) h += `<div class="card err"><div class="x"><div class="s">${esc(d.warning)}</div></div></div>`;
@@ -968,35 +968,35 @@ async function renderKampagnen(msg) {
 // ---------------- Assistent (step 1: chat only) ----------------
 // Minimal, safe formatting for assistant replies: escape first, then **bold**, ### headings, --- lines.
 const md = (t) => esc(String(t).replace(/\s*\[photo:[^\]]*\]/g, '')).replace(/^\s*&gt;\s?/gm, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/^#{1,4}\s+(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{3,}/g, '\n\n').trim();
-const FIELD = { title: 'العنوان على الصورة', sub: 'السطر تحت العنوان', caption: 'النص تحت المنشور' };
-const PDAY = { mon: 'اثنين', tue: 'ثلاثاء', wed: 'أربعاء', thu: 'خميس', fri: 'جمعة', sat: 'سبت', sun: 'أحد' };
-const PKIND = { flight: 'طيران', qa: 'سؤال', destination: 'وجهة', packages: 'عروض', engagement: 'تفاعل' };
-const PSTAT = { proposed: 'مقترح · بانتظار اعتمادك', approved: '✓ معتمدة', replaced: 'استُبدلت بخطة أحدث' };
+const FIELD = { title: 'Titel im Bild', sub: 'Zeile unter dem Titel', caption: 'Beitragstext' };
+const PDAY = { mon: 'Mo', tue: 'Di', wed: 'Mi', thu: 'Do', fri: 'Fr', sat: 'Sa', sun: 'So' };
+const PKIND = { flight: 'Flug', qa: 'Frage', destination: 'Reiseziel', packages: 'Pauschal', engagement: 'Interaktion' };
+const PSTAT = { proposed: 'Vorschlag · wartet auf Freigabe', approved: '✓ freigegeben', replaced: 'durch neueren Plan ersetzt' };
 function planCard(x) {
   const ch = (x.changed || []).map((c) => `<div class="s">✎ ${esc(c.field)}: «${esc(c.from)}» ← «${esc(c.to)}»</div>`).join('');
-  return `<div class="dcard plan" data-p="${esc(x.planId)}"><b>📋 خطة الربع</b>${ch}${x.changed ? '<div class="s">لا شيء غيره.</div>' : ''}<button class="big">👁 عرض الخطة</button></div>`;
+  return `<div class="dcard plan" data-p="${esc(x.planId)}"><b>📋 Quartalsplan</b>${ch}${x.changed ? '<div class="s">Sonst nichts geändert.</div>' : ''}<button class="big">👁 Plan ansehen</button></div>`;
 }
 async function renderPlan(id) {
   const m = $('#main');
-  m.innerHTML = '<div dir="rtl"><h1>خطة الربع</h1><div class="empty">…</div></div>';
-  let p; try { p = await api('/api/studio/assistant/plans/' + id); } catch (e) { m.innerHTML = `<div dir="rtl"><h1>خطة الربع</h1><div class="empty">${esc(e.message)}</div></div>`; return; }
+  m.innerHTML = '<div><h1>Quartalsplan</h1><div class="empty">…</div></div>';
+  let p; try { p = await api('/api/studio/assistant/plans/' + id); } catch (e) { m.innerHTML = `<div><h1>Quartalsplan</h1><div class="empty">${esc(e.message)}</div></div>`; return; }
   const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
-  const camp = (w) => p.campaigns.filter((c) => c.from <= w.to && c.to >= w.from).map((c) => `<div class="camp">🎉 ${esc(c.occasion || c.name)}${c.name ? '' : ' <span class="s">(الاسم تختاره أنت)</span>'} (<span dir="ltr">${fmt(c.from)}–${fmt(c.to)}</span>)${c.note ? ' · ' + esc(c.note) : ''}</div>`).join('');
-  const weeks = p.weeks.map((w, i) => `<details class="qwk"${i === 0 ? ' open' : ''}><summary><b>الأسبوع ${w.n} · <span dir="ltr">${fmt(w.from)}–${fmt(w.to)}</span></b></summary>${Object.entries(w.days).map(([k, d]) => `<div class="prow"><span class="pd">${PDAY[k]}</span><span dir="auto">${esc(d.topic)}</span><span class="pchip">${PKIND[d.kind]}</span></div>`).join('')}${camp(w)}</details>`).join('');
-  const src = p.sources.length ? `<details class="qwk"><summary class="s">المصادر (${p.sources.length})</summary>${p.sources.map((x) => `<div class="s" dir="auto">${esc(x)}</div>`).join('')}</details>` : '';
-  m.innerHTML = `<div dir="rtl"><h1>خطة ${esc(p.quarter)}</h1><div class="s">${PSTAT[p.status] || ''} · ${p.weeks.length} أسبوعًا · ${p.weeks.length * 7} منشورًا · ${p.campaigns.length} حملات</div>${p.note ? `<div class="empty" dir="auto">${esc(p.note)}</div>` : ''}${weeks}${src}
-    ${p.status === 'proposed' ? '<button class="big" id="pOk">✓ اعتماد الخطة</button>' : ''}<button class="sec" id="pBack">💬 ${p.status === 'proposed' ? 'اطلب تعديلًا من المساعد' : 'العودة إلى المساعد'}</button></div>`;
+  const camp = (w) => p.campaigns.filter((c) => c.from <= w.to && c.to >= w.from).map((c) => `<div class="camp">🎉 ${esc(c.occasion || c.name)}${c.name ? '' : ' <span class="s">(Name wählst du)</span>'} (<span dir="ltr">${fmt(c.from)}–${fmt(c.to)}</span>)${c.note ? ' · ' + esc(c.note) : ''}</div>`).join('');
+  const weeks = p.weeks.map((w, i) => `<details class="qwk"${i === 0 ? ' open' : ''}><summary><b>Woche ${w.n} · <span dir="ltr">${fmt(w.from)}–${fmt(w.to)}</span></b></summary>${Object.entries(w.days).map(([k, d]) => `<div class="prow"><span class="pd">${PDAY[k]}</span><span dir="auto">${esc(d.topic)}</span><span class="pchip">${PKIND[d.kind]}</span></div>`).join('')}${camp(w)}</details>`).join('');
+  const src = p.sources.length ? `<details class="qwk"><summary class="s">Quellen (${p.sources.length})</summary>${p.sources.map((x) => `<div class="s" dir="auto">${esc(x)}</div>`).join('')}</details>` : '';
+  m.innerHTML = `<div><h1>Plan ${esc(p.quarter)}</h1><div class="s">${PSTAT[p.status] || ''} · ${p.weeks.length} Wochen · ${p.weeks.length * 7} Beiträge · ${p.campaigns.length} Kampagnen</div>${p.note ? `<div class="empty" dir="auto">${esc(p.note)}</div>` : ''}${weeks}${src}
+    ${p.status === 'proposed' ? '<button class="big" id="pOk">✓ Plan freigeben</button>' : ''}<button class="sec" id="pBack">💬 ${p.status === 'proposed' ? 'Änderung beim Media Assistent anfragen' : 'Zurück zum Media Assistent'}</button></div>`;
   $('#pBack').onclick = () => { location.hash = 'assistent'; };
   const ok = $('#pOk');
   if (ok) ok.onclick = async () => {
-    if (!confirm('اعتماد هذه الخطة؟ لا يُنشر شيء تلقائيًّا؛ كل منشور يصلك للمعاينة والاعتماد.')) return;
+    if (!confirm('Diesen Plan freigeben? Nichts wird automatisch veröffentlicht; jeder Beitrag kommt zur Vorschau und Freigabe.')) return;
     ok.disabled = true;
-    try { await api('/api/studio/assistant/plans/' + id + '/approve', { method: 'POST' }); renderPlan(id); } catch (e) { ok.disabled = false; ok.textContent = 'خطأ: ' + e.message; }
+    try { await api('/api/studio/assistant/plans/' + id + '/approve', { method: 'POST' }); renderPlan(id); } catch (e) { ok.disabled = false; ok.textContent = 'Fehler: ' + e.message; }
   };
 }
 function draftCard(x) {
   const ch = (x.changed || []).map((c) => `<div class="s">✎ ${esc(FIELD[c.field] || c.field)}: «${esc(c.from)}» ← «${esc(c.to)}»</div>`).join('');
-  return `<div class="dcard" data-d="${esc(x.draftId)}"><img loading="lazy" data-src="${esc(x.draftId)}" alt="">${ch}${x.changed ? '<div class="s">لا شيء غيره.</div>' : ''}<button class="big">👁 المعاينة والاعتماد</button></div>`;
+  return `<div class="dcard" data-d="${esc(x.draftId)}"><img loading="lazy" data-src="${esc(x.draftId)}" alt="">${ch}${x.changed ? '<div class="s">Sonst nichts geändert.</div>' : ''}<button class="big">👁 Vorschau und Freigabe</button></div>`;
 }
 async function fillCards() {
   const imgs = document.querySelectorAll('.dcard img[data-src]'); if (!imgs.length) return;
@@ -1004,16 +1004,16 @@ async function fillCards() {
   for (const im of imgs) {
     const d = ds.find((y) => y.id === im.dataset.src); const v = d && (d.versions || [])[0];
     const f = v && (v.files.find((z) => z.size === 'portrait') || v.files[0]);
-    if (f) im.src = f.url + '?v=' + encodeURIComponent(d.updatedAt || ''); else im.replaceWith(Object.assign(document.createElement('div'), { className: 's', textContent: 'المسودة لم تعد موجودة.' }));
+    if (f) im.src = f.url + '?v=' + encodeURIComponent(d.updatedAt || ''); else im.replaceWith(Object.assign(document.createElement('div'), { className: 's', textContent: 'Der Entwurf existiert nicht mehr.' }));
   }
 }
 async function renderAssistent() {
   const m = $('#main');
-  m.innerHTML = '<div dir="rtl"><h1>المساعد</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="اكتب رسالتك…"></textarea><button id="chatGo">➤</button></div></div>';
+  m.innerHTML = '<div><h1>Media Assistent</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="Nachricht schreiben …"></textarea><button id="chatGo">➤</button></div></div>';
   const box = $('#chat');
   const paint = (list) => {
-    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ اختيار الصورة ${i + 1}</button><button class="sec" data-rej="1">✕ رفض مع السبب</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('') + (x.plans || []).map(planCard).join('') + (x.rules || []).map((r) => `<div class="dcard rule" data-r="${esc(r.id || r)}"><div class="s">💡 اقتراح قاعدة جديدة:</div><div><b>${esc(r.text || '')}</b></div><div class="s">هل أحفظها؟ لا تُطبَّق إلا بموافقتك.</div><div class="row2"><button class="big" data-ok="1">نعم، احفظها</button><button class="sec" data-ok="0">لا</button></div></div>`).join('')).join('')
-      : '<div class="msg a">أهلًا، أنا مساعد الاستوديو. أكتب لك الأفكار والنصوص والخطط. صنع الصور والمنشورات يأتي في الخطوة التالية.</div>';
+    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ Bild ${i + 1} wählen</button><button class="sec" data-rej="1">✕ Ablehnen mit Grund</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('') + (x.plans || []).map(planCard).join('') + (x.rules || []).map((r) => `<div class="dcard rule" data-r="${esc(r.id || r)}"><div class="s">💡 Vorschlag für eine neue Regel:</div><div><b>${esc(r.text || '')}</b></div><div class="s">Speichern? Sie gilt nur mit deiner Zustimmung.</div><div class="row2"><button class="big" data-ok="1">Ja, speichern</button><button class="sec" data-ok="0">Nein</button></div></div>`).join('')).join('')
+      : '<div class="msg a">Hallo, ich bin der Media Assistent. Schreib mir, was du brauchst: einen Beitrag, eine Änderung oder einen Plan. Ich bereite alles vor, du prüfst und gibst frei.</div>';
     window.scrollTo(0, document.body.scrollHeight);
     fillCards();
   };
@@ -1026,7 +1026,7 @@ async function renderAssistent() {
     go.disabled = true; tx.value = '';
     paint(list.concat([{ role: 'user', text }, { role: 'assistant', text: '…' }]));
     try { list = (await api('/api/studio/assistant/messages', { method: 'POST', body: JSON.stringify({ text }) })).messages; paint(list); }
-    catch (e) { paint(list.concat([{ role: 'user', text }, { role: 'assistant', text: 'خطأ: ' + e.message }])); tx.value = text; }
+    catch (e) { paint(list.concat([{ role: 'user', text }, { role: 'assistant', text: 'Fehler: ' + e.message }])); tx.value = text; }
     go.disabled = false; tx.focus();
   };
   go.onclick = sendIt;
@@ -1035,14 +1035,14 @@ async function renderAssistent() {
     const card = c.closest('.dcard');
     if (card.dataset.r) {
       try { const r = await api('/api/studio/assistant/rules/' + card.dataset.r, { method: 'POST', body: JSON.stringify({ approve: c.dataset.ok === '1' }) });
-        card.innerHTML = `<div class="s">${r.status === 'approved' ? '✓ حُفظت القاعدة، ويعمل بها المساعد من الآن.' : 'لم تُحفظ القاعدة.'}</div>`; }
+        card.innerHTML = `<div class="s">${r.status === 'approved' ? '✓ Regel gespeichert, der Media Assistent hält sich ab jetzt daran.' : 'Regel nicht gespeichert.'}</div>`; }
       catch (err) { card.innerHTML = `<div class="s">${esc(err.message)}</div>`; }
       return;
     }
     if (card.dataset.c && c.dataset.rej) {
-      const reason = prompt('لماذا ترفض هذه الصورة؟ (يتعلم المساعد من ذلك)', ''); if (reason === null) return;
-      try { await api('/api/studio/assistant/candidates/' + card.dataset.c + '/reject', { method: 'POST', body: JSON.stringify({ reason }) }); card.innerHTML = '<div class="s">✕ رُفضت الصورة وحُفظ السبب.</div>'; }
-      catch (err) { c.textContent = 'خطأ: ' + err.message; }
+      const reason = prompt('Warum lehnst du dieses Bild ab? (Der Media Assistent lernt daraus)', ''); if (reason === null) return;
+      try { await api('/api/studio/assistant/candidates/' + card.dataset.c + '/reject', { method: 'POST', body: JSON.stringify({ reason }) }); card.innerHTML = '<div class="s">✕ Bild abgelehnt, Grund gespeichert.</div>'; }
+      catch (err) { c.textContent = 'Fehler: ' + err.message; }
       return;
     }
     if (card.dataset.d) { location.hash = 'post/' + card.dataset.d; return; }
@@ -1051,8 +1051,8 @@ async function renderAssistent() {
     c.disabled = true; c.textContent = '…';
     try {
       const r = await api('/api/studio/assistant/candidates/' + card.dataset.c + '/keep', { method: 'POST' });
-      tx.value = `اخترت هذه الصورة، وحُفظت في المكتبة. [photo:${r.photo}]`; sendIt();
-    } catch (err) { c.disabled = false; c.textContent = 'خطأ: ' + err.message; }
+      tx.value = `Ich habe dieses Bild gewählt, es ist in der Bibliothek gespeichert. [photo:${r.photo}]`; sendIt();
+    } catch (err) { c.disabled = false; c.textContent = 'Fehler: ' + err.message; }
   };
   tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); } };
 }
