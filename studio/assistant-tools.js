@@ -100,6 +100,7 @@ async function editDraft(a) {
   if (d.qa) throw new Error('use edit_qa_draft for question-and-answer posts');
   if (d.thu) throw new Error('use edit_thu_draft for Thursday posts');
   if (d.fri) throw new Error('use edit_fri_draft for Friday posts');
+  if (d.sat) throw new Error('use edit_sat_draft for Saturday posts');
   if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
   const before = { title: d.assistant.title, sub: d.assistant.sub, caption: d.versions[0].caption };
   const after = { ...before };
@@ -305,6 +306,67 @@ async function editFriDraft(a) {
   return { draftId: d.id, changed };
 }
 
+// ---- Saturday engagement post (studio/sat-render.js, 1 slide) ----
+const sat = require('./sat-render');
+// Stored with photo ids; resolved to image data only for rendering.
+const satIds = (x) => (x.kind === 'guess'
+  ? { kind: 'guess', photo: String(x.photo || ''), badge: x.badge, title: x.title, line: x.line }
+  : { kind: 'choice', options: (x.options || []).map((o) => ({ photo: String((o && o.photo) || ''), label: o && o.label })), badge: x.badge, title: x.title, line: x.line });
+const satData = (lang, ids) => (ids.kind === 'guess' ? { lang, ...ids, photo: photoData(ids.photo) } : { lang, ...ids, options: ids.options.map((o) => ({ ...o, photo: photoData(o.photo) })) });
+async function renderSatFiles(did, lang, ids) {
+  const data = satData(lang, ids);
+  const stamp = Date.now().toString(36); const files = [];
+  for (const size of SIZES) {
+    const [b] = await sat.renderSat(data, size);
+    const name = `studio_${did}_${stamp}_${lang}_${size}_1.jpg`; fs.writeFileSync(path.join(OUTPUT, name), b); files.push({ size, slide: 1, url: '/output/' + name });
+  }
+  return files;
+}
+function satLabel(k) {
+  const m = k.match(/^options\[(\d)\]\.(\w+)/);
+  if (m) return `الخيار ${m[1]}، ${m[2] === 'photo' ? 'الصورة' : 'الكلمة'}`;
+  return { photo: 'الصورة', badge: 'الشارة', title: 'السؤال', line: 'السطر الأخير', kind: 'النوع' }[k] || k;
+}
+
+async function createSatDraft(a) {
+  const lang = a.lang; const ids = satIds(a);
+  const norm = sat.normalise(satData(lang, ids)); // validates kind, texts, limits, photos
+  const caption = clean(a.caption, LIM.caption, 'caption');
+  const did = crypto.randomBytes(6).toString('hex'); const now = new Date().toISOString();
+  const d = store.upsertDraft({
+    id: did, createdAt: now, updatedAt: now, status: 'pending', source: 'assistant', style: 'saturday',
+    assistant: { photo: ids.kind === 'guess' ? ids.photo : ids.options[0].photo, title: norm.title, sub: '' }, sat: { ...ids, badge: norm.badge, title: norm.title, line: norm.line },
+    offer: { to: { name: norm.title, code: '' } }, langs: [lang], texts: {},
+    versions: [{ lang, caption, aiWritten: true, files: await renderSatFiles(did, lang, ids) }],
+  });
+  return { draftId: d.id, slides: 1, status: 'pending (not published, not scheduled)' };
+}
+
+async function editSatDraft(a) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant' || !d.sat) throw new Error('Saturday draft not found');
+  if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
+  const lang = d.langs[0];
+  const next = JSON.parse(JSON.stringify(d.sat));
+  for (const k of ['badge', 'title', 'line']) if (a[k] !== undefined) next[k] = a[k];
+  if (next.kind === 'guess' && a.photo) next.photo = String(a.photo);
+  if (next.kind === 'choice' && Array.isArray(a.options)) a.options.forEach((o, i) => { if (o && typeof o === 'object' && next.options[i]) next.options[i] = { ...next.options[i], ...o }; });
+  const norm = sat.normalise(satData(lang, next));
+  const saved = { ...next, badge: norm.badge, title: norm.title, line: norm.line };
+  if (saved.kind === 'choice') saved.options = saved.options.map((o, i) => ({ photo: o.photo, label: norm.options[i].label }));
+  const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
+  const A = leaves(d.sat), B = leaves(saved);
+  const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: satLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
+  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (!changed.length) return { draftId: d.id, changed: [] };
+  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderSatFiles(d.id, lang, saved);
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
+  d.sat = saved; d.assistant = { ...d.assistant, photo: saved.kind === 'guess' ? saved.photo : saved.options[0].photo, title: saved.title };
+  d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
+  store.upsertDraft(d);
+  return { draftId: d.id, changed };
+}
+
 let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
@@ -388,6 +450,8 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'create_sat_draft', description: 'Saturday engagement post, ONE slide. kind guess: one photo of the place with NO names, signs or readable text, the answer is never on the post (it comes the next day in a story or pinned comment). kind choice (this or that): exactly 2 photos, each with a short label, and the question. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, kind: { type: 'string', enum: ['guess', 'choice'] }, photo: { type: 'string', description: 'guess only' }, options: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'object', properties: { photo: { type: 'string' }, label: { type: 'string', description: 'max 22' } } }, description: 'choice only' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'the question, max 70' }, line: { type: 'string', description: 'max 90, e.g. answer in the comments' }, caption: { type: 'string' } }, required: ['lang', 'kind', 'badge', 'title', 'line', 'caption'] } },
+  { name: 'edit_sat_draft', description: 'Change ONLY what the client asked in a pending Saturday draft: badge, title, line, photo (guess), options as an array where untouched options are {} (choice), caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, badge: { type: 'string' }, title: { type: 'string' }, line: { type: 'string' }, photo: { type: 'string' }, options: { type: 'array', items: { type: 'object' } }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_fri_draft', description: 'Friday package post, fixed 2 slides: 1 photo of the destination (one of Thursday\'s place photos, not the cover, never hotel photos) with a hook that names the MONTH; 2 blue table with 1-4 offers. The price notice is added by the template. Offers ONLY as the client gave them (partner portal) - never invent or round prices, hotels, nights or airports. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, hook: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge', 'title'] }, table: { type: 'object', properties: { badge: { type: 'string', description: 'destination' }, title: { type: 'string', description: 'max 60' } }, required: ['badge', 'title'] }, offers: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'object', properties: { hotel: { type: 'string', description: 'max 40' }, stars: { type: 'integer' }, airport: { type: 'string', description: 'max 24, e.g. ab Düsseldorf' }, nights: { type: 'integer' }, board: { type: 'string', description: 'max 24' }, price: { type: 'integer', description: 'whole euros, the ab price' } } } }, line: { type: 'string', description: 'WhatsApp line, max 80' }, caption: { type: 'string' }, client_gave_offers: { type: 'boolean', description: 'true only if every offer value came from the client' } }, required: ['lang', 'photo', 'hook', 'table', 'offers', 'line', 'caption', 'client_gave_offers'] } },
   { name: 'edit_fri_draft', description: 'Change ONLY what the client asked in a pending Friday draft: hook/table (keys given replace only those keys), offers as an array where untouched offers are {} (to remove an offer give the full new list), line, photo id, caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, hook: { type: 'object' }, table: { type: 'object' }, offers: { type: 'array', items: { type: 'object' } }, line: { type: 'string' }, photo: { type: 'string' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_thu_draft', description: 'Thursday destination carousel, fixed 9 slides: 1 cover photo, 2 blue why-now table (weather), 3/5/7 photo of place 1-3 (name only), 4/6/8 blue about each place, 8 also the practical table, 9 closing. Exactly 4 different photos that show THIS destination and place. Facts checked from sources (Wikivoyage, official tourism sites) and Foreign Office advice checked. Sources go into the caption, never on images. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] },
@@ -423,6 +487,8 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'create_sat_draft') return createSatDraft(args || {});
+  if (name === 'edit_sat_draft') return editSatDraft(args || {});
   if (name === 'create_fri_draft') return createFriDraft(args || {});
   if (name === 'edit_fri_draft') return editFriDraft(args || {});
   if (name === 'create_thu_draft') return createThuDraft(args || {});
@@ -434,4 +500,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

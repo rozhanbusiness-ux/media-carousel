@@ -138,3 +138,15 @@ test('Friday template: offers only from the client, prices validated, fixed noti
   assert.throws(() => fri.normalise({ ...base, offers: [{ ...o, stars: 6 }] }), /stars/);
   await assert.rejects(() => tools.createFriDraft({ ...base, photo: 'x' }), /must come from the client/);
 });
+
+test('Saturday template: guess needs one photo, choice exactly two', () => {
+  const sat = require('./sat-render');
+  const ph = 'data:image/jpeg;base64,AAAA';
+  const g = { lang: 'de', kind: 'guess', photo: ph, badge: 'B', title: 'Wo?', line: 'L' };
+  assert.ok(sat.slideHtml(g, 'portrait').includes('Wo?'));
+  assert.throws(() => sat.normalise({ ...g, kind: 'quiz' }), /kind/);
+  assert.throws(() => sat.normalise({ ...g, photo: 'x' }), /invalid photo/);
+  const c = { lang: 'ar', kind: 'choice', options: [{ photo: ph, label: 'أ' }, { photo: ph, label: 'ب' }], badge: 'B', title: 'أم؟', line: 'L' };
+  assert.ok(sat.slideHtml(c, 'story').includes('KI-generiertes Bild'));
+  assert.throws(() => sat.normalise({ ...c, options: [c.options[0]] }), /exactly 2/);
+});
