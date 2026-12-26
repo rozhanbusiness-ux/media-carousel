@@ -892,6 +892,9 @@ Restore point: tag `server-vor-assistent-2026-12-26` (= `95aaabe`) + cache backu
   `CITY` in captions.js when real offers show Latin names in Arabic.
 
 ### NEXT (client's list)
+0. FIRST AND MOST IMPORTANT (client 2026-12-26): schedule the posts of QUARTER 1 (Q1 2027)
+   with the Media Assistent, following the approved Q1 content strategy (CONTENT_STRATEGY.md,
+   weekly plan). Every post prepared by the assistant, approved and scheduled by the client.
 1. One-week real trial with the Media Assistent; the client sends remarks, fix one by one.
 2. Badini native check of the Kurdish texts (prepare a list for a native speaker).
 3. Website articles: own session, agree the design first (other project, multi-language, client
