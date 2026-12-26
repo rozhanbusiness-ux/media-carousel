@@ -746,10 +746,13 @@ async function publishFlow(d, v) {
   let t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
   if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts and assistant proposals: their planned time
   const choice = await dialog(`<h2>Beitrag planen (${esc(LANG[v.lang] || v.lang)})</h2>
-    <label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>
-    <label><input type="checkbox" name="now"> Stattdessen jetzt veröffentlichen</label>
+    <label><input type="radio" name="w" value="plan" checked> Zum Zeitpunkt planen</label>
+    <label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}"></label>
+    <label><input type="radio" name="w" value="now"> Jetzt veröffentlichen</label>
     ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}`,
-  (f) => ({ at: f.at.value, now: f.now.checked, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }));
+  // "Jetzt" disables the time field, so the browser never blocks OK with a time check (2026-12-26 bug).
+  Object.assign((f) => ({ at: f.at.value, now: f.querySelector('input[name=w]:checked').value === 'now', platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }),
+    { init: (f) => { for (const r of f.querySelectorAll('input[name=w]')) r.onchange = () => { f.at.disabled = r.value === 'now' && r.checked; }; } }));
   if (!choice || !choice.platforms.length) return null;
   let at = null;
   if (choice.now) { if (!confirm('Jetzt veröffentlichen? Das ist sofort öffentlich sichtbar.')) return null; }
