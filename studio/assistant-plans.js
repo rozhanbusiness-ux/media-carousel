@@ -36,14 +36,28 @@ function buildWeeks(start, weeks) {
   });
 }
 
+// A destination may repeat (popular ones get several posts and offers), but the same Thursday
+// destination needs at least GAP weeks between its appearances (client, 2026-12-26).
+const GAP = 4;
+function checkGap(weeks) {
+  const seen = {};
+  for (const w of weeks) {
+    const t = w.days.thu.topic.toLowerCase();
+    if (seen[t] && w.n - seen[t] < GAP) throw new Error(`same Thursday destination in week ${seen[t]} and ${w.n}: at least ${GAP} weeks apart`);
+    seen[t] = w.n;
+  }
+}
+
 function campaigns(list) {
   if (list == null) return [];
   if (!Array.isArray(list) || list.length > 6) throw new Error('0-6 campaigns');
   return list.map((c, i) => {
-    const name = cut(c && c.name); if (!name || name.length > 60) throw new Error(`campaign ${i + 1}: name 1-60`);
+    // The client names campaigns (constitution 8); the assistant gives only the occasion.
+    const occasion = cut(c && (c.occasion || c.name)); if (!occasion || occasion.length > 60) throw new Error(`campaign ${i + 1}: occasion 1-60`);
+    const name = cut(c && c.clientName).slice(0, 60);
     const from = cut(c.from), to = cut(c.to);
     if (!/^\d{4}-\d{2}-\d{2}$/.test(from) || !/^\d{4}-\d{2}-\d{2}$/.test(to) || to < from) throw new Error(`campaign ${i + 1}: from/to YYYY-MM-DD`);
-    return { name, from, to, note: cut(c.note).slice(0, 200) };
+    return { occasion, name, from, to, note: cut(c.note).slice(0, 200) };
   });
 }
 
@@ -51,6 +65,7 @@ function propose(a) {
   const quarter = cut(a.quarter);
   if (!/^\d{4}-Q[1-4]$/.test(quarter)) throw new Error('quarter like 2027-Q2');
   const weeks = buildWeeks(cut(a.start), a.weeks);
+  checkGap(weeks);
   const plan = {
     id: crypto.randomBytes(5).toString('hex'), quarter, start: weeks[0].from, end: weeks[weeks.length - 1].to,
     status: 'proposed', createdAt: new Date().toISOString(), weeks, campaigns: campaigns(a.campaigns),
@@ -71,9 +86,11 @@ function edit(a) {
     const w = p.weeks[Number(c.week) - 1]; const k = cut(c.day);
     if (!w || !DAYS.includes(k)) throw new Error(`no week ${c.week} / day ${k}`);
     const t = topic(c.topic, `week ${c.week} ${k}`);
+
     if (t !== w.days[k].topic) { changed.push({ week: w.n, day: k, from: w.days[k].topic, to: t }); w.days[k].topic = t; }
   }
-  if (a.campaigns !== undefined) { const next = campaigns(a.campaigns); if (JSON.stringify(next) !== JSON.stringify(p.campaigns)) { changed.push({ week: 0, day: 'campaigns', from: p.campaigns.map((x) => x.name).join(', '), to: next.map((x) => x.name).join(', ') }); p.campaigns = next; } }
+  if (a.campaigns !== undefined) { const next = campaigns(a.campaigns); if (JSON.stringify(next) !== JSON.stringify(p.campaigns)) { changed.push({ week: 0, day: 'campaigns', from: p.campaigns.map((x) => x.occasion).join(', '), to: next.map((x) => x.occasion).join(', ') }); p.campaigns = next; } }
+  checkGap(p.weeks);
   if (changed.length) { p.updatedAt = new Date().toISOString(); save(list); }
   return { plan: p, changed };
 }

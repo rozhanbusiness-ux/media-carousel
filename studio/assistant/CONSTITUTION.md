@@ -100,7 +100,9 @@ Fri package offer for Thursday's destination.
 Sat engagement only: "guess the destination" / "this or that" (alternating).
 Sun Q&A -> leads into Monday.
 - Never two offer days in a row. Every offer is prepared by the post before it (lead-in rule).
-- Destinations from the whole world, not repeated for several weeks.
+- Destinations from the whole world. A destination in demand may repeat (several posts and
+  offers), but at least 4 weeks apart, with the reason noted in the plan (2026-12-26, client).
+  Campaign names are chosen by the client; the plan gives only occasion and dates.
 - Non-offer posts are planned a quarter ahead (~65 posts); offers when real prices are known.
 - Q1 2027 Thursday destinations: Jan Madeira, Teneriffa, Thailand (East Asia test), Hurghada;
   Feb Vienna, Tbilisi, Barcelona, Cyprus; Mar Antalya, Algarve, Sicily, Mallorca.
