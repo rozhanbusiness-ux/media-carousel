@@ -13,6 +13,8 @@ module.exports = {
 
   // API key is read from environment only (never hardcoded)
   GEMINI_API_KEY: process.env.GEMINI_API_KEY || '',
+  // Studio assistant: own key (separate cost and switch-off), falls back to the main key
+  STUDIO_ASSISTANT_KEY: process.env.STUDIO_ASSISTANT_KEY || process.env.GEMINI_API_KEY || '',
 
   // Available output sizes (each maps to its own template file)
   SIZES: {

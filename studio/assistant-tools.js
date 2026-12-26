@@ -383,7 +383,7 @@ async function webSearch(a, fetchImpl = fetch) {
   searches.n++;
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${SEARCH_MODEL}:generateContent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.STUDIO_ASSISTANT_KEY },
     body: JSON.stringify({
       contents: [{ role: 'user', parts: [{ text: `Search the web and answer factually and briefly (max 120 words). Prefer OFFICIAL sources (e.g. auswaertiges-amt.de for travel advice, the official tourism or government site). Name the date of the information. Question: ${q}` }] }],
       tools: [{ google_search: {} }], generationConfig: { temperature: 0 },
@@ -480,7 +480,7 @@ let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.STUDIO_ASSISTANT_KEY },
     body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['Image'], imageConfig: { imageSize: '2K', aspectRatio: '4:5' } } }),
     signal: AbortSignal.timeout(180000),
   });

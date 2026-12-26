@@ -6,7 +6,7 @@ const a = require('./assistant');
 
 test('assistant: sends constitution, stores both messages, rejects bad input', async () => {
   const backup = fs.existsSync(a.FILE) ? fs.readFileSync(a.FILE) : null;
-  const key = config.GEMINI_API_KEY; config.GEMINI_API_KEY = 'test';
+  const key = config.STUDIO_ASSISTANT_KEY; config.STUDIO_ASSISTANT_KEY = 'test';
   try {
     a.clear();
     let body;
@@ -20,7 +20,7 @@ test('assistant: sends constitution, stores both messages, rejects bad input', a
     await assert.rejects(a.send('hi', async () => ({ ok: false, status: 500 })), /nicht erreichbar/);
     assert.equal(a.history().length, 2); // a failed send stores nothing
   } finally {
-    config.GEMINI_API_KEY = key;
+    config.STUDIO_ASSISTANT_KEY = key;
     if (backup) fs.writeFileSync(a.FILE, backup); else fs.rmSync(a.FILE, { force: true });
   }
 });

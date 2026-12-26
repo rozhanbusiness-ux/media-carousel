@@ -62,7 +62,7 @@ async function send(text, fetchImpl = fetch) {
   text = String(text || '').trim();
   if (!text) throw Object.assign(new Error('Leere Nachricht'), { status: 400 });
   if (text.length > MAX_MSG) throw Object.assign(new Error('Nachricht zu lang'), { status: 400 });
-  if (!config.GEMINI_API_KEY) throw Object.assign(new Error('Kein KI-Schlüssel'), { status: 503 });
+  if (!config.STUDIO_ASSISTANT_KEY) throw Object.assign(new Error('Kein KI-Schlüssel'), { status: 503 });
   const list = load();
   list.push({ role: 'user', text, at: new Date().toISOString() });
   const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') + (m.plans && m.plans.length ? `\n[plans: ${m.plans.map((d) => d.planId).join(', ')}]` : '') }] }));
@@ -75,7 +75,7 @@ async function send(text, fetchImpl = fetch) {
   for (let round = 0; round < 8; round++) {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.STUDIO_ASSISTANT_KEY },
       body: JSON.stringify({ systemInstruction: system, contents, tools: [{ functionDeclarations: tools.DECLS }], generationConfig: { maxOutputTokens: 16384 } }),
       signal: AbortSignal.timeout(90000),
     });
