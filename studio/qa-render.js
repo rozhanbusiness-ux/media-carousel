@@ -64,7 +64,7 @@ function slideHtml(data, n, size) {
 .mid{position:absolute;z-index:2;left:${u(110)}px;right:${u(110)}px;top:50%;transform:translateY(-50%)}
 .badge{display:inline-block;border:2px solid #E6C25A;color:#E6C25A;border-radius:50px;padding:${u(8)}px ${u(30)}px;font-size:${u(32)}px;font-weight:700}
 p{font-size:${u(36)}px;line-height:1.55;opacity:.93}
-.row{display:flex;justify-content:space-between;align-items:center;gap:${u(24)}px;border-bottom:1px solid rgba(230,194,90,.35);padding:${u(26)}px 0;font-size:${u(38)}px;text-align:start}.row:last-child{border:0}.row b{color:#E6C25A;font-weight:700;white-space:nowrap}
+.row{display:flex;justify-content:space-between;align-items:center;gap:${u(24)}px;border-bottom:1px solid rgba(230,194,90,.35);padding:${u(26)}px 0;font-size:${u(38)}px;text-align:start}.row:last-child{border:0}.row b{color:#E6C25A;font-weight:700;max-width:46%;text-align:end;flex-shrink:0}
 .ai{position:absolute;z-index:3;left:${u(60)}px;bottom:${u(22)}px;font:${u(16)}px 'Plus Jakarta Sans',sans-serif;color:rgba(255,255,255,.55)}`;
   const frame = (body, img) => `<!DOCTYPE html><html lang="${p.lang}" dir="${rtl ? 'rtl' : 'ltr'}"><meta charset="utf-8"><style>${css}</style><div class="s"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>${img ? `<div class="bg" style="background-image:url(${img})"></div><div class="sh"></div>` : ''}<img class="logo" src="${LOGO}">${body}<div class="ft">${SLOGAN_HTML}</div>${img && p.aiNote ? '<div class="ai" dir="ltr">KI-generiertes Bild</div>' : ''}</div>`;
   const rows = (r) => r.map(([l, v]) => `<div class="row"><span>${esc(l)}</span><b dir="auto">${esc(v)}</b></div>`).join('');

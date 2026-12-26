@@ -32,7 +32,8 @@ const stepNote = () => [
   'Offers and carousels come in later build steps.',
   'Never suggest outside tools or websites to make images or to publish (red line); the app will do it.',
   'Never show draft ids, photo ids, file names or other technical codes to the client; the app shows cards.',
-  'Reply in Arabic only (quoted post texts may be in the post language). Keep replies short.',
+  'Reply in the language the client writes in (Arabic, German or Kurdish); quoted post texts stay in the post language. Keep replies short.',
+  'The photo must clearly express the post topic and the event (e.g. flight delay -> airport or departure board, never an unrelated landscape). Check the photo description in list_photos; if none fits, say so and propose 3 ideas for a new image (section 9a).',
 ].join('\n');
 
 function load() {
