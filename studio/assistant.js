@@ -17,14 +17,17 @@ const MAX_MSG = 4000;          // characters per client message
 const HISTORY = 40;            // messages sent to the model
 
 const STEP_NOTE = [
-  'CURRENT APP STATE (step 2): you can talk and use the tools list_photos, create_draft, edit_draft.',
-  'create_draft makes ONE single-image post (fixed campaign/greeting template, photo from list_photos).',
-  'Before create_draft, agree text and photo with the client. You cannot make new images, schedule',
-  'or publish: the client sees the preview card and approves and schedules there himself. Never claim',
-  'something was published or scheduled. For text edits use edit_draft with ONLY the asked field, then',
-  'tell exactly what changed. Offers, carousels and new images come in later build steps.',
+  'CURRENT APP STATE (step 3): tools list_photos, generate_images, create_draft, edit_draft.',
+  'Photos: library first (list_photos). For a completely NEW image follow constitution 9a exactly:',
+  '3 scene ideas -> client picks -> Arabic description of what will and will NOT appear (incl. dark',
+  'empty top for the logo and bottom for the headline) -> his approval -> generate_images. Then he picks',
+  'a candidate in the app; you receive a message with its photo id; only then create_draft.',
+  'create_draft makes ONE single-image post (fixed campaign/greeting template). You cannot schedule or',
+  'publish: the client approves and schedules in the preview himself. Never claim otherwise.',
+  'For text edits use edit_draft with ONLY the asked field, then tell exactly what changed.',
+  'Offers and carousels come in later build steps.',
   'Never suggest outside tools or websites to make images or to publish (red line); the app will do it.',
-  'Never show draft ids, photo ids, file names or other technical codes to the client; the app shows the draft card.',
+  'Never show draft ids, photo ids, file names or other technical codes to the client; the app shows cards.',
   'Reply in Arabic only (quoted post texts may be in the post language). Keep replies short.',
 ].join('\n');
 
@@ -51,6 +54,7 @@ async function send(text, fetchImpl = fetch) {
   const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') }] }));
   const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + STEP_NOTE }] };
   const drafts = [];
+  const cands = [];
   let reply = '';
   for (let round = 0; round < 5; round++) {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -72,14 +76,16 @@ async function send(text, fetchImpl = fetch) {
       try { response = await tools.call(p.functionCall.name, p.functionCall.args); }
       catch (e) { response = { error: e.message }; }
       if (response && response.draftId) drafts.push({ draftId: response.draftId, changed: response.changed || null });
+      if (response && response.candidates) cands.push(...response.candidates);
       answers.push({ functionResponse: { name: p.functionCall.name, response } });
     }
     contents.push({ role: 'user', parts: answers });
   }
   reply = reply.replace(/\[drafts:[^\]]*\]/g, '').trim();
+  if (!reply && cands.length) reply = 'هذه الصور المقترحة. اختر واحدة.';
   if (!reply && drafts.length) reply = 'جهّزت المسودة. افتح المعاينة لتراها.';
   if (!reply) throw Object.assign(new Error('Leere KI-Antwort'), { status: 502 });
-  list.push({ role: 'assistant', text: reply, drafts, at: new Date().toISOString() });
+  list.push({ role: 'assistant', text: reply, drafts, cands, at: new Date().toISOString() });
   save(list);
   return { reply, messages: list };
 }

@@ -12,6 +12,20 @@ const store = require('./store');
 const campaigns = require('./campaigns');
 const lib = require('./ai-library');
 const { renderPhotoSlide } = require('./campaign-render');
+const config = require('../config');
+
+// New images (step 3). Strongest stable image model at build time; preview models are not used.
+const IMAGE_MODEL = process.env.STUDIO_ASSISTANT_IMAGE_MODEL || 'gemini-3-pro-image';
+const CAND_DIR = path.join(__dirname, '..', 'cache', 'assistant-candidates');
+const CAND = /^[a-f0-9]{12}$/;
+const MAX_IMAGES_PER_DAY = 12; // cost guard
+// Fixed by code, appended to every prompt (constitution 9 + 9a): the model cannot drop these.
+const IMAGE_RULES = 'Ultra-realistic professional photograph, real camera and lens, natural light, sharp fine detail, '
+  + 'NOT an illustration, NOT a painting, NOT cartoon or 3D render. Vertical 4:5 frame. Keep the TOP fifth and the BOTTOM fifth of the '
+  + 'frame calm, dark and empty (night sky, shadow, dark ground): no faces, no bright lights, no busy detail there, so a logo '
+  + 'and a headline can be placed on them. No headscarves, no hijab, no head coverings on anyone. No mosques, minarets or '
+  + 'religious symbols. No text, letters, signs, logos or place names anywhere in the image. No airline logos. No flags. '
+  + 'No food as the subject. Natural, correct hands and faces.';
 
 const OUTPUT = path.join(__dirname, '..', 'output');
 const LANGS = ['de', 'ar', 'ckb'];
@@ -100,7 +114,60 @@ async function editDraft(a) {
   return { draftId: d.id, changed };
 }
 
+let usage = { day: '', n: 0 };
+async function geminiImage(prompt, fetchImpl) {
+  const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+    body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { responseModalities: ['Image'], imageConfig: { imageSize: '2K', aspectRatio: '4:5' } } }),
+    signal: AbortSignal.timeout(180000),
+  });
+  if (!res.ok) throw new Error('image model error ' + res.status);
+  const json = await res.json();
+  const part = (json?.candidates?.[0]?.content?.parts || []).find((x) => x.inlineData || x.inline_data);
+  if (!part) throw new Error('no image returned');
+  const inl = part.inlineData || part.inline_data;
+  return Buffer.from(inl.data, 'base64');
+}
+
+/** Generate 1-2 candidate images for a scene the client approved. Nothing goes to the library yet. */
+async function generateImages(a, fetchImpl = fetch) {
+  if (a.client_approved_description !== true) throw new Error('the client must approve the Arabic description first');
+  const scene = clean(a.scene_prompt, 1200, 'scene_prompt'); if (scene.length < 30) throw new Error('scene_prompt too short');
+  const count = Math.min(2, Math.max(1, Number(a.count) || 2));
+  const day = new Date().toISOString().slice(0, 10);
+  if (usage.day !== day) usage = { day, n: 0 };
+  if (usage.n + count > MAX_IMAGES_PER_DAY) throw new Error('daily image limit reached');
+  usage.n += count;
+  fs.mkdirSync(CAND_DIR, { recursive: true });
+  const ids = [];
+  for (let i = 0; i < count; i++) {
+    const buf = await geminiImage(`${scene}\n\n${IMAGE_RULES}`, fetchImpl);
+    const id = crypto.randomBytes(6).toString('hex');
+    fs.writeFileSync(path.join(CAND_DIR, id + '.jpg'), buf);
+    fs.writeFileSync(path.join(CAND_DIR, id + '.json'), JSON.stringify({ scene, topic: String(a.topic || '').slice(0, 40), at: new Date().toISOString() }));
+    ids.push(id);
+  }
+  return { candidates: ids, note: 'shown to the client as cards; he picks one, it is then saved to the library and you get its photo id' };
+}
+
+const candFile = (id) => (CAND.test(id || '') ? path.join(CAND_DIR, id + '.jpg') : null);
+
+/** The client's click "keep this one": save to the library, return the photo id for create_draft. */
+function keepCandidate(id) {
+  const f = candFile(id); if (!f || !fs.existsSync(f)) throw new Error('not found');
+  let meta = {}; try { meta = JSON.parse(fs.readFileSync(f.replace(/\.jpg$/, '.json'), 'utf8')); } catch {}
+  const key = (lib.keyOf({ name: meta.topic }) || 'ASSISTENT').slice(0, 40);
+  const file = lib.save(key, 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'), 'assistant', String(meta.scene || '').slice(0, 120));
+  return { photo: 'l:' + file };
+}
+
 const DECLS = [
+  { name: 'generate_images', description: 'Make 1-2 NEW photorealistic candidate images. Only after: (1) you proposed 3 scene ideas, (2) the client chose one, (3) you wrote him in Arabic exactly what will and will NOT appear, and (4) he approved that description in his last message. The app adds the fixed photo rules (realism, dark empty top/bottom, no headscarves, no religious symbols, no text). The client then picks one candidate in the app.', parameters: { type: 'object', properties: {
+    scene_prompt: { type: 'string', description: 'English scene description: concrete scene, light, lens, people and clothes, mood' },
+    topic: { type: 'string', description: 'short English library tag, e.g. new-year' },
+    count: { type: 'integer', description: '1 or 2' },
+    client_approved_description: { type: 'boolean', description: 'true only if the client approved the Arabic description in his last message' } }, required: ['scene_prompt', 'client_approved_description'] } },
   { name: 'list_photos', description: 'List approved photos the app may use (campaign photos and the client library). Use one of these ids; never invent ids.', parameters: { type: 'object', properties: {} } },
   { name: 'create_draft', description: 'Render ONE single-image post with the fixed campaign/greeting template and save it as a PENDING draft. Never publishes or schedules. Only after the client agreed on the text and photo.', parameters: { type: 'object', properties: {
     lang: { type: 'string', enum: LANGS }, photo: { type: 'string', description: 'photo id from list_photos' },
@@ -111,10 +178,11 @@ const DECLS = [
 ];
 
 async function call(name, args) {
+  if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
   if (name === 'create_draft') return createDraft(args || {});
   if (name === 'edit_draft') return editDraft(args || {});
   throw new Error('unknown tool');
 }
 
-module.exports = { DECLS, call, photos, createDraft, editDraft };
+module.exports = { DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

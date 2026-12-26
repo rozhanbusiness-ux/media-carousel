@@ -438,6 +438,15 @@ module.exports = function mountStudio(app) {
     catch (e) { res.status(e.status || 500).json({ error: e.status ? e.message : 'Fehler' }); }
     finally { assistantBusy = false; }
   });
+  router.get('/assistant/candidates/:id.jpg', (req, res) => {
+    const f = require('./assistant-tools').candFile(req.params.id);
+    if (!f || !require('fs').existsSync(f)) return res.status(404).end();
+    res.sendFile(f);
+  });
+  router.post('/assistant/candidates/:id/keep', (req, res) => {
+    try { res.json(require('./assistant-tools').keepCandidate(req.params.id)); }
+    catch (e) { res.status(e.message === 'not found' ? 404 : 400).json({ error: e.message }); }
+  });
   router.delete('/assistant/messages', (req, res) => { assistant.clear(); res.json({ ok: true }); });
   router.get('/campaigns', (req, res) => res.json(campaigns.list()));
   router.get('/campaigns/:cid/photo/:file', (req, res) => {

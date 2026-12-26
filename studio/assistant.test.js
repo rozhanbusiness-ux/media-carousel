@@ -49,3 +49,18 @@ test('assistant tools: edit changes only the asked field, keeps photo, refuses a
     fs.writeFileSync(path.join(__dirname, '..', 'cache', 'studio-store.txt'), backup);
   }
 });
+
+test('assistant tools: new images need approval, rules are always appended, day limit', async () => {
+  const tools = require('./assistant-tools');
+  const path = require('path');
+  await assert.rejects(tools.generateImages({ scene_prompt: 'x'.repeat(40) }), /approve/);
+  await assert.rejects(tools.generateImages({ scene_prompt: 'short', client_approved_description: true }), /too short/);
+  let sent = '';
+  const fake = async (u, o) => { sent = JSON.parse(o.body).contents[0].parts[0].text; return { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ inlineData: { data: Buffer.from('img').toString('base64') } }] } }] }) }; };
+  const r = await tools.generateImages({ scene_prompt: 'A traveller at a big airport window at night, seen from behind', count: 1, client_approved_description: true }, fake);
+  assert.equal(r.candidates.length, 1);
+  assert.ok(sent.includes(tools.IMAGE_RULES));
+  assert.match(tools.IMAGE_RULES, /No headscarves/); assert.match(tools.IMAGE_RULES, /TOP fifth and the BOTTOM fifth/);
+  assert.equal(tools.candFile('../x'), null);
+  fs.rmSync(path.join(__dirname, '..', 'cache', 'assistant-candidates'), { recursive: true, force: true });
+});
