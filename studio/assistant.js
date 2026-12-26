@@ -17,6 +17,15 @@ const FILE = path.join(__dirname, '..', 'cache', 'assistant-chat.json');
 const MAX_MSG = 4000;          // characters per client message
 const HISTORY = 40;            // messages sent to the model
 
+// The detailed Q1 plan and dated decisions (CONTENT_STRATEGY.md): read-only background so the
+// assistant knows what is planned and decided. The constitution wins on any conflict.
+const PLAN = path.join(__dirname, 'CONTENT_STRATEGY.md');
+function planText() {
+  let t = ''; try { t = fs.readFileSync(PLAN, 'utf8'); } catch { return ''; }
+  return 'CONTENT PLAN AND DATED DECISIONS (background; Q1 2027 weekly topics are already planned here - do not repeat them in later plans; '
+    + 'on any conflict the constitution above and the newer dated decision win):\n' + t;
+}
+
 const stepNote = () => [
   'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, create_sat_draft, edit_sat_draft (Saturday guess / this-or-that), create_fri_draft, edit_fri_draft (Friday package offers), create_thu_draft, edit_thu_draft (Thursday destination carousel), create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
   `Today is ${new Date().toISOString().slice(0, 10)}. After create_draft, propose a time with propose_time (constitution section 5).`,
@@ -57,7 +66,7 @@ async function send(text, fetchImpl = fetch) {
   const list = load();
   list.push({ role: 'user', text, at: new Date().toISOString() });
   const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') }] }));
-  const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + stepNote() + '\n\n' + memory.promptText() }] };
+  const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + planText() + '\n\n' + stepNote() + '\n\n' + memory.promptText() }] };
   const drafts = [];
   const cands = [];
   const rules = [];
