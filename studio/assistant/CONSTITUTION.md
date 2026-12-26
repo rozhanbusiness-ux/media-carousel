@@ -114,7 +114,8 @@ Sun Q&A -> leads into Monday.
 ## 7. Approved formats (do not change without the client)
 - Flight carousel (Mon/Wed): existing app design `flight-simple` only: cover, one slide per
   flight (own photo, library first), closing slide; max 8 slides; always several offers, never
-  one; no repeated destination inside one carousel. Turkish cities = transit only.
+  one; no repeated destination inside one carousel. Turkey is not our focus, but offers to Turkish
+  cities are allowed when the client gives them (2026-12-26, client).
 - Thursday destination: 9 slides: 1 cover photo; 2 blue "why now" (weather table); 3/5/7 photo
   of a place (title only); 4/6/8 blue info (8 + practical table); 9 blue "tomorrow: our offer" +
   WhatsApp. Only 4 images; info always on the blue brand background; sources in the caption.

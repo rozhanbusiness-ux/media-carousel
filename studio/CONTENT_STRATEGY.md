@@ -88,7 +88,8 @@ confident.
   (2026-12-26, client: Albania excluded everywhere; Croatia, Slovenia, Montenegro, Bulgaria,
   Hungary, Romania stay in and enter the plan.)
 - Flight offers (2026-12-23, client): flights are always a CAROUSEL with several offers, never a
-  single offer. Erbil is the main route. Turkish cities are transit only, not sold. Airlines used
+  single offer. Erbil is the main route. Turkey is not our focus, but offers to Turkish cities are allowed when the client gives them
+  (2026-12-26, client; was: transit only). Airlines used
   (internal only, never named in posts): Fly Erbil, Eurowings, Pegasus, AnadoluJet.
   Monday = Iraq carousel EVERY week (Erbil, Sulaymaniyah, Baghdad), lead-in Sunday Q&A about the
   Iraq trip and the transit (transit in Istanbul, baggage through-check, entry with a German
