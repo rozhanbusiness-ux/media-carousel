@@ -45,11 +45,11 @@ function normalise(p) {
 
 const tsize = (t, big) => (t.length > 50 ? big * 0.72 : t.length > 34 ? big * 0.84 : big);
 
-function slideHtml(data, n, size) {
+/** Shared building blocks of the blue brand slides (also used by the Thursday template). */
+function kit(lang, size, aiNote = true) {
   if (!SIZES.includes(size)) throw new Error('unknown size');
-  const p = normalise(data);
   const k = SCALE[size], H = HEIGHT[size];
-  const rtl = p.lang !== 'de';
+  const rtl = lang !== 'de';
   const font = rtl ? '"IBM Plex Sans Arabic",sans-serif' : "'Plus Jakarta Sans',sans-serif";
   const u = (x) => Math.round(x * k);
   const css = `${fontCss()}${SLOGAN_CSS}*{box-sizing:border-box;margin:0}body{width:1080px;height:${H}px;overflow:hidden;--u:${k}px}
@@ -66,9 +66,16 @@ function slideHtml(data, n, size) {
 p{font-size:${u(36)}px;line-height:1.55;opacity:.93}
 .row{display:flex;justify-content:space-between;align-items:center;gap:${u(24)}px;border-bottom:1px solid rgba(230,194,90,.35);padding:${u(26)}px 0;font-size:${u(38)}px;text-align:start}.row:last-child{border:0}.row b{color:#E6C25A;font-weight:700;max-width:46%;text-align:end;flex-shrink:0}
 .ai{position:absolute;z-index:3;left:${u(60)}px;bottom:${u(22)}px;font:${u(16)}px 'Plus Jakarta Sans',sans-serif;color:rgba(255,255,255,.55)}`;
-  const frame = (body, img) => `<!DOCTYPE html><html lang="${p.lang}" dir="${rtl ? 'rtl' : 'ltr'}"><meta charset="utf-8"><style>${css}</style><div class="s"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>${img ? `<div class="bg" style="background-image:url(${img})"></div><div class="sh"></div>` : ''}<img class="logo" src="${LOGO}">${body}<div class="ft">${SLOGAN_HTML}</div>${img && p.aiNote ? '<div class="ai" dir="ltr">KI-generiertes Bild</div>' : ''}</div>`;
+  const frame = (body, img) => `<!DOCTYPE html><html lang="${lang}" dir="${rtl ? 'rtl' : 'ltr'}"><meta charset="utf-8"><style>${css}</style><div class="s"><i class="c c1"></i><i class="c c2"></i><i class="c c3"></i><i class="c c4"></i>${img ? `<div class="bg" style="background-image:url(${img})"></div><div class="sh"></div>` : ''}<img class="logo" src="${LOGO}">${body}<div class="ft">${SLOGAN_HTML}</div>${img && aiNote ? '<div class="ai" dir="ltr">KI-generiertes Bild</div>' : ''}</div>`;
   const rows = (r) => r.map(([l, v]) => `<div class="row"><span>${esc(l)}</span><b dir="auto">${esc(v)}</b></div>`).join('');
   const blue = (x, body) => frame(`<div class="mid"><span class="badge">${esc(x.badge)}</span><div class="g" style="font-size:${u(tsize(x.title, 76))}px;line-height:1.3;margin-top:${u(20)}px">${esc(x.title)}</div><div class="ln"></div>${body}</div>`);
+  return { u, frame, rows, blue };
+}
+
+function slideHtml(data, n, size) {
+  if (!SIZES.includes(size)) throw new Error('unknown size');
+  const p = normalise(data);
+  const { u, frame, rows, blue } = kit(p.lang, size, p.aiNote);
   if (n === 1) return frame(`<div class="lo"><span class="badge">${esc(p.q.badge)}</span><div class="g" style="font-size:${u(tsize(p.q.title, 84))}px;line-height:1.3;margin-top:${u(18)}px">${esc(p.q.title)}</div></div>`, p.photo);
   if (n === 2) return blue(p.a, (p.a.intro ? `<p style="margin-bottom:${u(14)}px">${esc(p.a.intro)}</p>` : '') + rows(p.a.rows));
   if (n === 3) return blue(p.b, rows(p.b.rows));
@@ -82,4 +89,4 @@ async function renderQa(data, size) {
   return out;
 }
 
-module.exports = { slideHtml, renderQa, normalise, LIMITS };
+module.exports = { kit, tsize, HEIGHT, LANGS, validPhoto, slideHtml, renderQa, normalise, LIMITS };
