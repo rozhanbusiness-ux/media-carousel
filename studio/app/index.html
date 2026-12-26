@@ -608,7 +608,7 @@ async function renderPost(id, msg) {
   h += '<h2>Entscheidung</h2>';
   if (d.status === 'pending') h += '<button class="big" data-p="approved">Freigeben</button><div class="row2"><button class="sec red" data-p="rejected">Ablehnen</button></div>';
   if (d.status === 'approved') h += '<div class="row2"><button class="sec" data-p="pending">Freigabe zurücknehmen</button></div>';
-  h += publishHtml(d, v, !!feedSize);
+  h += publishHtml(d, v, feedSize);
   h += '<h2>Herunterladen</h2><div class="row2">' + (feedSize ? '<button class="sec" data-p="dl" data-kind="' + feedSize + '">Beitrag-Bilder</button>' : '') +
     (v.files.some((f) => f.size === 'story') ? '<button class="sec" data-p="dl" data-kind="story">Story-Bilder</button>' : '') +
     '</div><button class="sec" data-p="copy">Text kopieren</button>';
@@ -674,11 +674,17 @@ async function loadReady() {
 // scheduler (TikTok Studio), where the client uploads the downloaded images and the copied text.
 const TIKTOK_STUDIO = 'https://www.tiktok.com/tiktokstudio/upload';
 const platformsFor = (v) => ready.filter((p) => p !== 'tiktok' && (p !== 'google' || v.lang === 'de'));
-function publishHtml(d, v, hasFeed) {
+function publishHtml(d, v, feedSize) {
+  const hasFeed = !!feedSize;
+  // TikTok: one tap copies the text and hands the images to the TikTok app (phone share sheet)
+  // or downloads them and opens TikTok Studio (computer). The app never posts to TikTok itself.
+  // TikTok is vertical: the 9:16 story images fit best, else the feed images.
+  const ttKind = v.files.some((f) => f.size === 'story') ? 'story' : feedSize;
+  const ttBtn = ttKind ? `<div class="pl"><div class="x"><b>TikTok</b><div class="s">Text wird kopiert, Bilder an TikTok übergeben, dort planen</div></div><button data-p="dl" data-tt="1" data-kind="${ttKind}">Für TikTok</button></div>` : '';
   let h = '<h2>Veröffentlichen</h2>';
   if (d.status !== 'approved') return h + '<div class="empty">Erst freigeben, dann veröffentlichen oder planen.</div>';
-  if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>';
-  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>' + `<div class="pl"><div class="x"><b>TikTok</b><div class="s">von Hand in TikTok Studio planen</div></div><a href="${TIKTOK_STUDIO}" target="_blank" rel="noopener">TikTok Studio öffnen</a></div>`;
+  if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>' + ttBtn;
+  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>' + ttBtn;
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
   for (const p of platformsFor(v)) {
     const done = pubd[p], e = plans[p];
@@ -687,7 +693,7 @@ function publishHtml(d, v, hasFeed) {
     else h += `<div class="pl"><div class="x"><b>${PLATFORM[p]}</b><div class="s">noch nicht veröffentlicht</div></div></div>`;
   }
   if (platformsFor(v).some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
-  h += `<div class="pl"><div class="x"><b>TikTok</b><div class="s">von Hand: Bilder herunterladen, Text kopieren, in TikTok Studio planen</div></div><a href="${TIKTOK_STUDIO}" target="_blank" rel="noopener">TikTok Studio öffnen</a></div>`;
+  h += ttBtn;
   return h;
 }
 function localInput(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`; }
@@ -770,7 +776,7 @@ async function copyText(text, b) {
 const shareCache = new Map();
 async function shareFiles(d, v, b) {
   const key = `${d.id}|${v.lang}|${b.dataset.kind}|${d.updatedAt || ''}`;
-  const label = b.dataset.kind === 'story' ? 'Story-Bilder' : 'Beitrag-Bilder';
+  const label = b.dataset.tt ? 'Für TikTok' : b.dataset.kind === 'story' ? 'Story-Bilder' : 'Beitrag-Bilder';
   if (!shareCache.has(key)) {
     b.disabled = true; b.textContent = 'Wird vorbereitet …';
     try {
@@ -791,6 +797,7 @@ async function shareFiles(d, v, b) {
     try { await navigator.share({ files }); } catch (err) { if (err.name !== 'AbortError') alert('Fehler: ' + err.message); }
   } else {
     for (const f of files) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+    if (b.dataset.tt) window.open(TIKTOK_STUDIO, '_blank', 'noopener');
   }
   b.textContent = label + ' ✓ (Text kopiert)';
 }
