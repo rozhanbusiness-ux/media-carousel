@@ -857,3 +857,44 @@ the app does the work through the app's tools; the app renders, stores, schedule
 - Model: gemini-3.8-flash (newest stable; Pro models only as preview). Env STUDIO_ASSISTANT_MODEL.
 - Open before deploy: own key STUDIO_ASSISTANT_KEY (client creates it, hidden input on the server,
   when he is at the computer), small code change to read it, then backup + deploy.
+
+## Session 2026-12-26 (long) - READ FIRST next session, supersedes "Open before deploy" above
+Server = branch `studio` = `0d968ae` (all below deployed and checked by the client on his phone).
+Restore point: tag `server-vor-assistent-2026-12-26` (= `95aaabe`) + cache backup
+`/opt/backups/media-carousel-cache-2026-12-26.tgz`.
+- Assistant: "Media Assistent", German only. Model `gemini-3.1-pro-preview`, automatic fallback to
+  `gemini-3.8-flash` (STUDIO_ASSISTANT_MODEL). Key STUDIO_ASSISTANT_KEY falls back to GEMINI_API_KEY
+  (client: no new key needed).
+- UI rule (client, firm): the whole app UI is German (English allowed), NEVER one Arabic word,
+  left-to-right. Chat: user bubble right, assistant left.
+- One closing slide for every template (`studio/closing.js`): WhatsApp prominent, gold rule, e-mail,
+  spaced MEDIA-TRAVELS.COM.
+- Turkish cities: not our focus, but allowed when the client gives such offers.
+- Simplified post screen (client: "the app became too complicated"): caption, Freigeben/Ablehnen,
+  then three cards Beitrag / Story / TikTok. Archive page (Mehr -> Archiv) with all drafts.
+- Partner offers: the LANGUAGE is chosen BEFORE the carousel is made (chips de/ar/ckb on the
+  pick bar; button "Sprache wählen" until one is chosen). Client repeated this many times.
+- Every post is rendered in two sizes: story 9:16 and post 4:5. The SQUARE size was removed
+  (client; 4:5 serves Facebook, Instagram and Google - Google showed the 4:5 image whole;
+  TikTok and stories are 9:16). Old drafts with square still work.
+- Scheduling verified live: post on Facebook, Instagram, Google; Instagram story and Facebook
+  story (all slides, one story each). WhatsApp status stays manual ("Teilen").
+  Plan dialog: radio "Zum Zeitpunkt planen" / "Jetzt veröffentlichen" (time field disabled for
+  "Jetzt"; the old checkbox let the browser block OK with a past time).
+- Unexplained once: in the first scheduling test Instagram did not enter the schedule although
+  it was ticked. Not reproduced. If it happens again, check the draft's schedule at once.
+- Season hashtag follows the travel date (#Winter/Frühlings/Sommer/Herbsturlaub, German only).
+- Cover of offer posts: lines start under the masthead and shrink until they end above the gold
+  bar (5th offer was hidden). The cover shows at most 6 offers (old decision).
+- Lessons: test buttons by clicking (Playwright), not only screenshots - a null element
+  (`#pFile`) once killed every button on the post screen. No extra options; ask before building.
+- Arabic city names missing for some airports (LHR London, CDG Paris seen in a test) - check
+  `CITY` in captions.js when real offers show Latin names in Arabic.
+
+### NEXT (client's list)
+1. One-week real trial with the Media Assistent; the client sends remarks, fix one by one.
+2. Badini native check of the Kurdish texts (prepare a list for a native speaker).
+3. Website articles: own session, agree the design first (other project, multi-language, client
+   approves each article).
+4. Later: Q2 planning with the assistant, campaigns (Newroz, Yezidi New Year 2027).
+5. Remind the client to delete the session's Gemini proxy key from the cloud environment secrets.
