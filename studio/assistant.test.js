@@ -150,3 +150,13 @@ test('Saturday template: guess needs one photo, choice exactly two', () => {
   assert.ok(sat.slideHtml(c, 'story').includes('KI-generiertes Bild'));
   assert.throws(() => sat.normalise({ ...c, options: [c.options[0]] }), /exactly 2/);
 });
+
+test('web_search: validates the query, returns answer and sources, reports missing sources', async () => {
+  const { webSearch } = require('./assistant-tools');
+  await assert.rejects(() => webSearch({ query: 'x' }), /5-300/);
+  const fake = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'Antwort' }] }, groundingMetadata: { groundingChunks: [{ web: { title: 'auswaertiges-amt.de', uri: 'https://example.org/x' } }] } }] }) });
+  const r = await webSearch({ query: 'Reisewarnung Test' }, fake);
+  assert.equal(r.answer, 'Antwort'); assert.equal(r.sources[0].title, 'auswaertiges-amt.de');
+  const none = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'A' }] } }] }) });
+  assert.match((await webSearch({ query: 'ohne Quellen' }, none)).note, /NO SOURCES/);
+});

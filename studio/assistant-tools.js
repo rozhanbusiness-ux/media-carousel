@@ -367,6 +367,38 @@ async function editSatDraft(a) {
   return { draftId: d.id, changed };
 }
 
+// ---- Web search (Google Search grounding in a separate Gemini call) ----
+// Read-only: returns a short answer and its source links. Used for Foreign Office advice,
+// school holidays, feast dates and destination facts. Limited per day.
+const SEARCH_MODEL = process.env.STUDIO_ASSISTANT_MODEL || 'gemini-3.8-flash';
+const MAX_SEARCH_PER_DAY = 40;
+let searches = { day: '', n: 0 };
+async function webSearch(a, fetchImpl = fetch) {
+  const q = String((a && a.query) || '').trim();
+  if (q.length < 5 || q.length > 300) throw new Error('query 5-300 characters');
+  const day = new Date().toISOString().slice(0, 10);
+  if (searches.day !== day) searches = { day, n: 0 };
+  if (searches.n >= MAX_SEARCH_PER_DAY) throw new Error('daily search limit reached');
+  searches.n++;
+  const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${SEARCH_MODEL}:generateContent`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
+    body: JSON.stringify({
+      contents: [{ role: 'user', parts: [{ text: `Search the web and answer factually and briefly (max 120 words). Prefer OFFICIAL sources (e.g. auswaertiges-amt.de for travel advice, the official tourism or government site). Name the date of the information. Question: ${q}` }] }],
+      tools: [{ google_search: {} }], generationConfig: { temperature: 0 },
+    }),
+    signal: AbortSignal.timeout(60000),
+  });
+  if (!res.ok) throw new Error('search error ' + res.status);
+  const j = await res.json();
+  const c = j?.candidates?.[0] || {};
+  const answer = (c.content?.parts || []).map((x) => x.text || '').join('').trim().slice(0, 1500);
+  const chunks = c.groundingMetadata?.groundingChunks || [];
+  const sources = chunks.map((x) => x.web && { title: String(x.web.title || '').slice(0, 120), url: String(x.web.uri || '') }).filter(Boolean).slice(0, 6);
+  if (!answer) throw new Error('no answer found');
+  return { answer, sources, note: sources.length ? 'cite the source names to the client' : 'NO SOURCES returned - tell the client it is unverified' };
+}
+
 let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
@@ -450,6 +482,7 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'web_search', description: 'Search the web (Google) for CURRENT facts: Foreign Office (Auswaertiges Amt) travel advice, German school holidays per state, feast dates, destination facts, entry rules. Returns an answer with sources. Always use it before stating such facts; tell the client the source; if it returns no sources, say the fact is unverified. For travel advice say whether the official Auswaertiges Amt site is among the sources; if not, tell the client to confirm it there.', parameters: { type: 'object', properties: { query: { type: 'string', description: 'one precise question, 5-300 characters' } }, required: ['query'] } },
   { name: 'create_sat_draft', description: 'Saturday engagement post, ONE slide. kind guess: one photo of the place with NO names, signs or readable text, the answer is never on the post (it comes the next day in a story or pinned comment). kind choice (this or that): exactly 2 photos, each with a short label, and the question. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, kind: { type: 'string', enum: ['guess', 'choice'] }, photo: { type: 'string', description: 'guess only' }, options: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'object', properties: { photo: { type: 'string' }, label: { type: 'string', description: 'max 22' } } }, description: 'choice only' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'the question, max 70' }, line: { type: 'string', description: 'max 90, e.g. answer in the comments' }, caption: { type: 'string' } }, required: ['lang', 'kind', 'badge', 'title', 'line', 'caption'] } },
   { name: 'edit_sat_draft', description: 'Change ONLY what the client asked in a pending Saturday draft: badge, title, line, photo (guess), options as an array where untouched options are {} (choice), caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, badge: { type: 'string' }, title: { type: 'string' }, line: { type: 'string' }, photo: { type: 'string' }, options: { type: 'array', items: { type: 'object' } }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_fri_draft', description: 'Friday package post, fixed 2 slides: 1 photo of the destination (one of Thursday\'s place photos, not the cover, never hotel photos) with a hook that names the MONTH; 2 blue table with 1-4 offers. The price notice is added by the template. Offers ONLY as the client gave them (partner portal) - never invent or round prices, hotels, nights or airports. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, hook: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge', 'title'] }, table: { type: 'object', properties: { badge: { type: 'string', description: 'destination' }, title: { type: 'string', description: 'max 60' } }, required: ['badge', 'title'] }, offers: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'object', properties: { hotel: { type: 'string', description: 'max 40' }, stars: { type: 'integer' }, airport: { type: 'string', description: 'max 24, e.g. ab Düsseldorf' }, nights: { type: 'integer' }, board: { type: 'string', description: 'max 24' }, price: { type: 'integer', description: 'whole euros, the ab price' } } } }, line: { type: 'string', description: 'WhatsApp line, max 80' }, caption: { type: 'string' }, client_gave_offers: { type: 'boolean', description: 'true only if every offer value came from the client' } }, required: ['lang', 'photo', 'hook', 'table', 'offers', 'line', 'caption', 'client_gave_offers'] } },
@@ -487,6 +520,7 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'web_search') return webSearch(args || {});
   if (name === 'create_sat_draft') return createSatDraft(args || {});
   if (name === 'edit_sat_draft') return editSatDraft(args || {});
   if (name === 'create_fri_draft') return createFriDraft(args || {});
@@ -500,4 +534,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { webSearch, createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
