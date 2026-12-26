@@ -590,7 +590,8 @@ async function renderPost(id, msg) {
   const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide);
   const [st, cls] = STATUS[d.status] || [d.status, 'yel'];
   const busy = (t) => `<div class="spin"></div><p class="center">${esc(t)}</p>`;
-  let h = `<h1>${esc(draftTitle(d))}</h1><p class="note">${esc(dayTime(d.createdAt))} <span class="pill ${cls}">${esc(st)}</span></p>`;
+  let h = (d.source === 'assistant' ? '<button class="sec" data-p="assistent">💬 Zurück zum Assistenten</button>' : '') + `<h1>${esc(draftTitle(d))}</h1><p class="note">${esc(dayTime(d.createdAt))} <span class="pill ${cls}">${esc(st)}</span></p>`;
+  if (d.planAt && d.status !== 'rejected' && new Date(d.planAt) > new Date() && !Object.values(d.schedule || {}).some((x) => Object.keys(x || {}).length)) h += `<div class="card"><div class="x"><div class="t">📅 Vorgeschlagener Termin: ${esc(dayTime(d.planAt))}</div><div class="s">Noch nicht geplant – nach der Freigabe unter „Planen“ übernehmen.</div></div></div>`;
   if (msg) h += `<div class="card err"><div class="x"><div class="t">Fehler</div><div class="s">${esc(msg)}</div></div></div>`;
   if (d.warning) h += `<div class="card err"><div class="x"><div class="s">${esc(d.warning)}</div></div></div>`;
   if (vs.length > 1) h += '<div class="ltabs">' + vs.map((x) => `<button data-lang="${esc(x.lang)}" class="${x.lang === post.lang ? 'on' : ''}">${esc(LANG[x.lang] || x.lang)}</button>`).join('') + '</div>';
@@ -634,6 +635,7 @@ async function renderPost(id, msg) {
     const b = e.target.closest('[data-p]'); if (!b) return;
     const p = b.dataset.p;
     if (p === 'save') return act('Wird gespeichert …', () => patch({ lang: post.lang, caption: cap.value }));
+    if (p === 'assistent') { location.hash = 'assistent'; return; }
     if (p === 'copy') return copyText(cap.value, b);
     if (p === 'dl') return shareFiles(d, v, b);
     if (['pub', 'plan', 'pnow', 'pdel'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
@@ -661,12 +663,15 @@ async function loadReady() {
   ready = ['facebook', 'instagram', 'tiktok', 'google'].filter((p) => (p === 'tiktok' ? t.connected : p === 'google' ? g.connected : m.configured));
 }
 // Google posts are German only (one photo, text without hashtags).
-const platformsFor = (v) => ready.filter((p) => p !== 'google' || v.lang === 'de');
+// TikTok is never published by the app (client 2026-12-24): its button opens TikTok's own web
+// scheduler (TikTok Studio), where the client uploads the downloaded images and the copied text.
+const TIKTOK_STUDIO = 'https://www.tiktok.com/tiktokstudio/upload';
+const platformsFor = (v) => ready.filter((p) => p !== 'tiktok' && (p !== 'google' || v.lang === 'de'));
 function publishHtml(d, v, hasFeed) {
   let h = '<h2>Veröffentlichen</h2>';
   if (d.status !== 'approved') return h + '<div class="empty">Erst freigeben, dann veröffentlichen oder planen.</div>';
   if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>';
-  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>';
+  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>' + `<div class="pl"><div class="x"><b>TikTok</b><div class="s">von Hand in TikTok Studio planen</div></div><a href="${TIKTOK_STUDIO}" target="_blank" rel="noopener">TikTok Studio öffnen</a></div>`;
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
   for (const p of platformsFor(v)) {
     const done = pubd[p], e = plans[p];
@@ -675,6 +680,7 @@ function publishHtml(d, v, hasFeed) {
     else h += `<div class="pl"><div class="x"><b>${PLATFORM[p]}</b><div class="s">noch nicht veröffentlicht</div></div></div>`;
   }
   if (platformsFor(v).some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
+  h += `<div class="pl"><div class="x"><b>TikTok</b><div class="s">von Hand: Bilder herunterladen, Text kopieren, in TikTok Studio planen</div></div><a href="${TIKTOK_STUDIO}" target="_blank" rel="noopener">TikTok Studio öffnen</a></div>`;
   return h;
 }
 function localInput(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`; }
@@ -726,7 +732,7 @@ async function publishFlow(d, v, mode) {
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
   const open = platformsFor(v).filter((p) => !pubd[p] && !plans[p]);
   let t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
-  if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts: their planned date
+  if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts and assistant proposals: their planned time
   const choice = await dialog(`<h2>${mode === 'plan' ? 'Planen' : 'Jetzt veröffentlichen'} (${esc(LANG[v.lang] || v.lang)})</h2>
     ${mode === 'plan' ? `<label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>` : '<p class="note">Das ist sofort öffentlich sichtbar.</p>'}
     ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}

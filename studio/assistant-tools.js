@@ -162,7 +162,33 @@ function keepCandidate(id) {
   return { photo: 'l:' + file };
 }
 
+const LOCAL = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const MAX_AHEAD_DAYS = 185;
+/** Proposed publishing time (Germany local, no zone) shown pre-filled in the preview. Never schedules. */
+function proposeTime(a, now = new Date()) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant') throw new Error('draft not found');
+  const at = String(a.at || '');
+  if (!LOCAL.test(at)) throw new Error('at must be YYYY-MM-DDTHH:MM (Germany local time)');
+  const t = new Date(at + ':00');
+  if (!(t.getTime() > now.getTime() + 5 * 60000)) throw new Error('time must be in the future');
+  if (t.getTime() > now.getTime() + MAX_AHEAD_DAYS * 864e5) throw new Error('at most 6 months ahead');
+  d.planAt = at; d.updatedAt = new Date().toISOString(); store.upsertDraft(d);
+  return { draftId: d.id, proposedTime: at, note: 'only a proposal; the client schedules in the preview' };
+}
+
+/** State of the assistant's drafts (latest 20, or one). */
+function draftStatus(a) {
+  const all = store.listDrafts().filter((d) => d.source === 'assistant');
+  const pick = a && a.draftId ? all.filter((d) => d.id === a.draftId) : all.slice(0, 20);
+  return { drafts: pick.map((d) => ({ draftId: d.id, status: d.status, title: d.assistant && d.assistant.title, lang: d.langs[0],
+    proposedTime: d.planAt || null, scheduled: (d.schedule || {})[d.langs[0]] ? Object.keys(d.schedule[d.langs[0]]) : [],
+    published: (d.published || {})[d.langs[0]] ? Object.keys(d.published[d.langs[0]]) : [] })) };
+}
+
 const DECLS = [
+  { name: 'propose_time', description: 'Write a PROPOSED publishing time into a draft (Germany local time, YYYY-MM-DDTHH:MM, constitution section 5). It is pre-filled in the preview; only the client schedules. Max 6 months ahead.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, at: { type: 'string' } }, required: ['draftId', 'at'] } },
+  { name: 'draft_status', description: 'Read the state of your drafts: pending / approved / rejected, scheduled and published platforms. Check before editing or talking about a draft.', parameters: { type: 'object', properties: { draftId: { type: 'string' } } } },
   { name: 'generate_images', description: 'Make 1-2 NEW photorealistic candidate images. Only after: (1) you proposed 3 scene ideas, (2) the client chose one, (3) you wrote him in Arabic exactly what will and will NOT appear, and (4) he approved that description in his last message. The app adds the fixed photo rules (realism, dark empty top/bottom, no headscarves, no religious symbols, no text). The client then picks one candidate in the app.', parameters: { type: 'object', properties: {
     scene_prompt: { type: 'string', description: 'English scene description: concrete scene, light, lens, people and clothes, mood' },
     topic: { type: 'string', description: 'short English library tag, e.g. new-year' },
@@ -178,6 +204,8 @@ const DECLS = [
 ];
 
 async function call(name, args) {
+  if (name === 'propose_time') return proposeTime(args || {});
+  if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
   if (name === 'create_draft') return createDraft(args || {});
@@ -185,4 +213,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

@@ -64,3 +64,23 @@ test('assistant tools: new images need approval, rules are always appended, day 
   assert.equal(tools.candFile('../x'), null);
   fs.rmSync(path.join(__dirname, '..', 'cache', 'assistant-candidates'), { recursive: true, force: true });
 });
+
+test('assistant tools: propose_time writes only a proposal, checks range; draft_status', async () => {
+  const store = require('./store');
+  const tools = require('./assistant-tools');
+  const path = require('path');
+  const sp = path.join(__dirname, '..', 'cache', 'studio-store.txt');
+  const backup = fs.readFileSync(sp);
+  try {
+    store.upsertDraft({ id: 'aaaaaaaaaaaa', createdAt: '2026-12-26T00:00:00Z', status: 'pending', source: 'assistant', assistant: { photo: 'x', title: 't', sub: '' }, langs: ['ar'], versions: [{ lang: 'ar', caption: '', files: [] }] });
+    const now = new Date('2026-12-26T10:00:00');
+    const r = tools.proposeTime({ draftId: 'aaaaaaaaaaaa', at: '2026-12-31T20:00' }, now);
+    assert.equal(r.proposedTime, '2026-12-31T20:00');
+    const d = store.getDraft('aaaaaaaaaaaa');
+    assert.equal(d.planAt, '2026-12-31T20:00'); assert.ok(!d.schedule || !Object.keys(d.schedule).length);
+    assert.throws(() => tools.proposeTime({ draftId: 'aaaaaaaaaaaa', at: '2026-12-01T20:00' }, now), /future/);
+    assert.throws(() => tools.proposeTime({ draftId: 'aaaaaaaaaaaa', at: '2027-12-31T20:00' }, now), /6 months/);
+    assert.throws(() => tools.proposeTime({ draftId: 'aaaaaaaaaaaa', at: '31.12. 20 Uhr' }, now), /YYYY/);
+    assert.equal(tools.draftStatus({ draftId: 'aaaaaaaaaaaa' }).drafts[0].status, 'pending');
+  } finally { fs.writeFileSync(sp, backup); }
+});
