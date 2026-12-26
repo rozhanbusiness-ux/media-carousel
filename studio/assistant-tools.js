@@ -99,6 +99,7 @@ async function editDraft(a) {
   if (!d || d.source !== 'assistant') throw new Error('draft not found');
   if (d.qa) throw new Error('use edit_qa_draft for question-and-answer posts');
   if (d.thu) throw new Error('use edit_thu_draft for Thursday posts');
+  if (d.fri) throw new Error('use edit_fri_draft for Friday posts');
   if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
   const before = { title: d.assistant.title, sub: d.assistant.sub, caption: d.versions[0].caption };
   const after = { ...before };
@@ -246,6 +247,64 @@ async function editThuDraft(a) {
   return { draftId: d.id, changed };
 }
 
+// ---- Friday package post (studio/fri-render.js, 2 slides) ----
+const fri = require('./fri-render');
+const friFields = (x) => ({ hook: x.hook, table: x.table, offers: x.offers, line: x.line });
+async function renderFriFiles(did, data) {
+  const stamp = Date.now().toString(36); const files = [];
+  for (const size of SIZES) {
+    const bufs = await fri.renderFri(data, size);
+    bufs.forEach((b, i) => { const name = `studio_${did}_${stamp}_${data.lang}_${size}_${i + 1}.jpg`; fs.writeFileSync(path.join(OUTPUT, name), b); files.push({ size, slide: i + 1, url: '/output/' + name }); });
+  }
+  return files;
+}
+function friLabel(k) {
+  const m = k.match(/^offers\[(\d)\]\.(\w+)/);
+  if (m) return `العرض ${m[1]}، ${{ hotel: 'الفندق', stars: 'النجوم', airport: 'المطار', nights: 'الليالي', board: 'الإقامة', price: 'السعر' }[m[2]] || m[2]}`;
+  if (k === 'line') return 'سطر الواتساب';
+  const [a, b] = k.split('.');
+  return `${a === 'hook' ? 'الشريحة 1' : 'الشريحة 2'}، ${b === 'badge' ? 'الشارة' : 'العنوان'}`;
+}
+
+async function createFriDraft(a) {
+  if (a.client_gave_offers !== true) throw new Error('offers (hotel, stars, airport, nights, board, price) must come from the client, never invented');
+  const photo = String(a.photo || '');
+  const data = fri.normalise({ lang: a.lang, photo: photoData(photo), ...friFields(a) });
+  const caption = clean(a.caption, LIM.caption, 'caption');
+  const did = crypto.randomBytes(6).toString('hex'); const now = new Date().toISOString();
+  const d = store.upsertDraft({
+    id: did, createdAt: now, updatedAt: now, status: 'pending', source: 'assistant', style: 'friday',
+    assistant: { photo, title: data.hook.title, sub: '' }, fri: friFields(data), offer: { to: { name: data.table.badge, code: '' } }, langs: [data.lang], texts: {},
+    versions: [{ lang: data.lang, caption, aiWritten: true, files: await renderFriFiles(did, data) }],
+  });
+  return { draftId: d.id, slides: 2, status: 'pending (not published, not scheduled)' };
+}
+
+async function editFriDraft(a) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant' || !d.fri) throw new Error('Friday draft not found');
+  if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
+  const lang = d.langs[0];
+  const next = JSON.parse(JSON.stringify(d.fri));
+  for (const k of ['hook', 'table']) if (a[k] && typeof a[k] === 'object') next[k] = { ...next[k], ...a[k] };
+  if (Array.isArray(a.offers)) next.offers = a.offers.map((o, i) => (o && typeof o === 'object' ? { ...(next.offers[i] || {}), ...o } : next.offers[i])).filter(Boolean);
+  if (a.line !== undefined) next.line = a.line;
+  const photo = a.photo ? String(a.photo) : d.assistant.photo;
+  const data = fri.normalise({ lang, photo: photoData(photo), ...next });
+  const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
+  const A = leaves(d.fri), B = leaves(friFields(data));
+  const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: friLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
+  if (photo !== d.assistant.photo) changed.push({ field: 'الصورة', from: d.assistant.photo, to: photo });
+  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (!changed.length) return { draftId: d.id, changed: [] };
+  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderFriFiles(d.id, data);
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
+  d.fri = friFields(data); d.assistant = { ...d.assistant, photo, title: data.hook.title };
+  d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
+  store.upsertDraft(d);
+  return { draftId: d.id, changed };
+}
+
 let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
@@ -329,6 +388,8 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'create_fri_draft', description: 'Friday package post, fixed 2 slides: 1 photo of the destination (one of Thursday\'s place photos, not the cover, never hotel photos) with a hook that names the MONTH; 2 blue table with 1-4 offers. The price notice is added by the template. Offers ONLY as the client gave them (partner portal) - never invent or round prices, hotels, nights or airports. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, hook: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge', 'title'] }, table: { type: 'object', properties: { badge: { type: 'string', description: 'destination' }, title: { type: 'string', description: 'max 60' } }, required: ['badge', 'title'] }, offers: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'object', properties: { hotel: { type: 'string', description: 'max 40' }, stars: { type: 'integer' }, airport: { type: 'string', description: 'max 24, e.g. ab Düsseldorf' }, nights: { type: 'integer' }, board: { type: 'string', description: 'max 24' }, price: { type: 'integer', description: 'whole euros, the ab price' } } } }, line: { type: 'string', description: 'WhatsApp line, max 80' }, caption: { type: 'string' }, client_gave_offers: { type: 'boolean', description: 'true only if every offer value came from the client' } }, required: ['lang', 'photo', 'hook', 'table', 'offers', 'line', 'caption', 'client_gave_offers'] } },
+  { name: 'edit_fri_draft', description: 'Change ONLY what the client asked in a pending Friday draft: hook/table (keys given replace only those keys), offers as an array where untouched offers are {} (to remove an offer give the full new list), line, photo id, caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, hook: { type: 'object' }, table: { type: 'object' }, offers: { type: 'array', items: { type: 'object' } }, line: { type: 'string' }, photo: { type: 'string' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_thu_draft', description: 'Thursday destination carousel, fixed 9 slides: 1 cover photo, 2 blue why-now table (weather), 3/5/7 photo of place 1-3 (name only), 4/6/8 blue about each place, 8 also the practical table, 9 closing. Exactly 4 different photos that show THIS destination and place. Facts checked from sources (Wikivoyage, official tourism sites) and Foreign Office advice checked. Sources go into the caption, never on images. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] },
     cover: { type: 'object', properties: { photo: { type: 'string' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'destination, max 40' }, hook: { type: 'string', description: 'max 90, names the month' } }, required: ['photo', 'badge', 'title'] },
     why: { type: 'object', properties: { badge: { type: 'string' }, title: { type: 'string', description: 'max 70' }, rows: { ...{ type: 'array', items: { type: 'array', items: { type: 'string' } } }, description: '2-4 rows [text max 48, value max 26]' } }, required: ['badge', 'title', 'rows'] },
@@ -362,6 +423,8 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'create_fri_draft') return createFriDraft(args || {});
+  if (name === 'edit_fri_draft') return editFriDraft(args || {});
   if (name === 'create_thu_draft') return createThuDraft(args || {});
   if (name === 'edit_thu_draft') return editThuDraft(args || {});
   if (name === 'create_qa_draft') return createQaDraft(args || {});
@@ -371,4 +434,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

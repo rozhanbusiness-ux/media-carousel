@@ -125,3 +125,16 @@ test('Thursday template: exactly 3 places, 4 valid photos, limits enforced', () 
   assert.throws(() => thu.normalise({ ...base, places: [pl, pl, { ...pl, text: 'x'.repeat(261) }] }), /too long/);
   assert.throws(() => thu.slideHtml(base, 10, 'portrait'), /slide 1 to 9/);
 });
+
+test('Friday template: offers only from the client, prices validated, fixed notice', async () => {
+  const fri = require('./fri-render');
+  const tools = require('./assistant-tools');
+  const o = { hotel: 'H', stars: 4, airport: 'ab D', nights: 7, board: 'F', price: 699 };
+  const base = { lang: 'de', photo: 'data:image/jpeg;base64,AAAA', hook: { badge: 'B', title: 'T' }, table: { badge: 'M', title: 'T' }, offers: [o], line: 'WA' };
+  assert.ok(fri.slideHtml(base, 2, 'portrait').includes('Preise pro Person, freibleibend'));
+  assert.throws(() => fri.normalise({ ...base, offers: [] }), /1 to 4 offers/);
+  assert.throws(() => fri.normalise({ ...base, offers: [o, o, o, o, o] }), /1 to 4 offers/);
+  assert.throws(() => fri.normalise({ ...base, offers: [{ ...o, price: 699.5 }] }), /price/);
+  assert.throws(() => fri.normalise({ ...base, offers: [{ ...o, stars: 6 }] }), /stars/);
+  await assert.rejects(() => tools.createFriDraft({ ...base, photo: 'x' }), /must come from the client/);
+});
