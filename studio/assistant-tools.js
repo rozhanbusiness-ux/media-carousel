@@ -97,6 +97,7 @@ async function createDraft(a) {
 async function editDraft(a) {
   const d = store.getDraft(String(a.draftId || ''));
   if (!d || d.source !== 'assistant') throw new Error('draft not found');
+  if (d.qa) throw new Error('use edit_qa_draft for question-and-answer posts');
   if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
   const before = { title: d.assistant.title, sub: d.assistant.sub, caption: d.versions[0].caption };
   const after = { ...before };
@@ -112,6 +113,67 @@ async function editDraft(a) {
   d.assistant = { ...d.assistant, title: after.title, sub: after.sub };
   d.versions[0].caption = after.caption;
   d.updatedAt = new Date().toISOString();
+  store.upsertDraft(d);
+  return { draftId: d.id, changed };
+}
+
+// ---- Tuesday / Sunday question-and-answer template (studio/qa-render.js, 4 slides) ----
+const qa = require('./qa-render');
+async function renderQaFiles(did, data) {
+  const stamp = Date.now().toString(36); const files = [];
+  for (const size of SIZES) {
+    const bufs = await qa.renderQa(data, size);
+    bufs.forEach((b, i) => { const name = `studio_${did}_${stamp}_${data.lang}_${size}_${i + 1}.jpg`; fs.writeFileSync(path.join(OUTPUT, name), b); files.push({ size, slide: i + 1, url: '/output/' + name }); });
+  }
+  return files;
+}
+// Readable Arabic name of a changed part, shown to the client (never a technical path).
+function qaLabel(k) {
+  const slide = { q: 'الشريحة 1', a: 'الشريحة 2', b: 'الشريحة 3', end: 'الشريحة 4' }[k.split(/[.[]/)[0]];
+  const m = k.match(/rows\[(\d+)\]\[(\d)\]/);
+  if (m) return `${slide}، الصف ${m[1]}، ${m[2] === '1' ? 'النص' : 'القيمة'}`;
+  const f = { badge: 'الشارة', title: 'العنوان', intro: 'التمهيد', kicker: 'الكلمة العليا', line: 'السطر الأخير' }[k.split('.').pop()];
+  return slide && f ? `${slide}، ${f}` : k;
+}
+const qaFields = (x) => ({ q: x.q, a: x.a, b: x.b, end: x.end });
+function leaves(o, pre = '', out = {}) {
+  if (Array.isArray(o)) o.forEach((v, i) => leaves(v, `${pre}[${i + 1}]`, out));
+  else if (o && typeof o === 'object') for (const k of Object.keys(o)) leaves(o[k], pre ? `${pre}.${k}` : k, out);
+  else out[pre] = o;
+  return out;
+}
+
+async function createQaDraft(a) {
+  const photo = String(a.photo || '');
+  const data = qa.normalise({ lang: a.lang, photo: photoData(photo), ...qaFields(a) });
+  const caption = clean(a.caption, LIM.caption, 'caption');
+  const did = crypto.randomBytes(6).toString('hex'); const now = new Date().toISOString();
+  const d = store.upsertDraft({
+    id: did, createdAt: now, updatedAt: now, status: 'pending', source: 'assistant', style: 'qa',
+    assistant: { photo, title: data.q.title, sub: '' }, qa: qaFields(data), offer: { to: { name: data.q.title, code: '' } }, langs: [data.lang], texts: {},
+    versions: [{ lang: data.lang, caption, aiWritten: true, files: await renderQaFiles(did, data) }],
+  });
+  return { draftId: d.id, slides: 4, status: 'pending (not published, not scheduled)' };
+}
+
+/** Change only the given parts (q, a, b, end, caption); the rest and the template stay as they are. */
+async function editQaDraft(a) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant' || !d.qa) throw new Error('question-and-answer draft not found');
+  if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
+  const lang = d.langs[0];
+  const next = JSON.parse(JSON.stringify(d.qa));
+  for (const k of ['q', 'a', 'b', 'end']) if (a[k] && typeof a[k] === 'object') next[k] = { ...next[k], ...a[k] };
+  const data = qa.normalise({ lang, photo: photoData(d.assistant.photo), ...next });
+  const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
+  const A = leaves(d.qa), B = leaves(qaFields(data));
+  const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: qaLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
+  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (!changed.length) return { draftId: d.id, changed: [] };
+  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderQaFiles(d.id, data);
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
+  d.qa = qaFields(data); d.assistant = { ...d.assistant, title: data.q.title }; d.offer = { to: { name: data.q.title, code: '' } };
+  d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
   store.upsertDraft(d);
   return { draftId: d.id, changed };
 }
@@ -199,6 +261,8 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'create_qa_draft', description: 'Tuesday/Sunday question-and-answer post, fixed 4-slide template: 1 photo + question, 2 answer table, 3 careful table, 4 closing. Saves a PENDING draft, never publishes. Only after the client agreed on all texts and the photo. Facts must be checked.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, q: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge','title'] }, a: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, intro: { type: 'string', description: 'optional, max 140' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, b: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, end: { type: 'object', properties: { kicker: { type: 'string', description: 'optional, max 20, e.g. tomorrow' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80, WhatsApp line' } }, required: ['title','line'] }, caption: { type: 'string' } }, required: ['lang', 'photo', 'q', 'a', 'b', 'end', 'caption'] } },
+  { name: 'edit_qa_draft', description: 'Change ONLY what the client asked in a pending question-and-answer draft. Give only the parts to change (q, a, b, end, caption); a part replaces only the keys given; to change one row give the whole rows array of that slide with only that row changed. If a text is too long the tool refuses: tell the client and propose a shorter wording, never cut silently.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, q: { type: 'object' }, a: { type: 'object' }, b: { type: 'object' }, end: { type: 'object' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'propose_rule', description: 'Propose ONE short learned rule from repeated client corrections or rejections. It is shown to the client with yes/no; it applies only after he approves. Never for red lines or constitution changes.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'the rule, short, in Arabic' }, why: { type: 'string', description: 'which repeated decisions it comes from, in Arabic' } }, required: ['text', 'why'] } },
   { name: 'propose_time', description: 'Write a PROPOSED publishing time into a draft (Germany local time, YYYY-MM-DDTHH:MM, constitution section 5). It is pre-filled in the preview; only the client schedules. Max 6 months ahead.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, at: { type: 'string' } }, required: ['draftId', 'at'] } },
   { name: 'draft_status', description: 'Read the state of your drafts: pending / approved / rejected, scheduled and published platforms. Check before editing or talking about a draft.', parameters: { type: 'object', properties: { draftId: { type: 'string' } } } },
@@ -222,9 +286,11 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'create_qa_draft') return createQaDraft(args || {});
+  if (name === 'edit_qa_draft') return editQaDraft(args || {});
   if (name === 'create_draft') return createDraft(args || {});
   if (name === 'edit_draft') return editDraft(args || {});
   throw new Error('unknown tool');
 }
 
-module.exports = { rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

@@ -18,9 +18,10 @@ const MAX_MSG = 4000;          // characters per client message
 const HISTORY = 40;            // messages sent to the model
 
 const stepNote = () => [
-  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule.',
+  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
   `Today is ${new Date().toISOString().slice(0, 10)}. After create_draft, propose a time with propose_time (constitution section 5).`,
-  'Use draft_status before editing a draft or saying anything about its state. TikTok is never published from the app.',
+  'Use the client\'s texts EXACTLY as given (badges included); never reword them. If the photo he asked for does not exist in list_photos, say so and ask, never pick another one silently.',
+    'Use draft_status before editing a draft or saying anything about its state. TikTok is never published from the app.',
   'Photos: library first (list_photos). For a completely NEW image follow constitution 9a exactly:',
   '3 scene ideas -> client picks -> Arabic description of what will and will NOT appear (incl. dark',
   'empty top for the logo and bottom for the headline) -> his approval -> generate_images. Then he picks',

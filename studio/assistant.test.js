@@ -101,3 +101,14 @@ test('assistant memory: rules apply only after approval; decisions recorded', ()
     assert.throws(() => mem.record('hack', {}), /bad kind/);
   } finally { if (backup) fs.writeFileSync(mem.FILE, backup); else fs.rmSync(mem.FILE, { force: true }); }
 });
+
+test('question-and-answer template: limits enforced, nothing cut', () => {
+  const qa = require('./qa-render');
+  const base = { lang: 'ar', photo: 'data:image/jpeg;base64,AAAA', q: { badge: 'سؤال', title: 'سؤال؟' },
+    a: { badge: 'الجواب', title: 'نعم', rows: [['أ', '1'], ['ب', '2']] }, b: { badge: 'انتبه', title: 'متى؟', rows: [['أ', '1'], ['ب', '2']] }, end: { title: 'غدًا', line: 'واتس اب' } };
+  assert.ok(qa.slideHtml(base, 2, 'portrait').includes('الجواب'));
+  assert.throws(() => qa.normalise({ ...base, q: { badge: 'x', title: 'س'.repeat(71) } }), /too long/);
+  assert.throws(() => qa.normalise({ ...base, a: { ...base.a, rows: [['أ', '1']] } }), /2 to 4 rows/);
+  assert.throws(() => qa.normalise({ ...base, a: { ...base.a, rows: [1, 2, 3, 4, 5].map(() => ['أ', '1']) } }), /2 to 4 rows/);
+  assert.ok(!qa.slideHtml({ ...base, q: { badge: '<b>', title: '<script>' } }, 1, 'square').includes('<script>'));
+});
