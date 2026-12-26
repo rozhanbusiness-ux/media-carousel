@@ -836,3 +836,24 @@ native check). Next campaign to plan: Yazidi New Year 15 Apr 2027.
 TikTok: production rejected; posted via TikTok's own web scheduler (see section above).
 January offer hook (German) still open: client rejected "Neues Jahr, alte Heimat." and the
 first alternatives; no choice made.
+
+## NEW DIRECTION - in-app assistant (2026-12-25/26) - READ FIRST, supersedes "NEXT SESSION" above
+Client: the app must not depend on Claude making photos/texts in code. An AI assistant chat INSIDE
+the app does the work through the app's tools; the app renders, stores, schedules, publishes.
+- Constitution: studio/assistant/CONSTITUTION.md (approved; system instruction of every request).
+  Includes 4a captions/hashtags (#MediaTravel), 9a preview/edit/new-image rules, overlapping
+  campaigns (Newroz 1 Feb-21 Mar, Yezidi New Year 22 Mar-14 Apr 2027), AA warnings = client decides.
+- Method (promised): client describes -> phone mockups -> no code before "this is what's in my
+  head" -> record here -> compare result with mockups after each step.
+- Approved mockups: chat, draft card in the chat, preview before approval (approve+schedule only
+  there), ideas before a new image, learning proposal card.
+- Build order (approved 2026-12-26): assistant steps first (1 chat - done 17052a2; 2 draft +
+  preview; 3 new image with ideas first; 4 approve/schedule from preview; 5 memory + learning),
+  then the four fixed-week templates one by one (Thu destination, Fri package, Tue/Sun Q&A, Sat),
+  each shown in all sizes/languages first, then campaigns via the assistant.
+- Template status: built = flight-simple (Mon/Wed), campaign template, greetings, Google post.
+  Approved only as mockups = Thu, Fri, Tue/Sun, Sat. Old package templates with hotel photos and
+  the "Magazin" format stay unused.
+- Model: gemini-3.8-flash (newest stable; Pro models only as preview). Env STUDIO_ASSISTANT_MODEL.
+- Open before deploy: own key STUDIO_ASSISTANT_KEY (client creates it, hidden input on the server,
+  when he is at the computer), small code change to read it, then backup + deploy.

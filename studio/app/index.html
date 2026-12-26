@@ -141,6 +141,7 @@ nav .logo{display:none}
 .msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
 .msg.u{align-self:flex-start;background:var(--gold);color:#111;border-bottom-left-radius:4px}
 .msg.a{align-self:flex-end;background:var(--card);border-bottom-right-radius:4px}
+.dcard{align-self:flex-end;width:86%;background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}.dcard img{width:100%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;background:#0006}.dcard .s{font-size:13px;color:var(--mute)}.dcard .big{margin:0}
 .chatin{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0;background:var(--bg,#0a1430)}
 .chatin textarea{flex:1;resize:none;border-radius:20px;border:1px solid #2c3d7a;background:var(--card);color:inherit;padding:11px 15px;font:15px system-ui,sans-serif;max-height:140px}
 .chatin button{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold);color:#111;font-size:19px;cursor:pointer}
@@ -952,15 +953,30 @@ async function renderKampagnen(msg) {
 
 // ---------------- Assistent (step 1: chat only) ----------------
 // Minimal, safe formatting for assistant replies: escape first, then **bold**, ### headings, --- lines.
-const md = (t) => esc(t).replace(/^\s*&gt;\s?/gm, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/^#{1,4}\s*(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{3,}/g, '\n\n').trim();
+const md = (t) => esc(t).replace(/^\s*&gt;\s?/gm, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/^#{1,4}\s+(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{3,}/g, '\n\n').trim();
+const FIELD = { title: 'العنوان على الصورة', sub: 'السطر تحت العنوان', caption: 'النص تحت المنشور' };
+function draftCard(x) {
+  const ch = (x.changed || []).map((c) => `<div class="s">✎ ${esc(FIELD[c.field] || c.field)}: «${esc(c.from)}» ← «${esc(c.to)}»</div>`).join('');
+  return `<div class="dcard" data-d="${esc(x.draftId)}"><img loading="lazy" data-src="${esc(x.draftId)}" alt="">${ch}${x.changed ? '<div class="s">لا شيء غيره.</div>' : ''}<button class="big">👁 المعاينة والاعتماد</button></div>`;
+}
+async function fillCards() {
+  const imgs = document.querySelectorAll('.dcard img[data-src]'); if (!imgs.length) return;
+  let ds = []; try { ds = await api('/api/studio/drafts'); } catch { return; }
+  for (const im of imgs) {
+    const d = ds.find((y) => y.id === im.dataset.src); const v = d && (d.versions || [])[0];
+    const f = v && (v.files.find((z) => z.size === 'portrait') || v.files[0]);
+    if (f) im.src = f.url + '?v=' + encodeURIComponent(d.updatedAt || ''); else im.replaceWith(Object.assign(document.createElement('div'), { className: 's', textContent: 'المسودة لم تعد موجودة.' }));
+  }
+}
 async function renderAssistent() {
   const m = $('#main');
   m.innerHTML = '<div dir="rtl"><h1>المساعد</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="اكتب رسالتك…"></textarea><button id="chatGo">➤</button></div></div>';
   const box = $('#chat');
   const paint = (list) => {
-    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>`).join('')
+    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.drafts || []).map(draftCard).join('')).join('')
       : '<div class="msg a">أهلًا، أنا مساعد الاستوديو. أكتب لك الأفكار والنصوص والخطط. صنع الصور والمنشورات يأتي في الخطوة التالية.</div>';
     window.scrollTo(0, document.body.scrollHeight);
+    fillCards();
   };
   let list = [];
   try { list = (await api('/api/studio/assistant/messages')).messages; } catch (e) { box.innerHTML = `<div class="msg a">${esc(e.message)}</div>`; }
@@ -975,6 +991,7 @@ async function renderAssistent() {
     go.disabled = false; tx.focus();
   };
   go.onclick = sendIt;
+  box.onclick = (e) => { const c = e.target.closest('.dcard button'); if (c) location.hash = 'post/' + c.closest('.dcard').dataset.d; };
   tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); } };
 }
 // ---------------- Mehr ----------------
