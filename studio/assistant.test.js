@@ -187,3 +187,19 @@ test('flight carousel: client prices only, 2-6 offers, no repeat', async () => {
   await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: true, offers: [o('Erbil', 'EBL')] }), /2-6/);
   await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: true, offers: [o('Erbil', 'EBL'), o('Erbil', 'EBL')] }), /repeated/);
 });
+
+test('assistant: falls back to the stable model when the main model fails', async () => {
+  const backup = fs.existsSync(a.FILE) ? fs.readFileSync(a.FILE) : null;
+  const key = config.STUDIO_ASSISTANT_KEY; config.STUDIO_ASSISTANT_KEY = 'test';
+  try {
+    a.clear();
+    const urls = [];
+    const fake = async (url) => { urls.push(url); return urls.length === 1 ? { ok: false, status: 404 } : { ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'ok' }] } }] }) }; };
+    const r = await a.send('مرحبا', fake);
+    assert.equal(r.reply, 'ok');
+    assert.match(urls[0], /gemini-3\.1-pro-preview/); assert.match(urls[1], /gemini-3\.8-flash/);
+  } finally {
+    config.STUDIO_ASSISTANT_KEY = key;
+    if (backup) fs.writeFileSync(a.FILE, backup); else fs.rmSync(a.FILE, { force: true });
+  }
+});

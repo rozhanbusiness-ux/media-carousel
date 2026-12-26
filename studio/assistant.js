@@ -11,7 +11,10 @@ const config = require('../config');
 const tools = require('./assistant-tools');
 const memory = require('./assistant-memory');
 
-const MODEL = process.env.STUDIO_ASSISTANT_MODEL || 'gemini-3.8-flash';
+// Strongest text model available (client 2026-12-26). It is a preview model, so when it fails or
+// disappears the stable FALLBACK answers instead and the client sees no error.
+const MODEL = process.env.STUDIO_ASSISTANT_MODEL || 'gemini-3.1-pro-preview';
+const FALLBACK = 'gemini-3.8-flash';
 const CONSTITUTION = path.join(__dirname, 'assistant', 'CONSTITUTION.md');
 const FILE = path.join(__dirname, '..', 'cache', 'assistant-chat.json');
 const MAX_MSG = 4000;          // characters per client message
@@ -73,12 +76,15 @@ async function send(text, fetchImpl = fetch) {
   const plansOut = [];
   let reply = '';
   for (let round = 0; round < 8; round++) {
-    const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
+    const ask = (model) => fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.STUDIO_ASSISTANT_KEY },
       body: JSON.stringify({ systemInstruction: system, contents, tools: [{ functionDeclarations: tools.DECLS }], generationConfig: { maxOutputTokens: 16384 } }),
-      signal: AbortSignal.timeout(90000),
+      signal: AbortSignal.timeout(120000),
     });
+    let res;
+    try { res = await ask(MODEL); } catch (e) { res = { ok: false, status: 'timeout' }; }
+    if (!res.ok && MODEL !== FALLBACK) { console.error('studio assistant: model', MODEL, 'HTTP', res.status, '- using', FALLBACK); res = await ask(FALLBACK); }
     if (!res.ok) { console.error('studio assistant: HTTP', res.status); throw Object.assign(new Error('KI nicht erreichbar'), { status: 502 }); }
     const json = await res.json();
     const content = json?.candidates?.[0]?.content || { parts: [] };
