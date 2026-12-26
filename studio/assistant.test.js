@@ -160,3 +160,20 @@ test('web_search: validates the query, returns answer and sources, reports missi
   const none = async () => ({ ok: true, json: async () => ({ candidates: [{ content: { parts: [{ text: 'A' }] } }] }) });
   assert.match((await webSearch({ query: 'ohne Quellen' }, none)).note, /NO SOURCES/);
 });
+
+test('quarter plan: propose validates, edit changes only asked days, approve by client only', () => {
+  const plans = require('./assistant-plans');
+  const fs = require('fs'); const bak = fs.existsSync(plans.FILE) ? fs.readFileSync(plans.FILE) : null;
+  try {
+    const wk = { mon: 'a', tue: 'b', wed: 'c', thu: 'd', fri: 'e', sat: 'f', sun: 'g' };
+    assert.throws(() => plans.propose({ quarter: '2027-Q2', start: '2027-04-06', weeks: [wk] }), /Monday/);
+    assert.throws(() => plans.propose({ quarter: '2027-Q2', start: '2027-04-05', weeks: [{ ...wk, thu: 'x'.repeat(81) }] }), /too long/);
+    const p = plans.propose({ quarter: '2027-Q2', start: '2027-04-05', weeks: [wk, wk], campaigns: [{ name: 'Ostern', from: '2027-03-22', to: '2027-04-03' }] });
+    assert.equal(p.weeks[1].from, '2027-04-12'); assert.equal(p.weeks[0].days.fri.kind, 'packages');
+    const r = plans.edit({ planId: p.id, changes: [{ week: 1, day: 'thu', topic: 'Istanbul' }] });
+    assert.deepEqual(r.changed, [{ week: 1, day: 'thu', from: 'd', to: 'Istanbul' }]);
+    assert.equal(r.plan.weeks[1].days.thu.topic, 'd');
+    assert.equal(plans.approve(p.id).status, 'approved');
+    assert.throws(() => plans.edit({ planId: p.id, changes: [{ week: 1, day: 'thu', topic: 'x' }] }), /only a proposed/);
+  } finally { if (bak) fs.writeFileSync(plans.FILE, bak); else fs.rmSync(plans.FILE, { force: true }); }
+});

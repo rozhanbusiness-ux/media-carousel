@@ -32,6 +32,7 @@ h2{font-size:15px;margin:18px 0 8px;color:var(--mute);font-weight:700;letter-spa
 .pill{display:inline-block;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:700;margin-left:4px}
 .red{background:#4d1622;color:var(--red)}.grn{background:#143826;color:var(--grn)}.yel{background:#463a12;color:var(--yel)}
 .empty{background:var(--card);border-radius:14px;padding:14px;color:var(--mute);font-size:14px}
+.dcard.plan{border:1px solid var(--gold)}.qwk{background:var(--card);border-radius:14px;padding:10px 12px;margin-bottom:8px}.qwk summary{cursor:pointer;color:var(--gold)}.prow{display:flex;gap:8px;align-items:center;padding:6px 0;border-top:1px solid var(--card2);font-size:14px;line-height:1.35}.prow>span[dir]{flex:1}.pd{width:52px;flex:none;color:var(--mute)}.pchip{font-size:11px;padding:2px 8px;border-radius:20px;background:var(--card2);color:var(--mute);margin-right:auto;white-space:nowrap}.camp{background:#2a1f4d;border-radius:10px;padding:6px 8px;font-size:13px;margin-top:6px}
 .soon{background:var(--card);border-radius:14px;padding:18px;color:var(--mute)}
 .soon a{color:var(--gold)}
 .way{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:var(--card);color:var(--ink);border:0;border-radius:16px;padding:16px;margin-bottom:10px;cursor:pointer;font:inherit}
@@ -968,6 +969,31 @@ async function renderKampagnen(msg) {
 // Minimal, safe formatting for assistant replies: escape first, then **bold**, ### headings, --- lines.
 const md = (t) => esc(String(t).replace(/\s*\[photo:[^\]]*\]/g, '')).replace(/^\s*&gt;\s?/gm, '').replace(/^\s*-{3,}\s*$/gm, '').replace(/^#{1,4}\s+(.+)$/gm, '<b>$1</b>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n{3,}/g, '\n\n').trim();
 const FIELD = { title: 'العنوان على الصورة', sub: 'السطر تحت العنوان', caption: 'النص تحت المنشور' };
+const PDAY = { mon: 'اثنين', tue: 'ثلاثاء', wed: 'أربعاء', thu: 'خميس', fri: 'جمعة', sat: 'سبت', sun: 'أحد' };
+const PKIND = { flight: 'طيران', qa: 'سؤال', destination: 'وجهة', packages: 'عروض', engagement: 'تفاعل' };
+const PSTAT = { proposed: 'مقترح · بانتظار اعتمادك', approved: '✓ معتمدة', replaced: 'استُبدلت بخطة أحدث' };
+function planCard(x) {
+  const ch = (x.changed || []).map((c) => `<div class="s">✎ ${esc(c.field)}: «${esc(c.from)}» ← «${esc(c.to)}»</div>`).join('');
+  return `<div class="dcard plan" data-p="${esc(x.planId)}"><b>📋 خطة الربع</b>${ch}${x.changed ? '<div class="s">لا شيء غيره.</div>' : ''}<button class="big">👁 عرض الخطة</button></div>`;
+}
+async function renderPlan(id) {
+  const m = $('#main');
+  m.innerHTML = '<div dir="rtl"><h1>خطة الربع</h1><div class="empty">…</div></div>';
+  let p; try { p = await api('/api/studio/assistant/plans/' + id); } catch (e) { m.innerHTML = `<div dir="rtl"><h1>خطة الربع</h1><div class="empty">${esc(e.message)}</div></div>`; return; }
+  const fmt = (d) => d.slice(8, 10) + '.' + d.slice(5, 7);
+  const camp = (w) => p.campaigns.filter((c) => c.from <= w.to && c.to >= w.from).map((c) => `<div class="camp">🎉 ${esc(c.name)} (<span dir="ltr">${fmt(c.from)}–${fmt(c.to)}</span>)${c.note ? ' · ' + esc(c.note) : ''}</div>`).join('');
+  const weeks = p.weeks.map((w, i) => `<details class="qwk"${i === 0 ? ' open' : ''}><summary><b>الأسبوع ${w.n} · <span dir="ltr">${fmt(w.from)}–${fmt(w.to)}</span></b></summary>${Object.entries(w.days).map(([k, d]) => `<div class="prow"><span class="pd">${PDAY[k]}</span><span dir="auto">${esc(d.topic)}</span><span class="pchip">${PKIND[d.kind]}</span></div>`).join('')}${camp(w)}</details>`).join('');
+  const src = p.sources.length ? `<details class="qwk"><summary class="s">المصادر (${p.sources.length})</summary>${p.sources.map((x) => `<div class="s" dir="auto">${esc(x)}</div>`).join('')}</details>` : '';
+  m.innerHTML = `<div dir="rtl"><h1>خطة ${esc(p.quarter)}</h1><div class="s">${PSTAT[p.status] || ''} · ${p.weeks.length} أسبوعًا · ${p.weeks.length * 7} منشورًا · ${p.campaigns.length} حملات</div>${p.note ? `<div class="empty" dir="auto">${esc(p.note)}</div>` : ''}${weeks}${src}
+    ${p.status === 'proposed' ? '<button class="big" id="pOk">✓ اعتماد الخطة</button>' : ''}<button class="sec" id="pBack">💬 ${p.status === 'proposed' ? 'اطلب تعديلًا من المساعد' : 'العودة إلى المساعد'}</button></div>`;
+  $('#pBack').onclick = () => { location.hash = 'assistent'; };
+  const ok = $('#pOk');
+  if (ok) ok.onclick = async () => {
+    if (!confirm('اعتماد هذه الخطة؟ لا يُنشر شيء تلقائيًّا؛ كل منشور يصلك للمعاينة والاعتماد.')) return;
+    ok.disabled = true;
+    try { await api('/api/studio/assistant/plans/' + id + '/approve', { method: 'POST' }); renderPlan(id); } catch (e) { ok.disabled = false; ok.textContent = 'خطأ: ' + e.message; }
+  };
+}
 function draftCard(x) {
   const ch = (x.changed || []).map((c) => `<div class="s">✎ ${esc(FIELD[c.field] || c.field)}: «${esc(c.from)}» ← «${esc(c.to)}»</div>`).join('');
   return `<div class="dcard" data-d="${esc(x.draftId)}"><img loading="lazy" data-src="${esc(x.draftId)}" alt="">${ch}${x.changed ? '<div class="s">لا شيء غيره.</div>' : ''}<button class="big">👁 المعاينة والاعتماد</button></div>`;
@@ -986,7 +1012,7 @@ async function renderAssistent() {
   m.innerHTML = '<div dir="rtl"><h1>المساعد</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="اكتب رسالتك…"></textarea><button id="chatGo">➤</button></div></div>';
   const box = $('#chat');
   const paint = (list) => {
-    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ اختيار الصورة ${i + 1}</button><button class="sec" data-rej="1">✕ رفض مع السبب</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('') + (x.rules || []).map((r) => `<div class="dcard rule" data-r="${esc(r.id || r)}"><div class="s">💡 اقتراح قاعدة جديدة:</div><div><b>${esc(r.text || '')}</b></div><div class="s">هل أحفظها؟ لا تُطبَّق إلا بموافقتك.</div><div class="row2"><button class="big" data-ok="1">نعم، احفظها</button><button class="sec" data-ok="0">لا</button></div></div>`).join('')).join('')
+    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ اختيار الصورة ${i + 1}</button><button class="sec" data-rej="1">✕ رفض مع السبب</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('') + (x.plans || []).map(planCard).join('') + (x.rules || []).map((r) => `<div class="dcard rule" data-r="${esc(r.id || r)}"><div class="s">💡 اقتراح قاعدة جديدة:</div><div><b>${esc(r.text || '')}</b></div><div class="s">هل أحفظها؟ لا تُطبَّق إلا بموافقتك.</div><div class="row2"><button class="big" data-ok="1">نعم، احفظها</button><button class="sec" data-ok="0">لا</button></div></div>`).join('')).join('')
       : '<div class="msg a">أهلًا، أنا مساعد الاستوديو. أكتب لك الأفكار والنصوص والخطط. صنع الصور والمنشورات يأتي في الخطوة التالية.</div>';
     window.scrollTo(0, document.body.scrollHeight);
     fillCards();
@@ -1020,6 +1046,7 @@ async function renderAssistent() {
       return;
     }
     if (card.dataset.d) { location.hash = 'post/' + card.dataset.d; return; }
+    if (card.dataset.p) { location.hash = 'plan/' + card.dataset.p; return; }
     if (go.disabled) return;
     c.disabled = true; c.textContent = '…';
     try {
@@ -1404,6 +1431,12 @@ function show(tab) {
     if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
     $('#main').onkeydown = null;
     return renderPost(pm[1]);
+  }
+  const pl = /^plan\/([a-f0-9]+)$/.exec(tab || '');
+  if (pl) {
+    for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === 'assistent');
+    $('#main').onclick = null; $('#main').onkeydown = null;
+    return renderPlan(pl[1]);
   }
   if (!TABS[tab]) tab = 'start';
   for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['kampagnen', 'konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));

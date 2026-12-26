@@ -453,6 +453,10 @@ module.exports = function mountStudio(app) {
     try { res.json(require('./assistant-tools').rejectCandidate(req.params.id, (req.body || {}).reason)); }
     catch (e) { res.status(e.message === 'not found' ? 404 : 400).json({ error: e.message }); }
   });
+  router.get('/assistant/plans/:id', (req, res) => { const p = require('./assistant-plans').get(req.params.id); if (!p) return res.status(404).json({ error: 'Plan nicht gefunden' }); res.json(p); });
+  router.post('/assistant/plans/:id/approve', (req, res) => {
+    try { res.json(require('./assistant-plans').approve(req.params.id)); } catch (e) { res.status(e.status || 400).json({ error: e.message }); }
+  });
   router.get('/assistant/memory', (req, res) => res.json(require('./assistant-memory').list()));
   router.post('/assistant/rules/:id', (req, res) => {
     try { res.json(require('./assistant-memory').decideRule(req.params.id, (req.body || {}).approve === true)); }

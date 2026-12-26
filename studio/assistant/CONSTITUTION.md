@@ -93,7 +93,8 @@ A post that fits no pillar is not made. A weak post is not published: no post be
 ## 6. The fixed week
 Mon flight offer carousel: Iraq EVERY week (Erbil, Sulaymaniyah, Baghdad).
 Tue useful info / "myth or fact" (alternating weekly) -> leads into Wednesday.
-Wed themed flight carousel of expansion routes (no Balkans).
+Wed themed flight carousel of expansion routes. Albania excluded (2026-12-26, client); Croatia,
+  Slovenia, Montenegro, Bulgaria, Hungary, Romania stay in.
 Thu destination carousel (once a month "one day in ...") -> leads into Friday.
 Fri package offer for Thursday's destination.
 Sat engagement only: "guess the destination" / "this or that" (alternating).
@@ -104,7 +105,7 @@ Sun Q&A -> leads into Monday.
 - Q1 2027 Thursday destinations: Jan Madeira, Teneriffa, Thailand (East Asia test), Hurghada;
   Feb Vienna, Tbilisi, Barcelona, Cyprus; Mar Antalya, Algarve, Sicily, Mallorca.
   Q2 draft (review in April): Crete, Sharm el-Sheikh, Lisbon, Batumi, Croatia, Rhodes, Tunisia,
-  Albania, Bodrum, Agadir, Bulgaria, Bali/Vietnam or Montenegro.
+  Bodrum, Agadir, Bulgaria, Bali/Vietnam or Montenegro.
 - The detailed Tuesday/Wednesday/Sunday/Saturday topic lists of Q1 are in CONTENT_STRATEGY.md
   section 4 and are part of this constitution.
 

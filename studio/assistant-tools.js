@@ -399,6 +399,20 @@ async function webSearch(a, fetchImpl = fetch) {
   return { answer, sources, note: sources.length ? 'cite the source names to the client' : 'NO SOURCES returned - tell the client it is unverified' };
 }
 
+// ---- Quarter plan (studio/assistant-plans.js) ----
+const plans = require('./assistant-plans');
+const DAY_AR = { mon: 'الاثنين', tue: 'الثلاثاء', wed: 'الأربعاء', thu: 'الخميس', fri: 'الجمعة', sat: 'السبت', sun: 'الأحد', campaigns: 'الحملات' };
+function proposePlan(a) { const p = plans.propose(a || {}); return { ...plans.summary(p), status: 'proposed - the client reviews it on the plan screen and approves it himself; no post is made' }; }
+function editPlan(a) {
+  const r = plans.edit(a || {});
+  return { ...plans.summary(r.plan), changed: r.changed.map((c) => ({ field: c.week ? `الأسبوع ${c.week}، ${DAY_AR[c.day]}` : DAY_AR[c.day], from: c.from, to: c.to })) };
+}
+function getPlan(a) {
+  const p = a && a.planId ? plans.get(String(a.planId)) : plans.list().filter((x) => x.status === 'approved').pop();
+  if (!p) throw new Error('no plan found');
+  return p;
+}
+
 let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
@@ -482,6 +496,9 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'propose_plan', description: 'Propose a quarter content plan: one short topic per day for every week (fixed week: mon flight offer, tue question-answer, wed flight offer, thu destination, fri package offers, sat engagement guess/this-or-that, sun question-answer), plus campaigns. Check holidays, feast dates and Foreign Office advice with web_search first and list the sources. Do not repeat Q1 topics. Offer days only name the theme; prices come from the client on the day. Monday and Wednesday topics ALWAYS start with the words for flight offers in the chat language (ar "عروض طيران:", de "Flugangebote:", ckb in Badini), never "trips" or "holidays", e.g. "عروض طيران: أربيل والسليمانية وبغداد". The client approves on the plan screen himself. Makes no posts.', parameters: { type: 'object', properties: { quarter: { type: 'string', description: 'e.g. 2027-Q2' }, start: { type: 'string', description: 'Monday of week 1, YYYY-MM-DD' }, weeks: { type: 'array', minItems: 1, maxItems: 14, items: { type: 'object', properties: { mon: { type: 'string' }, tue: { type: 'string' }, wed: { type: 'string' }, thu: { type: 'string' }, fri: { type: 'string' }, sat: { type: 'string' }, sun: { type: 'string' } }, required: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, description: 'topics max 80 characters, in the client\'s chat language' }, campaigns: { type: 'array', items: { type: 'object', properties: { name: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, note: { type: 'string' } }, required: ['name', 'from', 'to'] } }, sources: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } }, required: ['quarter', 'start', 'weeks'] } },
+  { name: 'edit_plan', description: 'Change ONLY what the client asked in a PROPOSED plan: changes [{week, day mon..sun, topic}] and optionally the full campaigns list. If a Thursday destination changes, tell the client the Friday packages of that week may need to follow and change it only if he agrees.', parameters: { type: 'object', properties: { planId: { type: 'string' }, changes: { type: 'array', items: { type: 'object', properties: { week: { type: 'integer' }, day: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, topic: { type: 'string' } }, required: ['week', 'day', 'topic'] } }, campaigns: { type: 'array', items: { type: 'object' } } }, required: ['planId'] } },
+  { name: 'get_plan', description: 'Read a plan (default: the latest APPROVED one) to make the content drafts (tue, thu, sat, sun) from it. Offer posts (mon, wed, fri) are made only when the client gives prices, usually the same day or the day before.', parameters: { type: 'object', properties: { planId: { type: 'string' } } } },
   { name: 'web_search', description: 'Search the web (Google) for CURRENT facts: Foreign Office (Auswaertiges Amt) travel advice, German school holidays per state, feast dates, destination facts, entry rules. Returns an answer with sources. Always use it before stating such facts; tell the client the source; if it returns no sources, say the fact is unverified. For travel advice say whether the official Auswaertiges Amt site is among the sources; if not, tell the client to confirm it there.', parameters: { type: 'object', properties: { query: { type: 'string', description: 'one precise question, 5-300 characters' } }, required: ['query'] } },
   { name: 'create_sat_draft', description: 'Saturday engagement post, ONE slide. kind guess: one photo of the place with NO names, signs or readable text, the answer is never on the post (it comes the next day in a story or pinned comment). kind choice (this or that): exactly 2 photos, each with a short label, and the question. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, kind: { type: 'string', enum: ['guess', 'choice'] }, photo: { type: 'string', description: 'guess only' }, options: { type: 'array', minItems: 2, maxItems: 2, items: { type: 'object', properties: { photo: { type: 'string' }, label: { type: 'string', description: 'max 22' } } }, description: 'choice only' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'the question, max 70' }, line: { type: 'string', description: 'max 90, e.g. answer in the comments' }, caption: { type: 'string' } }, required: ['lang', 'kind', 'badge', 'title', 'line', 'caption'] } },
   { name: 'edit_sat_draft', description: 'Change ONLY what the client asked in a pending Saturday draft: badge, title, line, photo (guess), options as an array where untouched options are {} (choice), caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, badge: { type: 'string' }, title: { type: 'string' }, line: { type: 'string' }, photo: { type: 'string' }, options: { type: 'array', items: { type: 'object' } }, caption: { type: 'string' } }, required: ['draftId'] } },
@@ -520,6 +537,9 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'propose_plan') return proposePlan(args);
+  if (name === 'edit_plan') return editPlan(args);
+  if (name === 'get_plan') return getPlan(args);
   if (name === 'web_search') return webSearch(args || {});
   if (name === 'create_sat_draft') return createSatDraft(args || {});
   if (name === 'edit_sat_draft') return editSatDraft(args || {});
@@ -534,4 +554,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { webSearch, createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { proposePlan, editPlan, getPlan, webSearch, createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

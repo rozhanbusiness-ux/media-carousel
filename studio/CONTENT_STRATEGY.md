@@ -83,15 +83,17 @@ confident.
   Antalya, Algarve, Sicily, Mallorca; 13th Thursday "one day in ..." (one of these). Excluded:
   Duhok/Amedi, Amman/Petra. Focus Europe, some Middle East, East Asia as a test. No food topics.
 - Q2 draft (review in April with the numbers): Apr Crete, Sharm el-Sheikh, Lisbon, Batumi; May
-  Croatia, Rhodes, Tunisia, Albania; Jun Bodrum, Agadir, Bulgaria, Bali or Vietnam only if the
-  Thailand test worked (else Montenegro). Check Albania, Tunisia, Bulgaria in the partner portal.
+  Croatia, Rhodes, Tunisia; Jun Bodrum, Agadir, Bulgaria, Bali or Vietnam only if the
+  Thailand test worked (else Montenegro). Check Tunisia, Bulgaria in the partner portal.
+  (2026-12-26, client: Albania excluded everywhere; Croatia, Slovenia, Montenegro, Bulgaria,
+  Hungary, Romania stay in and enter the plan.)
 - Flight offers (2026-12-23, client): flights are always a CAROUSEL with several offers, never a
   single offer. Erbil is the main route. Turkish cities are transit only, not sold. Airlines used
   (internal only, never named in posts): Fly Erbil, Eurowings, Pegasus, AnadoluJet.
   Monday = Iraq carousel EVERY week (Erbil, Sulaymaniyah, Baghdad), lead-in Sunday Q&A about the
   Iraq trip and the transit (transit in Istanbul, baggage through-check, entry with a German
   passport, children, baggage rules, airport arrival time).
-  Wednesday = themed carousel of expansion routes (Balkans excluded), lead-in Tuesday:
+  Wednesday = themed carousel of expansion routes (Albania excluded; other Balkan countries stay in), lead-in Tuesday:
   wk1 myth "Tuesday is cheapest" (own experience) -> Europe cities (Rome, Paris, Amsterdam, Lisbon);
   wk2 visas Egypt/Morocco/Tunisia (Foreign Office) -> North Africa (Cairo, Tunis, Casablanca);
   wk3 stopover in Dubai/Doha (official sites) -> Gulf (Dubai, Abu Dhabi, Doha, Muscat);

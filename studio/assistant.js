@@ -27,7 +27,7 @@ function planText() {
 }
 
 const stepNote = () => [
-  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, web_search (current facts with sources), create_sat_draft, edit_sat_draft (Saturday guess / this-or-that), create_fri_draft, edit_fri_draft (Friday package offers), create_thu_draft, edit_thu_draft (Thursday destination carousel), create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
+  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, propose_plan, edit_plan, get_plan (quarter plan; before propose_plan check the Foreign Office advice of EVERY destination in it, Gulf states included, with web_search; after propose_plan reply SHORT (what you checked with sources, the main themes, open questions) and do not list the days in the chat, the client sees them on the plan screen; to change a plan use edit_plan with its id, never propose a new one unless asked; plan 3 months ahead, content posts can be made ahead from the approved plan, offer posts only with the client prices on the day), web_search (current facts with sources), create_sat_draft, edit_sat_draft (Saturday guess / this-or-that), create_fri_draft, edit_fri_draft (Friday package offers), create_thu_draft, edit_thu_draft (Thursday destination carousel), create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
   `Today is ${new Date().toISOString().slice(0, 10)}. After create_draft, propose a time with propose_time (constitution section 5).`,
   'Use the client\'s texts EXACTLY as given (badges included); never reword them. If the photo he asked for does not exist in list_photos, say so and ask, never pick another one silently.',
     'Use draft_status before editing a draft or saying anything about its state. TikTok is never published from the app.',
@@ -65,17 +65,18 @@ async function send(text, fetchImpl = fetch) {
   if (!config.GEMINI_API_KEY) throw Object.assign(new Error('Kein KI-Schlüssel'), { status: 503 });
   const list = load();
   list.push({ role: 'user', text, at: new Date().toISOString() });
-  const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') }] }));
+  const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') + (m.plans && m.plans.length ? `\n[plans: ${m.plans.map((d) => d.planId).join(', ')}]` : '') }] }));
   const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + planText() + '\n\n' + stepNote() + '\n\n' + memory.promptText() }] };
   const drafts = [];
   const cands = [];
   const rules = [];
+  const plansOut = [];
   let reply = '';
-  for (let round = 0; round < 5; round++) {
+  for (let round = 0; round < 8; round++) {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'x-goog-api-key': config.GEMINI_API_KEY },
-      body: JSON.stringify({ systemInstruction: system, contents, tools: [{ functionDeclarations: tools.DECLS }], generationConfig: { maxOutputTokens: 4096 } }),
+      body: JSON.stringify({ systemInstruction: system, contents, tools: [{ functionDeclarations: tools.DECLS }], generationConfig: { maxOutputTokens: 16384 } }),
       signal: AbortSignal.timeout(90000),
     });
     if (!res.ok) { console.error('studio assistant: HTTP', res.status); throw Object.assign(new Error('KI nicht erreichbar'), { status: 502 }); }
@@ -96,16 +97,17 @@ async function send(text, fetchImpl = fetch) {
         else if (response.changed) prev.changed = [...(prev.changed || []), ...response.changed];
       }
       if (response && response.candidates) cands.push(...response.candidates);
+      if (response && response.planId && !response.error) { const i = plansOut.findIndex((x) => x.planId === response.planId); const e = { planId: response.planId, changed: response.changed || null }; if (i < 0) plansOut.push(e); else plansOut[i] = { ...e, changed: [...(plansOut[i].changed || []), ...(response.changed || [])] }; }
       if (response && response.ruleId) rules.push({ id: response.ruleId, text: response.ruleText });
       answers.push({ functionResponse: { name: p.functionCall.name, response } });
     }
     contents.push({ role: 'user', parts: answers });
   }
-  reply = reply.replace(/\[drafts:[^\]]*\]/g, '').trim();
+  reply = reply.replace(/\[(drafts|plans):[^\]]*\]/g, '').trim();
   if (!reply && cands.length) reply = 'هذه الصور المقترحة. اختر واحدة.';
   if (!reply && drafts.length) reply = 'جهّزت المسودة. افتح المعاينة لتراها.';
   if (!reply) throw Object.assign(new Error('Leere KI-Antwort'), { status: 502 });
-  list.push({ role: 'assistant', text: reply, drafts, cands, rules, at: new Date().toISOString() });
+  list.push({ role: 'assistant', text: reply, drafts, cands, rules, plans: plansOut, at: new Date().toISOString() });
   save(list);
   return { reply, messages: list };
 }
