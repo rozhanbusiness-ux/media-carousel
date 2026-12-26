@@ -448,7 +448,8 @@ function deleteDraft(draft) {
 
 /** "Mehrere Angebote": one post with 2-6 offers (studio/bundle.js). */
 async function createBundleDraft({ kind, keys, style, theme, month = '', date = new Date(), langs = null }) {
-  return buildBundle({ kind, keys, style, theme, month, langs: langs || defaultLangs(date), date, liveOffers, queriesFor, choosePhoto });
+  // Offer carousels: all three languages (client 2026-12-26: Kurdish was missing); he picks which to post.
+  return buildBundle({ kind, keys, style, theme, month, langs: langs || ['de', 'ar', 'ckb'], date, liveOffers, queriesFor, choosePhoto });
 }
 
 module.exports = { createBundleDraft, createPickedDraft, offerChoices, createPackageDraft, saveToLibrary, deleteDraft, createDailyDraft, createManualDraft, regenerate, pickOffer };
