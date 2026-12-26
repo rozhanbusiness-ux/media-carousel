@@ -53,7 +53,8 @@ let aiJob = { running: false, error: null, done: 0, total: 0, id: null };
 module.exports = function mountStudio(app) {
   const router = express.Router();
 
-  router.get('/drafts', (req, res) => res.json(store.listDrafts().slice(0, 30)));
+  // ?all=1 for the archive (every post, newest first); the default list stays short.
+  router.get('/drafts', (req, res) => res.json(req.query.all === '1' ? store.listDrafts() : store.listDrafts().slice(0, 30)));
   router.get('/ai-status', (req, res) => res.json(require('./ai-status').get()));
   // Output format for the whole studio: 'story' (status/stories only) or 'feed' (+ square post).
   router.get('/format', (req, res) => res.json({ format: require('./format').get() }));

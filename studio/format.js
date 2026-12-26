@@ -23,7 +23,8 @@ function set(format) {
   return format;
 }
 
-/** Sizes to render now, story first (it is posted first). */
-const sizes = () => FORMATS[get()];
+/** Sizes to render: always the story AND the 4:5 post (client 2026-12-26: he chooses at
+ *  publishing whether to post the story only or the post too). The old setting is ignored. */
+const sizes = () => ['story', 'portrait'];
 
 module.exports = { get, set, sizes, FORMATS };

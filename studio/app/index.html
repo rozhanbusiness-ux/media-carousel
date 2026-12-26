@@ -139,6 +139,8 @@ nav .logo{display:none}
   nav button.on{background:var(--card)}
 }
 .chat{display:flex;flex-direction:column;gap:10px;padding-bottom:84px}
+[hidden]{display:none!important}
+.pcard{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:10px}.pcard>i{font-style:normal;font-size:24px}.pcard .x{flex:1}.pcard b{display:block}.pcard small{color:var(--mute)}.pcard button{width:auto;margin:0;padding:10px 14px}.pcard .sec{border:1px solid var(--mute)}.lk{color:var(--mute);font-size:13px}
 .msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
 .msg.u{align-self:flex-end;background:var(--gold);color:#111;border-bottom-right-radius:4px}
 .msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
@@ -599,24 +601,15 @@ async function renderPost(id, msg) {
   if (vs.length > 1) h += '<div class="ltabs">' + vs.map((x) => `<button data-lang="${esc(x.lang)}" class="${x.lang === post.lang ? 'on' : ''}">${esc(LANG[x.lang] || x.lang)}</button>`).join('') + '</div>';
   h += d.needsPhoto ? '<div class="empty">Noch kein Foto gewählt – bitte eigenes Foto hochladen.</div>'
     : `<div class="slides">${files.map((f) => `<img src="${esc(f.url)}?v=${encodeURIComponent(d.updatedAt || '')}" alt="Folie ${f.slide}" loading="lazy" style="aspect-ratio:${size === 'story' ? '9/16' : '4/5'}">`).join('')}</div>`;
-  h += `<h2>Text</h2><textarea class="cap" id="pCap" maxlength="2200">${esc(v.caption)}</textarea>
-    <button class="sec" data-p="save" id="pSave" disabled>Text speichern</button>`;
-  h += '<h2>Ändern</h2><div class="row2"><button class="sec" data-p="text">Neuer Text</button>' +
-    (d.bundle ? '' : '<button class="sec" data-p="photo">Eigenes Foto</button>') + '</div>' +
-    `<input type="file" id="pFile" accept="image/jpeg,image/png,image/webp" hidden>` +
-    `<a class="sec" href="${OLD}">Mehr ändern im alten Studio</a>`;
-  h += '<h2>Entscheidung</h2>';
-  if (d.status === 'pending') h += '<button class="big" data-p="approved">Freigeben</button><div class="row2"><button class="sec red" data-p="rejected">Ablehnen</button></div>';
-  if (d.status === 'approved') h += '<div class="row2"><button class="sec" data-p="pending">Freigabe zurücknehmen</button></div>';
-  h += publishHtml(d, v, feedSize);
-  h += '<h2>Herunterladen</h2><div class="row2">' + (feedSize ? '<button class="sec" data-p="dl" data-kind="' + feedSize + '">Beitrag-Bilder</button>' : '') +
-    (v.files.some((f) => f.size === 'story') ? '<button class="sec" data-p="dl" data-kind="story">Story-Bilder</button>' : '') +
-    '</div><button class="sec" data-p="copy">Text kopieren</button>';
+  h += `<textarea class="cap" id="pCap" maxlength="2200">${esc(v.caption)}</textarea>
+    <button class="sec" data-p="save" id="pSave" hidden>Text speichern</button>`;
+  if (d.status === 'pending') h += '<button class="big" data-p="approved">✓ Freigeben</button><button class="sec red" data-p="rejected">Ablehnen</button><p class="note center">Ändern? Schreib es dem Media Assistent.</p>';
+  if (d.status === 'approved') h += publishHtml(d, v, feedSize) + '<p class="center"><a href="#" class="lk" data-p="pending">Freigabe zurücknehmen</a></p>';
   if (d.status === 'rejected') h += '<div class="row2"><button class="sec" data-p="pending">Wiederherstellen</button><button class="sec red" data-p="delete">Löschen</button></div>';
   m.innerHTML = h;
 
   const cap = $('#pCap');
-  cap.oninput = () => { $('#pSave').disabled = cap.value === v.caption; };
+  cap.oninput = () => { $('#pSave').hidden = cap.value === v.caption; };
   const act = async (text, job) => {
     m.onclick = null; m.innerHTML = busy(text);
     let err = '';
@@ -635,13 +628,15 @@ async function renderPost(id, msg) {
     const l = e.target.closest('[data-lang]');
     if (l) { post.lang = l.dataset.lang; return renderPost(id); }
     const b = e.target.closest('[data-p]'); if (!b) return;
+    e.preventDefault();
     const p = b.dataset.p;
     if (p === 'save') return act('Wird gespeichert …', () => patch({ lang: post.lang, caption: cap.value }));
     if (p === 'assistent') { location.hash = 'assistent'; return; }
     if (p === 'copy') return copyText(cap.value, b);
-    if (p === 'dl') return shareFiles(d, v, b);
-    if (['pub', 'plan', 'pnow', 'pdel'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
-    if (p === 'pub' || p === 'plan') return publishFlow(d, v, p, b.dataset.pf ? [b.dataset.pf] : null).then((r) => r && act(r.text, r.job));
+    if (p === 'dl') { if (b.dataset.kind === 'story') localStorage.setItem('shared|' + d.id + '|' + v.lang, new Date().toISOString()); return shareFiles(d, v, b); }
+    if (['plan', 'pchange', 'dl'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
+    if (p === 'plan') return publishFlow(d, v).then((r) => r && act(r.text, r.job));
+    if (p === 'pchange') return changePlan(d, v).then((r) => r && act(r.text, r.job));
     if (p === 'pnow') { if (!confirm(`Jetzt auf ${PLATFORM[b.dataset.pf]} veröffentlichen? Das ist sofort sichtbar.`)) return; return act('Wird veröffentlicht … (bis zu 2 Minuten)', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}/now`, { method: 'POST' })); }
     if (p === 'pdel') { if (!confirm(`Planung für ${PLATFORM[b.dataset.pf]} löschen?`)) return; return act('Wird gelöscht …', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}`, { method: 'DELETE' })); }
     if (cap.value !== v.caption && !confirm('Ungespeicherter Text geht verloren. Weiter?')) return;
@@ -674,26 +669,28 @@ async function loadReady() {
 // scheduler (TikTok Studio), where the client uploads the downloaded images and the copied text.
 const TIKTOK_STUDIO = 'https://www.tiktok.com/tiktokstudio/upload';
 const platformsFor = (v) => ready.filter((p) => p !== 'tiktok' && (p !== 'google' || v.lang === 'de'));
+// After approval: three cards, one button each (client 2026-12-26: simple screen).
 function publishHtml(d, v, feedSize) {
-  const hasFeed = !!feedSize;
-  // TikTok: one tap copies the text and hands the images to the TikTok app (phone share sheet)
-  // or downloads them and opens TikTok Studio (computer). The app never posts to TikTok itself.
-  // TikTok is vertical: the 9:16 story images fit best, else the feed images.
-  const ttKind = v.files.some((f) => f.size === 'story') ? 'story' : feedSize;
-  const ttBtn = ttKind ? `<div class="pl"><div class="x"><b>TikTok</b><div class="s">Text wird kopiert, Bilder an TikTok übergeben, dort planen</div></div><button data-p="dl" data-tt="1" data-kind="${ttKind}">Für TikTok</button></div>` : '';
-  let h = '<h2>Veröffentlichen</h2>';
-  if (d.status !== 'approved') return h + '<div class="empty">Erst freigeben, dann veröffentlichen oder planen.</div>';
-  if (!hasFeed) return h + '<div class="empty">Nur Story-Bilder – bitte über „Herunterladen“ teilen.</div>' + ttBtn;
-  if (!platformsFor(v).length) return h + '<div class="empty">Keine Plattform eingerichtet – bitte über „Herunterladen“ teilen.</div>' + ttBtn;
-  const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
-  for (const p of platformsFor(v)) {
-    const done = pubd[p], e = plans[p];
-    if (done) h += `<div class="pl"><div class="x"><b>✓ ${PLATFORM[p]}</b><div class="s">${esc(dayTime(done.at))}${done.privacy === 'SELF_ONLY' ? ' · privat' : ''}${done.pending ? ' · TikTok verarbeitet noch' : ''}</div></div>${done.url ? `<a href="${esc(done.url)}" target="_blank" rel="noopener">Ansehen</a>` : ''}</div>`;
-    else if (e) h += `<div class="pl"><div class="x"><b>${e.state === 'failed' ? '⚠' : '⏰'} ${PLATFORM[p]}</b><div class="s">${esc(dayTime(e.at))}${e.state === 'failed' ? ' · fehlgeschlagen: ' + esc(e.error || '') : ' · geplant'}</div></div><button data-p="pnow" data-pf="${p}">${e.state === 'failed' ? 'Erneut versuchen' : 'Jetzt'}</button><button data-p="pdel" data-pf="${p}" title="Planung löschen">✕</button></div>`;
-    else h += `<div class="pl"><div class="x"><b>${PLATFORM[p]}</b><div class="s">noch nicht veröffentlicht</div></div></div>`;
+  const card = (icon, title, sub, btn) => `<div class="pcard"><i>${icon}</i><div class="x"><b>${title}</b><small>${sub}</small></div>${btn}</div>`;
+  let h = '';
+  if (feedSize) {
+    const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
+    const ps = platformsFor(v);
+    const planned = ps.filter((p) => plans[p]), failed = planned.filter((p) => plans[p].state === 'failed'), done = ps.filter((p) => pubd[p]);
+    const open = ps.filter((p) => !pubd[p] && !plans[p]);
+    const names = (l) => l.map((p) => PLATFORM[p]).join(', ');
+    let sub = ps.length ? names(ps) : 'keine Plattform verbunden';
+    if (done.length) sub = `✓ ${names(done)} · ${esc(dayTime(pubd[done[0]].at))}`;
+    if (planned.length) sub = `${failed.length ? '⚠ fehlgeschlagen' : '⏰ ' + esc(dayTime(plans[planned[0]].at))} · ${names(planned)}`;
+    const btn = planned.length ? '<button class="sec" data-p="pchange">Ändern</button>' : open.length ? '<button class="big" data-p="plan">📅 Planen</button>' : '';
+    h += card('📰', 'Beitrag', sub, btn);
   }
-  if (platformsFor(v).some((p) => !pubd[p] && !plans[p])) h += '<button class="big" data-p="pub">Jetzt veröffentlichen</button><div class="row2"><button class="sec" data-p="plan">📅 Planen</button></div>';
-  h += ttBtn;
+  if (v.files.some((f) => f.size === 'story')) {
+    const at = localStorage.getItem('shared|' + d.id + '|' + v.lang);
+    h += card('📲', 'Story', at ? '✓ geteilt ' + esc(dayTime(at)) : 'WhatsApp · Instagram · Facebook', '<button class="big" data-p="dl" data-kind="story">Teilen</button>');
+  }
+  const ttKind = v.files.some((f) => f.size === 'story') ? 'story' : feedSize;
+  if (ttKind) h += card('🎵', 'TikTok', 'in TikTok planen', `<button class="big" data-p="dl" data-tt="1" data-kind="${ttKind}">Teilen</button>`);
   return h;
 }
 function localInput(date) { return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`; }
@@ -741,31 +738,45 @@ async function tiktokOptions(caption) {
     <p class="note">Mit dem Veröffentlichen stimmst du der <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a> von TikTok zu.</p>`, read);
 }
 // Returns { text, job } for the busy screen, or null when cancelled.
-async function publishFlow(d, v, mode) {
+async function publishFlow(d, v) {
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
   const open = platformsFor(v).filter((p) => !pubd[p] && !plans[p]);
   let t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
   if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts and assistant proposals: their planned time
-  const choice = await dialog(`<h2>${mode === 'plan' ? 'Planen' : 'Jetzt veröffentlichen'} (${esc(LANG[v.lang] || v.lang)})</h2>
-    ${mode === 'plan' ? `<label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>` : '<p class="note">Das ist sofort öffentlich sichtbar.</p>'}
-    ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}
-    ${mode === 'plan' ? '<p class="note">Wird der Beitrag später geändert, wird die Planung gelöscht.</p>' : ''}`,
-  (f) => ({ at: f.at ? f.at.value : null, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }));
+  const choice = await dialog(`<h2>Beitrag planen (${esc(LANG[v.lang] || v.lang)})</h2>
+    <label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}" min="${localInput(new Date(Date.now() + 2 * 60000))}"></label>
+    <label><input type="checkbox" name="now"> Stattdessen jetzt veröffentlichen</label>
+    ${open.map((p) => `<label><input type="checkbox" name="p" value="${p}" checked>${PLATFORM[p]}${p === 'google' ? ' <small class="note">(1. Bild, ohne Hashtags)</small>' : ''}</label>`).join('')}`,
+  (f) => ({ at: f.at.value, now: f.now.checked, platforms: [...f.querySelectorAll('input[name=p]:checked')].map((x) => x.value) }));
   if (!choice || !choice.platforms.length) return null;
   let at = null;
-  if (mode === 'plan') { at = new Date(choice.at); if (!(at.getTime() > Date.now() + 60000)) { alert('Bitte einen Zeitpunkt in der Zukunft wählen.'); return null; } }
-  let tt;
-  if (choice.platforms.includes('tiktok')) { tt = await tiktokOptions(v.caption); if (!tt) return null; }
-  const body = (p) => JSON.stringify({ lang: v.lang, platform: p, caption: v.caption, tiktok: p === 'tiktok' ? tt : undefined, ...(at ? { at: at.toISOString() } : {}) });
+  if (choice.now) { if (!confirm('Jetzt veröffentlichen? Das ist sofort öffentlich sichtbar.')) return null; }
+  else { at = new Date(choice.at); if (!(at.getTime() > Date.now() + 60000)) { alert('Bitte einen Zeitpunkt in der Zukunft wählen.'); return null; } }
+  const body = (p) => JSON.stringify({ lang: v.lang, platform: p, caption: v.caption, ...(at ? { at: at.toISOString() } : {}) });
   return {
-    text: mode === 'plan' ? 'Wird geplant …' : 'Wird veröffentlicht … (bis zu 2 Minuten je Plattform)',
+    text: at ? 'Wird geplant …' : 'Wird veröffentlicht … (bis zu 2 Minuten je Plattform)',
     job: async () => {
       const done = [];
       for (const p of choice.platforms) {
-        try { await api(`/api/studio/drafts/${d.id}/${mode === 'plan' ? 'schedule' : 'publish'}`, { method: 'POST', body: body(p) }); done.push(PLATFORM[p]); }
+        try { await api(`/api/studio/drafts/${d.id}/${at ? 'schedule' : 'publish'}`, { method: 'POST', body: body(p) }); done.push(PLATFORM[p]); }
         catch (err) { throw new Error((done.length ? `${done.join(', ')} erledigt. ` : '') + `${PLATFORM[p]}: ${err.message}`); }
       }
     },
+  };
+}
+// A planned post: publish now (also "try again" after a failure) or delete the plan.
+async function changePlan(d, v) {
+  const plans = (d.schedule || {})[v.lang] || {};
+  const ps = Object.keys(plans);
+  const choice = await dialog(`<h2>Planung ändern</h2>${ps.map((p) => `<p class="note">${PLATFORM[p]}: ${esc(dayTime(plans[p].at))}${plans[p].state === 'failed' ? ' · fehlgeschlagen: ' + esc(plans[p].error || '') : ''}</p>`).join('')}
+    <label><input type="radio" name="w" value="now" checked> Jetzt veröffentlichen</label>
+    <label><input type="radio" name="w" value="del"> Planung löschen (danach neu planen)</label>`,
+  (f) => ({ w: f.querySelector('input[name=w]:checked').value }));
+  if (!choice) return null;
+  if (choice.w === 'now' && !confirm('Jetzt veröffentlichen? Das ist sofort öffentlich sichtbar.')) return null;
+  return {
+    text: choice.w === 'now' ? 'Wird veröffentlicht … (bis zu 2 Minuten je Plattform)' : 'Wird gelöscht …',
+    job: async () => { for (const p of ps) await api(`/api/studio/drafts/${d.id}/schedule/${v.lang}/${p}${choice.w === 'now' ? '/now' : ''}`, { method: choice.w === 'now' ? 'POST' : 'DELETE' }); },
   };
 }
 async function copyText(text, b) {
@@ -776,7 +787,7 @@ async function copyText(text, b) {
 const shareCache = new Map();
 async function shareFiles(d, v, b) {
   const key = `${d.id}|${v.lang}|${b.dataset.kind}|${d.updatedAt || ''}`;
-  const label = b.dataset.tt ? 'Für TikTok' : b.dataset.kind === 'story' ? 'Story-Bilder' : 'Beitrag-Bilder';
+  const label = b.dataset.label || (b.dataset.label = b.textContent);
   if (!shareCache.has(key)) {
     b.disabled = true; b.textContent = 'Wird vorbereitet …';
     try {
@@ -1063,8 +1074,31 @@ async function renderAssistent() {
   };
   tx.onkeydown = (e) => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendIt(); } };
 }
+// ---------------- Archiv: every post, newest first, with what happened to it ----------------
+async function renderArchiv() {
+  const m = $('#main');
+  m.innerHTML = '<button class="back" data-a="back">‹ Mehr</button><h1>Archiv</h1><p class="note">Wird geladen …</p>';
+  m.onclick = (e) => { if (e.target.closest('[data-a="back"]')) location.hash = 'mehr'; };
+  let list;
+  try { list = await api('/api/studio/drafts?all=1'); } catch (err) { m.innerHTML += `<div class="card err"><div class="x"><div class="s">${esc(err.message)}</div></div></div>`; return; }
+  const state = (d) => {
+    const pub = [], plan = [];
+    for (const [lang, ps] of Object.entries(d.published || {})) for (const [p, x] of Object.entries(ps || {})) pub.push([x.at, `${PLATFORM[p] || p} ${LANG[lang] || lang}`]);
+    for (const [lang, ps] of Object.entries(d.schedule || {})) for (const [p, x] of Object.entries(ps || {})) plan.push([x.at, `${PLATFORM[p] || p} ${LANG[lang] || lang}`, x.state === 'failed']);
+    const out = [];
+    if (pub.length) out.push(`✓ veröffentlicht ${esc(dayTime(pub.sort()[pub.length - 1][0]))} · ${esc(pub.map((x) => x[1]).join(', '))}`);
+    if (plan.length) out.push(`${plan.some((x) => x[2]) ? '⚠ fehlgeschlagen' : '⏰ geplant ' + esc(dayTime(plan.sort()[0][0]))} · ${esc(plan.map((x) => x[1]).join(', '))}`);
+    if (!out.length) out.push(esc((STATUS[d.status] || [d.status])[0]));
+    return out.join('<br>');
+  };
+  m.innerHTML = '<button class="back" data-a="back">‹ Mehr</button><h1>Archiv</h1>' + (list.length
+    ? list.map((d) => `<a class="card" href="#post/${esc(d.id)}"><div class="th" style="${draftThumb(d) ? `background-image:url('${esc(draftThumb(d))}')` : ''}"></div><div class="x"><div class="t">${esc(draftTitle(d))}</div><div class="s">${esc(dayTime(d.createdAt))}<br>${state(d)}</div></div></a>`).join('')
+    : '<div class="empty">Noch keine Beiträge.</div>');
+}
+
 // ---------------- Mehr ----------------
 const MORE = [
+  { id: 'archiv', i: '🗂️', t: 'Archiv', s: 'Alle Beiträge: freigegeben, geplant, veröffentlicht' },
   { id: 'kampagnen', i: '🎉', t: 'Kampagnen', s: 'Fest-Beiträge: Sprache wählen, freigeben, planen' },
   { id: 'konten', i: '🔗', t: 'Konten', s: 'Facebook, Instagram, TikTok, Google' },
   { id: 'bilder', i: '🖼️', t: 'Fotobibliothek', s: 'Fotos je Stadt und Motiv' },
@@ -1076,7 +1110,7 @@ function renderMehr() {
     `<a class="sec" href="${OLD}" style="margin-bottom:10px">Altes Studio öffnen</a><button class="sec red" data-m="logout">⎋ Abmelden</button>`;
   m.onclick = (e) => {
     const b = e.target.closest('[data-m]'); if (!b) return;
-    if (['kampagnen', 'konten', 'bilder', 'musik'].includes(b.dataset.m)) { location.hash = b.dataset.m; return; }
+    if (['archiv', 'kampagnen', 'konten', 'bilder', 'musik'].includes(b.dataset.m)) { location.hash = b.dataset.m; return; }
     if (b.dataset.m === 'logout') logout();
   };
 }
@@ -1430,7 +1464,7 @@ async function runCreate(text, job, back) {
   m.onclick = (e) => { const g = e.target.closest('[data-go]'); if (!g) return; if (g.dataset.go === 'start') show('start'); else back(); };
 }
 
-const TABS = { start: renderStart, assistent: renderAssistent, neu: renderNeu, kalender: openKalender, mehr: renderMehr, kampagnen: () => renderKampagnen(), konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
+const TABS = { start: renderStart, assistent: renderAssistent, neu: renderNeu, kalender: openKalender, mehr: renderMehr, archiv: renderArchiv, kampagnen: () => renderKampagnen(), konten: renderKonten, bilder: () => renderBilder(), musik: () => renderMusik() };
 function show(tab) {
   const pm = /^post\/([a-z0-9]+)$/.exec(tab || '');
   if (pm) {
@@ -1446,7 +1480,7 @@ function show(tab) {
     return renderPlan(pl[1]);
   }
   if (!TABS[tab]) tab = 'start';
-  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['kampagnen', 'konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));
+  for (const b of document.querySelectorAll('nav button')) b.classList.toggle('on', b.dataset.tab === (['archiv', 'kampagnen', 'konten', 'bilder', 'musik'].includes(tab) ? 'mehr' : tab));
   if (location.hash !== '#' + tab) history.replaceState(null, '', '#' + tab);
   $('#main').onclick = null; $('#main').onkeydown = null;
   TABS[tab]();
