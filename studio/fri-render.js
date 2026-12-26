@@ -17,7 +17,7 @@ const L = { badge: 24, hook: 70, title: 60, hotel: 40, airport: 24, board: 24, l
 const NOTICE = {
   de: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.',
   ar: 'الأسعار للشخص الواحد، غير ملزمة، وحسب التوفر.',
-  ckb: 'بها بۆ هەر کەسەکێ نە، نە یێن نەگۆڕن، و ل دیڤ هەبوونا جهان.', // Badini, client-corrected 2026-12-26; native check pending
+  ckb: 'نرخ بۆ هەر کەسەکێ نە، نە یێن نەگۆڕن، و ل دیڤ هەبوونا جهان.', // Badini, client-corrected 2026-12-26 (price = نرخ); native check pending
 };
 const FROM = { de: 'ab', ar: 'ابتداءً من', ckb: 'ژ' };
 const NIGHTS = { de: 'Nächte', ar: 'ليالٍ', ckb: 'شەڤ' };

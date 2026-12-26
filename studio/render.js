@@ -107,6 +107,8 @@ async function renderSlide(post, size, slide) {
   if (!STYLES.includes(post.style)) throw new Error('unknown style');
   if (!SIZES.includes(size)) throw new Error('unknown size');
   if (![1, 2, 3].includes(slide)) throw new Error('unknown slide');
+  // The one closing slide of every post (client 2026-12-26).
+  if (slide === 3 && post.style === 'flight-simple') return renderToJpeg(require('./closing').closingHtml(post.lang, size), size);
   const L = LABELS[post.lang] || LABELS.de;
   const rtl = post.lang === 'ar' || post.lang === 'ckb';
   const values = {

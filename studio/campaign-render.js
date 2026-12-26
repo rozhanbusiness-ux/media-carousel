@@ -139,6 +139,6 @@ function closingSlideHtml(lang, size) {
     .replace(/%%PRICE%%|%%SLOGAN%%|%%COVERLINES%%/g, '').replace(/\{\{photo\}\}/g, '')
     .replace('<style>', '<style>img[src=""]{visibility:hidden!important}');
 }
-const renderClosingSlide = (lang, size) => renderToJpeg(closingSlideHtml(lang, size), size);
+const renderClosingSlide = (lang, size) => renderToJpeg(require('./closing').closingHtml(lang, size), size); // the one closing slide (client 2026-12-26)
 
 module.exports = { photoSlideHtml, renderPhotoSlide, offerSlideHtml, renderOfferSlide, closingSlideHtml, renderClosingSlide, BAND, GOLD };

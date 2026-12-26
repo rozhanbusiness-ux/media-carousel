@@ -179,3 +179,12 @@ test('quarter plan: propose validates, edit changes only asked days, approve by 
     assert.throws(() => plans.edit({ planId: p.id, changes: [{ week: 1, day: 'thu', topic: 'x' }] }), /only a proposed/);
   } finally { if (bak) fs.writeFileSync(plans.FILE, bak); else fs.rmSync(plans.FILE, { force: true }); }
 });
+
+test('flight carousel: client prices only, 2-6 offers, no Turkish destination, no repeat', async () => {
+  const t = require('./assistant-tools');
+  const o = (to, code) => ({ from: { city: 'Düsseldorf', code: 'DUS' }, to: { city: to, code }, depart: '2027-01-12', price: 300, photo: 'x' });
+  await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: false, offers: [o('Erbil', 'EBL'), o('Baghdad', 'BGW')] }), /from the client/);
+  await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: true, offers: [o('Erbil', 'EBL')] }), /2-6/);
+  await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: true, offers: [o('Erbil', 'EBL'), o('Istanbul', 'IST')] }), /transit/);
+  await assert.rejects(() => t.createFlightDraft({ lang: 'ar', client_gave_offers: true, offers: [o('Erbil', 'EBL'), o('Erbil', 'EBL')] }), /repeated/);
+});

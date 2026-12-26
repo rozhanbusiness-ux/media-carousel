@@ -39,7 +39,7 @@ function normalise(p) {
     q: { badge: check(q.badge, 'badge', 'q.badge', true), title: check(q.title, 'title', 'q.title', true) },
     a: { badge: check(a.badge, 'badge', 'a.badge', true), title: check(a.title, 'title', 'a.title', true), intro: check(a.intro, 'intro', 'a.intro'), rows: rowsOf(a.rows, 'a') },
     b: { badge: check(b.badge, 'badge', 'b.badge', true), title: check(b.title, 'title', 'b.title', true), rows: rowsOf(b.rows, 'b') },
-    end: { kicker: check(e.kicker, 'kicker', 'end.kicker'), title: check(e.title, 'title', 'end.title', true), line: check(e.line, 'line', 'end.line', true) },
+    end: { kicker: check(e.kicker, 'kicker', 'end.kicker'), title: check(e.title, 'title', 'end.title'), line: check(e.line, 'line', 'end.line') },
   };
 }
 
@@ -79,7 +79,7 @@ function slideHtml(data, n, size) {
   if (n === 1) return frame(`<div class="lo"><span class="badge">${esc(p.q.badge)}</span><div class="g" style="font-size:${u(tsize(p.q.title, 84))}px;line-height:1.3;margin-top:${u(18)}px">${esc(p.q.title)}</div></div>`, p.photo);
   if (n === 2) return blue(p.a, (p.a.intro ? `<p style="margin-bottom:${u(14)}px">${esc(p.a.intro)}</p>` : '') + rows(p.a.rows));
   if (n === 3) return blue(p.b, rows(p.b.rows));
-  if (n === 4) return frame(`<div class="mid">${p.end.kicker ? `<div style="font-size:${u(44)}px;opacity:.85">${esc(p.end.kicker)}</div>` : ''}<div class="g" style="font-size:${u(tsize(p.end.title, 84))}px;line-height:1.3">${esc(p.end.title)}</div><div class="ln"></div><p>${esc(p.end.line)}</p></div>`);
+  if (n === 4) return require('./closing').closingHtml(p.lang, size); // the one closing slide (client 2026-12-26)
   throw new Error('slide 1 to 4');
 }
 

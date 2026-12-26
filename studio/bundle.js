@@ -512,4 +512,4 @@ function deleteBundlePhotos(draft) {
   }
 }
 
-module.exports = { KINDS, TITLES, MIN, MAX, bundleCaption, offerLine, coverTexts, createBundleDraft, regenerateBundle, deleteBundlePhotos };
+module.exports = { renderBundle, photoPath, KINDS, TITLES, MIN, MAX, bundleCaption, offerLine, coverTexts, createBundleDraft, regenerateBundle, deleteBundlePhotos };

@@ -101,6 +101,7 @@ async function editDraft(a) {
   if (d.thu) throw new Error('use edit_thu_draft for Thursday posts');
   if (d.fri) throw new Error('use edit_fri_draft for Friday posts');
   if (d.sat) throw new Error('use edit_sat_draft for Saturday posts');
+  if (d.flight) throw new Error('use edit_flight_draft for flight posts');
   if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
   const before = { title: d.assistant.title, sub: d.assistant.sub, caption: d.versions[0].caption };
   const after = { ...before };
@@ -413,6 +414,70 @@ function getPlan(a) {
   return p;
 }
 
+// ---- Monday/Wednesday flight carousel: the approved app design flight-simple (studio/bundle.js) ----
+// Offers (route, dates, price) come ONLY from the client; slides and caption are built by code.
+const bundle = require('./bundle');
+const TURKEY = ['IST', 'SAW', 'ESB', 'ADB', 'AYT', 'DLM', 'BJV', 'TZX', 'GZT', 'ASR', 'ADA', 'DIY', 'VAN', 'ERZ'];
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+function flightOffers(list) {
+  if (!Array.isArray(list) || list.length < 2 || list.length > 6) throw new Error('2-6 flight offers (never a single offer)');
+  const seen = new Set();
+  return list.map((o, i) => {
+    const w = `offer ${i + 1}`;
+    const place = (p, k) => { const city = cut(p && p.city), code = cut(p && p.code).toUpperCase(); if (!city || city.length > 30) throw new Error(`${w}: ${k} city 1-30`); if (code && !/^[A-Z]{3}$/.test(code)) throw new Error(`${w}: ${k} code is 3 letters`); return { name: city, code }; };
+    const from = place(o.from, 'from'), to = place(o.to, 'to');
+    if (TURKEY.includes(to.code)) throw new Error(`${w}: Turkish cities are transit only, never a destination`);
+    const key = (to.code || to.name).toLowerCase(); if (seen.has(key)) throw new Error(`${w}: destination repeated inside one carousel`); seen.add(key);
+    const dep = cut(o.depart), ret = cut(o.return);
+    if (!DAY.test(dep) || (ret && (!DAY.test(ret) || ret < dep))) throw new Error(`${w}: dates YYYY-MM-DD, return after departure`);
+    const price = Number(o.price); if (!Number.isFinite(price) || price < 20 || price > 20000) throw new Error(`${w}: price 20-20000`);
+    const photo = String(o.photo || '');
+    return { kind: 'flight', from, to, departureDate: dep, returnDate: ret || '', price: Math.round(price * 100) / 100, photo };
+  }).map((o, i) => { if (!photoData(o.photo)) throw new Error(`offer ${i + 1}: unknown photo id`); return o; });
+}
+const cut = (v) => String(v == null ? '' : v).trim();
+async function saveFlight(d) {
+  d.offers.forEach((o, n) => fs.writeFileSync(bundle.photoPath(d.id, n), photoData(o.photo)));
+  if (d.coverPhoto) fs.writeFileSync(bundle.photoPath(d.id, 'cover'), photoData(d.coverPhoto));
+  d.texts = { [d.langs[0]]: { caption: d.caption || '' } };
+  return bundle.renderBundle(d);
+}
+async function createFlightDraft(a) {
+  if (a.client_gave_offers !== true) throw new Error('flight offers (route, dates, price) must come from the client, never invented');
+  const lang = a.lang; if (!['de', 'ar', 'ckb'].includes(lang)) throw new Error('lang de/ar/ckb');
+  const offers = flightOffers(a.offers);
+  const cover = String(a.cover_photo || ''); if (cover && !photoData(cover)) throw new Error('unknown cover photo id');
+  const now = new Date().toISOString();
+  const d = {
+    id: crypto.randomBytes(6).toString('hex'), createdAt: now, updatedAt: now, status: 'pending', source: 'assistant', style: 'flight-simple',
+    bundle: true, bundleKind: 'flight', titleIndex: 0, offers, coverPhoto: cover, langs: [lang], flight: true,
+    caption: a.caption ? clean(a.caption, LIM.caption, 'caption') : '', assistant: { photo: offers[0].photo, title: offers.map((o) => o.to.name).join(' · '), sub: '' },
+    offer: { to: { name: offers[0].to.name, code: offers[0].to.code } },
+  };
+  const saved = await saveFlight(d);
+  return { draftId: saved.id, slides: offers.length + 2, status: 'pending (not published, not scheduled)' };
+}
+async function editFlightDraft(a) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant' || !d.flight) throw new Error('flight draft not found');
+  if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
+  const before = JSON.parse(JSON.stringify({ offers: d.offers, cover: d.coverPhoto || '', caption: d.caption || '' }));
+  let offers = d.offers.map((o) => ({ from: { city: o.from.name, code: o.from.code }, to: { city: o.to.name, code: o.to.code }, depart: o.departureDate, return: o.returnDate, price: o.price, photo: o.photo }));
+  if (Array.isArray(a.offers)) offers = a.offers.length !== offers.length && a.replace_all ? a.offers : offers.map((o, i) => ({ ...o, ...(a.offers[i] || {}) }));
+  d.offers = flightOffers(offers);
+  if (a.cover_photo !== undefined) { const c = String(a.cover_photo || ''); if (c && !photoData(c)) throw new Error('unknown cover photo id'); d.coverPhoto = c; }
+  if (a.caption !== undefined) d.caption = clean(a.caption, LIM.caption, 'caption');
+  const after = { offers: d.offers, cover: d.coverPhoto || '', caption: d.caption || '' };
+  const A = leaves(before), B = leaves(after);
+  const lab = (k) => { const m = k.match(/^offers\[(\d)\]\.(\w+)/); return m ? `العرض ${m[1]}، ${{ price: 'السعر', departureDate: 'تاريخ الذهاب', returnDate: 'تاريخ العودة', photo: 'الصورة', from: 'من', to: 'إلى' }[m[2]] || m[2]}` : { cover: 'صورة الغلاف', caption: 'نص المنشور' }[k] || k; };
+  const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: lab(k), from: A[k] ?? '', to: B[k] ?? '' }));
+  if (!changed.length) return { draftId: d.id, changed: [] };
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
+  d.assistant.title = d.offers.map((o) => o.to.name).join(' · ');
+  await saveFlight(d);
+  return { draftId: d.id, changed };
+}
+
 let usage = { day: '', n: 0 };
 async function geminiImage(prompt, fetchImpl) {
   const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${IMAGE_MODEL}:generateContent`, {
@@ -496,6 +561,8 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'create_flight_draft', description: 'Monday/Wednesday flight offer carousel in the approved app design (cover, one slide per flight, closing slide). 2-6 offers, never one; no destination twice; Turkish cities are transit only. Route, dates and price ONLY as the client gave them (usually the same day or the day before) - never invented, never from memory. Photos: library photo ids of each destination city; cover_photo: a theme photo without a destination. Caption is built by code unless the client gives one. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, client_gave_offers: { type: 'boolean', description: 'true only if every route, date and price came from the client in this chat' }, offers: { type: 'array', minItems: 2, maxItems: 6, items: { type: 'object', properties: { from: { type: 'object', properties: { city: { type: 'string' }, code: { type: 'string', description: 'IATA, e.g. DUS' } }, required: ['city'] }, to: { type: 'object', properties: { city: { type: 'string' }, code: { type: 'string' } }, required: ['city'] }, depart: { type: 'string', description: 'YYYY-MM-DD' }, return: { type: 'string', description: 'YYYY-MM-DD, empty for one way' }, price: { type: 'number', description: 'EUR, from price per person' }, photo: { type: 'string' } }, required: ['from', 'to', 'depart', 'price', 'photo'] } }, cover_photo: { type: 'string' }, caption: { type: 'string' } }, required: ['lang', 'client_gave_offers', 'offers'] } },
+  { name: 'edit_flight_draft', description: 'Change ONLY what the client asked in a pending flight draft: offers as an array where untouched offers are {} (e.g. [{}, {price: 399}]), cover_photo, caption. A different number of offers only with replace_all true and the full list.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, offers: { type: 'array', items: { type: 'object' } }, replace_all: { type: 'boolean' }, cover_photo: { type: 'string' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'propose_plan', description: 'Propose a quarter content plan: one short topic per day for every week (fixed week: mon flight offer, tue question-answer, wed flight offer, thu destination, fri package offers, sat engagement guess/this-or-that, sun question-answer), plus campaigns. Check holidays, feast dates and Foreign Office advice with web_search first and list the sources. Do not repeat Q1 topics. A destination MAY repeat when it is in demand (several posts and offers), but at least 4 weeks apart, and say in the note why it repeats; otherwise prefer new destinations, also not used in Q1. Campaigns: give only the occasion and dates, name EMPTY - the client chooses every campaign name; never invent one. Offer days only name the theme; prices come from the client on the day. Monday and Wednesday topics ALWAYS start with the words for flight offers in the chat language (ar "عروض طيران:", de "Flugangebote:", ckb in Badini), never "trips" or "holidays", e.g. "عروض طيران: أربيل والسليمانية وبغداد". The client approves on the plan screen himself. Makes no posts.', parameters: { type: 'object', properties: { quarter: { type: 'string', description: 'e.g. 2027-Q2' }, start: { type: 'string', description: 'Monday of week 1, YYYY-MM-DD' }, weeks: { type: 'array', minItems: 1, maxItems: 14, items: { type: 'object', properties: { mon: { type: 'string' }, tue: { type: 'string' }, wed: { type: 'string' }, thu: { type: 'string' }, fri: { type: 'string' }, sat: { type: 'string' }, sun: { type: 'string' } }, required: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, description: 'topics max 80 characters, in the client\'s chat language' }, campaigns: { type: 'array', items: { type: 'object', properties: { occasion: { type: 'string' }, from: { type: 'string' }, to: { type: 'string' }, note: { type: 'string' } }, required: ['occasion', 'from', 'to'] } }, sources: { type: 'array', items: { type: 'string' } }, note: { type: 'string' } }, required: ['quarter', 'start', 'weeks'] } },
   { name: 'edit_plan', description: 'Change ONLY what the client asked in a PROPOSED plan: changes [{week, day mon..sun, topic}] and optionally the full campaigns list. If a Thursday destination changes, tell the client the Friday packages of that week may need to follow and change it only if he agrees.', parameters: { type: 'object', properties: { planId: { type: 'string' }, changes: { type: 'array', items: { type: 'object', properties: { week: { type: 'integer' }, day: { type: 'string', enum: ['mon', 'tue', 'wed', 'thu', 'fri', 'sat', 'sun'] }, topic: { type: 'string' } }, required: ['week', 'day', 'topic'] } }, campaigns: { type: 'array', items: { type: 'object' } } }, required: ['planId'] } },
   { name: 'get_plan', description: 'Read a plan (default: the latest APPROVED one) to make the content drafts (tue, thu, sat, sun) from it. Offer posts (mon, wed, fri) are made only when the client gives prices, usually the same day or the day before.', parameters: { type: 'object', properties: { planId: { type: 'string' } } } },
@@ -504,15 +571,15 @@ const DECLS = [
   { name: 'edit_sat_draft', description: 'Change ONLY what the client asked in a pending Saturday draft: badge, title, line, photo (guess), options as an array where untouched options are {} (choice), caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, badge: { type: 'string' }, title: { type: 'string' }, line: { type: 'string' }, photo: { type: 'string' }, options: { type: 'array', items: { type: 'object' } }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_fri_draft', description: 'Friday package post, fixed 2 slides: 1 photo of the destination (one of Thursday\'s place photos, not the cover, never hotel photos) with a hook that names the MONTH; 2 blue table with 1-4 offers. The price notice is added by the template. Offers ONLY as the client gave them (partner portal) - never invent or round prices, hotels, nights or airports. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, hook: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge', 'title'] }, table: { type: 'object', properties: { badge: { type: 'string', description: 'destination' }, title: { type: 'string', description: 'max 60' } }, required: ['badge', 'title'] }, offers: { type: 'array', minItems: 1, maxItems: 4, items: { type: 'object', properties: { hotel: { type: 'string', description: 'max 40' }, stars: { type: 'integer' }, airport: { type: 'string', description: 'max 24, e.g. ab Düsseldorf' }, nights: { type: 'integer' }, board: { type: 'string', description: 'max 24' }, price: { type: 'integer', description: 'whole euros, the ab price' } } } }, line: { type: 'string', description: 'WhatsApp line, max 80' }, caption: { type: 'string' }, client_gave_offers: { type: 'boolean', description: 'true only if every offer value came from the client' } }, required: ['lang', 'photo', 'hook', 'table', 'offers', 'line', 'caption', 'client_gave_offers'] } },
   { name: 'edit_fri_draft', description: 'Change ONLY what the client asked in a pending Friday draft: hook/table (keys given replace only those keys), offers as an array where untouched offers are {} (to remove an offer give the full new list), line, photo id, caption.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, hook: { type: 'object' }, table: { type: 'object' }, offers: { type: 'array', items: { type: 'object' } }, line: { type: 'string' }, photo: { type: 'string' }, caption: { type: 'string' } }, required: ['draftId'] } },
-  { name: 'create_thu_draft', description: 'Thursday destination carousel, fixed 9 slides: 1 cover photo, 2 blue why-now table (weather), 3/5/7 photo of place 1-3 (name only), 4/6/8 blue about each place, 8 also the practical table, 9 closing. Exactly 4 different photos that show THIS destination and place. Facts checked from sources (Wikivoyage, official tourism sites) and Foreign Office advice checked. Sources go into the caption, never on images. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] },
+  { name: 'create_thu_draft', description: 'Thursday destination carousel, fixed 9 slides: 1 cover photo, 2 blue why-now table (weather), 3/5/7 photo of place 1-3 (name only), 4/6/8 blue about each place, 8 also the practical table, 9 the fixed brand closing slide (no text of its own: the lead-in to Friday goes into the caption). Exactly 4 different photos that show THIS destination and place. Facts checked from sources (Wikivoyage, official tourism sites) and Foreign Office advice checked. Sources go into the caption, never on images. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] },
     cover: { type: 'object', properties: { photo: { type: 'string' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'destination, max 40' }, hook: { type: 'string', description: 'max 90, names the month' } }, required: ['photo', 'badge', 'title'] },
     why: { type: 'object', properties: { badge: { type: 'string' }, title: { type: 'string', description: 'max 70' }, rows: { ...{ type: 'array', items: { type: 'array', items: { type: 'string' } } }, description: '2-4 rows [text max 48, value max 26]' } }, required: ['badge', 'title', 'rows'] },
     places: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object', properties: { photo: { type: 'string' }, name: { type: 'string', description: 'max 40' }, badge: { type: 'string', description: 'optional, defaults to the name' }, title: { type: 'string', description: 'max 70' }, text: { type: 'string', description: 'max 260' } }, required: ['photo', 'name', 'title', 'text'] } },
     practical: { ...{ type: 'array', items: { type: 'array', items: { type: 'string' } } }, description: '2-3 rows, e.g. documents, best time' },
     end: { type: 'object', properties: { kicker: { type: 'string' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80' } }, required: ['title', 'line'] },
-    caption: { type: 'string' } }, required: ['lang', 'cover', 'why', 'places', 'practical', 'end', 'caption'] } },
+    caption: { type: 'string' } }, required: ['lang', 'cover', 'why', 'places', 'practical', 'caption'] } },
   { name: 'edit_thu_draft', description: 'Change ONLY what the client asked in a pending Thursday draft. Give only the parts to change: cover/why/end (keys given replace only those keys), places as an array where untouched places are {}, practical as the whole rows array, caption. A photo is changed by giving its new id. Too long -> the tool refuses: tell the client and propose a shorter wording.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, cover: { type: 'object' }, why: { type: 'object' }, places: { type: 'array', items: { type: 'object' } }, practical: { type: 'array', items: { type: 'array', items: { type: 'string' } } }, end: { type: 'object' }, caption: { type: 'string' } }, required: ['draftId'] } },
-  { name: 'create_qa_draft', description: 'Tuesday/Sunday question-and-answer post, fixed 4-slide template: 1 photo + question, 2 answer table, 3 careful table, 4 closing. Saves a PENDING draft, never publishes. Only after the client agreed on all texts and the photo. Facts must be checked.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, q: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge','title'] }, a: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, intro: { type: 'string', description: 'optional, max 140' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, b: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, end: { type: 'object', properties: { kicker: { type: 'string', description: 'optional, max 20, e.g. tomorrow' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80, WhatsApp line' } }, required: ['title','line'] }, caption: { type: 'string' } }, required: ['lang', 'photo', 'q', 'a', 'b', 'end', 'caption'] } },
+  { name: 'create_qa_draft', description: 'Tuesday/Sunday question-and-answer post, fixed 4-slide template: 1 photo + question, 2 answer table, 3 careful table, 4 the fixed brand closing slide (no text of its own: put any lead-in such as the offer of tomorrow into the caption). Saves a PENDING draft, never publishes. Only after the client agreed on all texts and the photo. Facts must be checked.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, q: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge','title'] }, a: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, intro: { type: 'string', description: 'optional, max 140' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, b: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, end: { type: 'object', properties: { kicker: { type: 'string', description: 'optional, max 20, e.g. tomorrow' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80, WhatsApp line' } }, required: ['title','line'] }, caption: { type: 'string' } }, required: ['lang', 'photo', 'q', 'a', 'b', 'caption'] } },
   { name: 'edit_qa_draft', description: 'Change ONLY what the client asked in a pending question-and-answer draft. Give only the parts to change (q, a, b, end, caption); a part replaces only the keys given; to change one row give the whole rows array of that slide with only that row changed. If a text is too long the tool refuses: tell the client and propose a shorter wording, never cut silently.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, q: { type: 'object' }, a: { type: 'object' }, b: { type: 'object' }, end: { type: 'object' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'propose_rule', description: 'Propose ONE short learned rule from repeated client corrections or rejections. It is shown to the client with yes/no; it applies only after he approves. Never for red lines or constitution changes. Only when the client corrected or rejected the SAME thing at least twice (see the memory events); never during planning or as a side effect of another task.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'the rule, short, in Arabic' }, why: { type: 'string', description: 'which repeated decisions it comes from, in Arabic' } }, required: ['text', 'why'] } },
   { name: 'propose_time', description: 'Write a PROPOSED publishing time into a draft (Germany local time, YYYY-MM-DDTHH:MM, constitution section 5). It is pre-filled in the preview; only the client schedules. Max 6 months ahead.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, at: { type: 'string' } }, required: ['draftId', 'at'] } },
@@ -537,6 +604,8 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'create_flight_draft') return createFlightDraft(args || {});
+  if (name === 'edit_flight_draft') return editFlightDraft(args || {});
   if (name === 'propose_plan') return proposePlan(args);
   if (name === 'edit_plan') return editPlan(args);
   if (name === 'get_plan') return getPlan(args);
@@ -554,4 +623,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { proposePlan, editPlan, getPlan, webSearch, createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { createFlightDraft, editFlightDraft, proposePlan, editPlan, getPlan, webSearch, createSatDraft, editSatDraft, createFriDraft, editFriDraft, createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };

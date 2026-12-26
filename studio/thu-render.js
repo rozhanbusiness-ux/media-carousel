@@ -40,7 +40,7 @@ function normalise(p) {
     why: { badge: chk(w.badge, 'badge', 'why badge', true), title: chk(w.title, 'title', 'why title', true), rows: rowsOf(w.rows, 'why', 2, 4) },
     places,
     practical: rowsOf(p.practical, 'practical', 2, 3),
-    end: { kicker: chk(e.kicker, 'kicker', 'end kicker'), title: chk(e.title, 'title', 'end title', true), line: chk(e.line, 'line', 'end line', true) },
+    end: { kicker: chk(e.kicker, 'kicker', 'end kicker'), title: chk(e.title, 'title', 'end title'), line: chk(e.line, 'line', 'end line') },
   };
 }
 
@@ -54,7 +54,7 @@ function slideHtml(data, n, size) {
   if (n === 3 || n === 5 || n === 7) { const x = p.places[(n - 3) / 2]; return photo(x.photo, '', x.name); }
   if (n === 4 || n === 6) return about(p.places[(n - 4) / 2]);
   if (n === 8) return about(p.places[2], `<div style="margin-top:${u(24)}px">${rows(p.practical)}</div>`);
-  if (n === 9) return frame(`<div class="mid">${p.end.kicker ? `<div style="font-size:${u(44)}px;opacity:.85">${esc(p.end.kicker)}</div>` : ''}<div class="g" style="font-size:${u(tsize(p.end.title, 84))}px;line-height:1.3">${esc(p.end.title)}</div><div class="ln"></div><p>${esc(p.end.line)}</p></div>`);
+  if (n === 9) return require('./closing').closingHtml(p.lang, size); // the one closing slide (client 2026-12-26)
   throw new Error('slide 1 to 9');
 }
 
