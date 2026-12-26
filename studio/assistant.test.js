@@ -112,3 +112,16 @@ test('question-and-answer template: limits enforced, nothing cut', () => {
   assert.throws(() => qa.normalise({ ...base, a: { ...base.a, rows: [1, 2, 3, 4, 5].map(() => ['أ', '1']) } }), /2 to 4 rows/);
   assert.ok(!qa.slideHtml({ ...base, q: { badge: '<b>', title: '<script>' } }, 1, 'square').includes('<script>'));
 });
+
+test('Thursday template: exactly 3 places, 4 valid photos, limits enforced', () => {
+  const thu = require('./thu-render');
+  const ph = 'data:image/jpeg;base64,AAAA';
+  const pl = { photo: ph, name: 'A', title: 'T', text: 'x' };
+  const base = { lang: 'de', cover: { photo: ph, badge: 'B', title: 'Madeira' }, why: { badge: 'W', title: 'T', rows: [['a', '1'], ['b', '2']] },
+    places: [pl, pl, pl], practical: [['a', '1'], ['b', '2']], end: { title: 'E', line: 'L' } };
+  assert.ok(thu.slideHtml(base, 9, 'story').includes('E'));
+  assert.throws(() => thu.normalise({ ...base, places: [pl, pl] }), /exactly 3 places/);
+  assert.throws(() => thu.normalise({ ...base, places: [pl, pl, { ...pl, photo: 'x' }] }), /place 3 photo invalid/);
+  assert.throws(() => thu.normalise({ ...base, places: [pl, pl, { ...pl, text: 'x'.repeat(261) }] }), /too long/);
+  assert.throws(() => thu.slideHtml(base, 10, 'portrait'), /slide 1 to 9/);
+});

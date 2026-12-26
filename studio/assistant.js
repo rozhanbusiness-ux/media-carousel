@@ -18,7 +18,7 @@ const MAX_MSG = 4000;          // characters per client message
 const HISTORY = 40;            // messages sent to the model
 
 const stepNote = () => [
-  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
+  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule, create_thu_draft, edit_thu_draft (Thursday destination carousel), create_qa_draft, edit_qa_draft (Tuesday/Sunday question-and-answer template, constitution section 6).',
   `Today is ${new Date().toISOString().slice(0, 10)}. After create_draft, propose a time with propose_time (constitution section 5).`,
   'Use the client\'s texts EXACTLY as given (badges included); never reword them. If the photo he asked for does not exist in list_photos, say so and ask, never pick another one silently.',
     'Use draft_status before editing a draft or saying anything about its state. TikTok is never published from the app.',
@@ -81,7 +81,11 @@ async function send(text, fetchImpl = fetch) {
       let response;
       try { response = await tools.call(p.functionCall.name, p.functionCall.args); }
       catch (e) { response = { error: e.message }; }
-      if (response && response.draftId) drafts.push({ draftId: response.draftId, changed: response.changed || null });
+      if (response && response.draftId) {
+        const prev = drafts.find((x) => x.draftId === response.draftId);
+        if (!prev) drafts.push({ draftId: response.draftId, changed: response.changed || null });
+        else if (response.changed) prev.changed = [...(prev.changed || []), ...response.changed];
+      }
       if (response && response.candidates) cands.push(...response.candidates);
       if (response && response.ruleId) rules.push({ id: response.ruleId, text: response.ruleText });
       answers.push({ functionResponse: { name: p.functionCall.name, response } });

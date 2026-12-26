@@ -98,6 +98,7 @@ async function editDraft(a) {
   const d = store.getDraft(String(a.draftId || ''));
   if (!d || d.source !== 'assistant') throw new Error('draft not found');
   if (d.qa) throw new Error('use edit_qa_draft for question-and-answer posts');
+  if (d.thu) throw new Error('use edit_thu_draft for Thursday posts');
   if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
   const before = { title: d.assistant.title, sub: d.assistant.sub, caption: d.versions[0].caption };
   const after = { ...before };
@@ -173,6 +174,73 @@ async function editQaDraft(a) {
   if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderQaFiles(d.id, data);
   for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.qa = qaFields(data); d.assistant = { ...d.assistant, title: data.q.title }; d.offer = { to: { name: data.q.title, code: '' } };
+  d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
+  store.upsertDraft(d);
+  return { draftId: d.id, changed };
+}
+
+// ---- Thursday destination carousel (studio/thu-render.js, 9 slides, 4 photos) ----
+const thu = require('./thu-render');
+// Photos are stored as library/campaign ids; resolved to image data only for rendering.
+function thuWithPhotos(x) {
+  return { ...x, cover: { ...x.cover, photo: photoData(x.cover.photo) }, places: x.places.map((pl) => ({ ...pl, photo: photoData(pl.photo) })) };
+}
+const thuFields = (x) => ({ cover: x.cover, why: x.why, places: x.places, practical: x.practical, end: x.end });
+async function renderThuFiles(did, lang, ids) {
+  const data = { lang, ...thuWithPhotos(ids) };
+  const stamp = Date.now().toString(36); const files = [];
+  for (const size of SIZES) {
+    const bufs = await thu.renderThu(data, size);
+    bufs.forEach((b, i) => { const name = `studio_${did}_${stamp}_${lang}_${size}_${i + 1}.jpg`; fs.writeFileSync(path.join(OUTPUT, name), b); files.push({ size, slide: i + 1, url: '/output/' + name }); });
+  }
+  return files;
+}
+function thuLabel(k) {
+  const m = k.match(/^places\[(\d)\]\.(\w+)/);
+  if (m) return `المكان ${m[1]}، ${{ name: 'الاسم', badge: 'الشارة', title: 'العنوان', text: 'النص', photo: 'الصورة' }[m[2]] || m[2]}`;
+  const r = k.match(/^(why|practical)[.\w]*\[(\d)\]\[(\d)\]/);
+  if (r) return `${r[1] === 'why' ? 'الشريحة 2' : 'الجدول العملي'}، الصف ${r[2]}، ${r[3] === '1' ? 'النص' : 'القيمة'}`;
+  const [part, f] = k.split('.');
+  const P = { cover: 'الغلاف', why: 'الشريحة 2', end: 'الختام' }[part];
+  const F = { badge: 'الشارة', title: 'العنوان', hook: 'جملة الجذب', photo: 'الصورة', kicker: 'الكلمة العليا', line: 'السطر الأخير' }[f];
+  return P && F ? `${P}، ${F}` : k;
+}
+
+async function createThuDraft(a) {
+  const lang = a.lang;
+  const ids = thuFields(a);
+  thu.normalise({ lang, ...thuWithPhotos(ids) }); // validates texts, limits and photos
+  const caption = clean(a.caption, LIM.caption, 'caption');
+  const did = crypto.randomBytes(6).toString('hex'); const now = new Date().toISOString();
+  const d = store.upsertDraft({
+    id: did, createdAt: now, updatedAt: now, status: 'pending', source: 'assistant', style: 'thursday',
+    assistant: { photo: ids.cover.photo, title: ids.cover.title, sub: ids.cover.hook || '' }, thu: ids, offer: { to: { name: ids.cover.title, code: '' } }, langs: [lang], texts: {},
+    versions: [{ lang, caption, aiWritten: true, files: await renderThuFiles(did, lang, ids) }],
+  });
+  return { draftId: d.id, slides: 9, status: 'pending (not published, not scheduled)' };
+}
+
+async function editThuDraft(a) {
+  const d = store.getDraft(String(a.draftId || ''));
+  if (!d || d.source !== 'assistant' || !d.thu) throw new Error('Thursday draft not found');
+  if (d.status !== 'pending') throw new Error('only pending drafts can be edited');
+  const lang = d.langs[0];
+  const next = JSON.parse(JSON.stringify(d.thu));
+  for (const k of ['cover', 'why', 'end']) if (a[k] && typeof a[k] === 'object') next[k] = { ...next[k], ...a[k] };
+  if (Array.isArray(a.practical)) next.practical = a.practical;
+  if (Array.isArray(a.places)) a.places.forEach((pl, i) => { if (pl && typeof pl === 'object' && next.places[i]) next.places[i] = { ...next.places[i], ...pl }; });
+  const norm = thu.normalise({ lang, ...thuWithPhotos(next) });
+  const caption = a.caption !== undefined ? clean(a.caption, LIM.caption, 'caption') : d.versions[0].caption;
+  // compare texts from the normalised result, photos by id
+  const view = (x, n) => ({ ...thuFields(n), cover: { ...n.cover, photo: x.cover.photo }, places: n.places.map((pl, i) => ({ ...pl, photo: x.places[i].photo })) });
+  const A = leaves(view(d.thu, thu.normalise({ lang, ...thuWithPhotos(d.thu) }))), B = leaves(view(next, norm));
+  const changed = [...new Set([...Object.keys(A), ...Object.keys(B)])].filter((k) => A[k] !== B[k]).map((k) => ({ field: thuLabel(k), from: A[k] ?? '', to: B[k] ?? '' }));
+  if (caption !== d.versions[0].caption) changed.push({ field: 'نص المنشور', from: d.versions[0].caption, to: caption });
+  if (!changed.length) return { draftId: d.id, changed: [] };
+  const saved = view(next, norm);
+  if (changed.some((c) => c.field !== 'نص المنشور')) d.versions[0].files = await renderThuFiles(d.id, lang, saved);
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: d.assistant.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
+  d.thu = saved; d.assistant = { ...d.assistant, photo: saved.cover.photo, title: saved.cover.title, sub: saved.cover.hook || '' }; d.offer = { to: { name: saved.cover.title, code: '' } };
   d.versions[0].caption = caption; d.updatedAt = new Date().toISOString();
   store.upsertDraft(d);
   return { draftId: d.id, changed };
@@ -261,6 +329,14 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'create_thu_draft', description: 'Thursday destination carousel, fixed 9 slides: 1 cover photo, 2 blue why-now table (weather), 3/5/7 photo of place 1-3 (name only), 4/6/8 blue about each place, 8 also the practical table, 9 closing. Exactly 4 different photos that show THIS destination and place. Facts checked from sources (Wikivoyage, official tourism sites) and Foreign Office advice checked. Sources go into the caption, never on images. Saves a PENDING draft.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] },
+    cover: { type: 'object', properties: { photo: { type: 'string' }, badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'destination, max 40' }, hook: { type: 'string', description: 'max 90, names the month' } }, required: ['photo', 'badge', 'title'] },
+    why: { type: 'object', properties: { badge: { type: 'string' }, title: { type: 'string', description: 'max 70' }, rows: { ...{ type: 'array', items: { type: 'array', items: { type: 'string' } } }, description: '2-4 rows [text max 48, value max 26]' } }, required: ['badge', 'title', 'rows'] },
+    places: { type: 'array', minItems: 3, maxItems: 3, items: { type: 'object', properties: { photo: { type: 'string' }, name: { type: 'string', description: 'max 40' }, badge: { type: 'string', description: 'optional, defaults to the name' }, title: { type: 'string', description: 'max 70' }, text: { type: 'string', description: 'max 260' } }, required: ['photo', 'name', 'title', 'text'] } },
+    practical: { ...{ type: 'array', items: { type: 'array', items: { type: 'string' } } }, description: '2-3 rows, e.g. documents, best time' },
+    end: { type: 'object', properties: { kicker: { type: 'string' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80' } }, required: ['title', 'line'] },
+    caption: { type: 'string' } }, required: ['lang', 'cover', 'why', 'places', 'practical', 'end', 'caption'] } },
+  { name: 'edit_thu_draft', description: 'Change ONLY what the client asked in a pending Thursday draft. Give only the parts to change: cover/why/end (keys given replace only those keys), places as an array where untouched places are {}, practical as the whole rows array, caption. A photo is changed by giving its new id. Too long -> the tool refuses: tell the client and propose a shorter wording.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, cover: { type: 'object' }, why: { type: 'object' }, places: { type: 'array', items: { type: 'object' } }, practical: { type: 'array', items: { type: 'array', items: { type: 'string' } } }, end: { type: 'object' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'create_qa_draft', description: 'Tuesday/Sunday question-and-answer post, fixed 4-slide template: 1 photo + question, 2 answer table, 3 careful table, 4 closing. Saves a PENDING draft, never publishes. Only after the client agreed on all texts and the photo. Facts must be checked.', parameters: { type: 'object', properties: { lang: { type: 'string', enum: ['de', 'ar', 'ckb'] }, photo: { type: 'string' }, q: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' } }, required: ['badge','title'] }, a: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, intro: { type: 'string', description: 'optional, max 140' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, b: { type: 'object', properties: { badge: { type: 'string', description: 'max 24' }, title: { type: 'string', description: 'max 70' }, rows: { type: 'array', minItems: 2, maxItems: 4, items: { type: 'array', items: { type: 'string' }, minItems: 2, maxItems: 2 }, description: '2-4 rows [left text max 48, right value max 26]' } }, required: ['badge','title','rows'] }, end: { type: 'object', properties: { kicker: { type: 'string', description: 'optional, max 20, e.g. tomorrow' }, title: { type: 'string', description: 'max 70' }, line: { type: 'string', description: 'max 80, WhatsApp line' } }, required: ['title','line'] }, caption: { type: 'string' } }, required: ['lang', 'photo', 'q', 'a', 'b', 'end', 'caption'] } },
   { name: 'edit_qa_draft', description: 'Change ONLY what the client asked in a pending question-and-answer draft. Give only the parts to change (q, a, b, end, caption); a part replaces only the keys given; to change one row give the whole rows array of that slide with only that row changed. If a text is too long the tool refuses: tell the client and propose a shorter wording, never cut silently.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, q: { type: 'object' }, a: { type: 'object' }, b: { type: 'object' }, end: { type: 'object' }, caption: { type: 'string' } }, required: ['draftId'] } },
   { name: 'propose_rule', description: 'Propose ONE short learned rule from repeated client corrections or rejections. It is shown to the client with yes/no; it applies only after he approves. Never for red lines or constitution changes.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'the rule, short, in Arabic' }, why: { type: 'string', description: 'which repeated decisions it comes from, in Arabic' } }, required: ['text', 'why'] } },
@@ -286,6 +362,8 @@ async function call(name, args) {
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
   if (name === 'list_photos') return { photos: photos() };
+  if (name === 'create_thu_draft') return createThuDraft(args || {});
+  if (name === 'edit_thu_draft') return editThuDraft(args || {});
   if (name === 'create_qa_draft') return createQaDraft(args || {});
   if (name === 'edit_qa_draft') return editQaDraft(args || {});
   if (name === 'create_draft') return createDraft(args || {});
@@ -293,4 +371,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { createThuDraft, editThuDraft, createQaDraft, editQaDraft, rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
