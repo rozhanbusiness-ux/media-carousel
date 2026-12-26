@@ -54,10 +54,18 @@ const CITY = {
 };
 // Fixed hashtags per language (always added); the destination adds its own.
 const BASE_TAGS = {
-  de: ['#Reisen', '#Urlaub', '#Flugangebot', '#Reiseangebote', '#Reisebüro', '#Fernweh', '#Reiselust', '#UrlaubBuchen', '#Herbsturlaub', '#Halle', '#Düsseldorf'],
+  de: ['#Reisen', '#Urlaub', '#Flugangebot', '#Reiseangebote', '#Reisebüro', '#Fernweh', '#Reiselust', '#UrlaubBuchen', '#Halle', '#Düsseldorf'],
   ar: ['#سفر', '#سياحة', '#عروض_سفر', '#طيران', '#حجز_طيران', '#عطلة', '#سفر_من_المانيا', '#المانيا', '#رحلات', '#عروض_طيران'],
   ckb: ['#گەشت', '#گەشتیاری', '#فرۆکە', '#پێشنیار', '#کوردستان', '#ئەڵمانیا', '#بەهدینان', '#دهۆک', '#گەشتکرن', '#هەولێر'],
 };
+// German season tag from the travel date (was a fixed #Herbsturlaub, wrong in winter; 2026-12-26).
+// No date: the current month. Only German has season tags.
+function seasonTag(date, lang, now = new Date()) {
+  if (lang !== 'de') return null;
+  const d = /^\d{4}-\d{2}-\d{2}/.test(String(date || '')) ? new Date(String(date).slice(0, 10)) : now;
+  const m = d.getMonth();
+  return m <= 1 || m === 11 ? '#Winterurlaub' : m <= 4 ? '#Frühlingsurlaub' : m <= 7 ? '#Sommerurlaub' : '#Herbsturlaub';
+}
 const tagWord = (s) => '#' + String(s).replace(/[^\p{L}]/gu, '');
 
 // City, never the airport name (client): 'Köln/Bonn' -> 'Köln', 'Heraklion, Kreta' -> mapped or 'Heraklion'.
@@ -200,7 +208,7 @@ async function buildCaption(flight, lang, fetchImpl = fetch) {
   const hook = aiOk ? ai.hook.trim() : f.fallbackHook(offer);
   const body = aiOk ? ai.body.trim() : f.fallbackBody;
   const hashtags = ((aiOk && Array.isArray(ai.hashtags)) ? ai.hashtags.filter(isSafeHashtag) : [])
-    .concat([tagWord(offer.toName), tagWord(offer.toName + (lang === 'de' ? 'Urlaub' : '')), ...BASE_TAGS[lang], '#MediaTravel', '#MediaTravelTourism'])
+    .concat([tagWord(offer.toName), tagWord(offer.toName + (lang === 'de' ? 'Urlaub' : '')), ...BASE_TAGS[lang], seasonTag(flight.departureDate || flight.startDate, lang), '#MediaTravel', '#MediaTravelTourism'].filter(Boolean))
     .map((t) => (isCard && t === '#Flugangebot' ? ({ package: hotelOnly ? '#Hotel' : '#Pauschalreise', cruise: flight.sea ? '#Kreuzfahrt' : '#Flusskreuzfahrt', home: '#Ferienhaus' })[flight.kind] : t))
     .filter((t, i, all) => isSafeHashtag(t) && all.indexOf(t) === i)
     .slice(0, 22);
@@ -226,4 +234,4 @@ async function buildCaption(flight, lang, fetchImpl = fetch) {
   return { lang, hook, body, facts, cta: f.cta, notice: f.notice, hashtags, text, aiWritten: Boolean(aiOk) };
 }
 
-module.exports = { CITY, FIXED, BASE_TAGS, buildCaption, isSafeText, isSafeHashtag, formatDate, formatPrice, cityName, LANGS };
+module.exports = { CITY, FIXED, BASE_TAGS, seasonTag, buildCaption, isSafeText, isSafeHashtag, formatDate, formatPrice, cityName, LANGS };

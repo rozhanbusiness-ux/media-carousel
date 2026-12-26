@@ -41,3 +41,12 @@ test('works without an API key (safe fixed caption) in ar and ckb', async () => 
 test('hashtag filter drops numbers and markup', () => {
   assert.equal(isSafeText('<b>x</b>', 50), false);
 });
+
+test('captions: season hashtag follows the travel date', () => {
+  const { seasonTag } = require('./captions');
+  assert.equal(seasonTag('2027-02-10', 'de'), '#Winterurlaub');
+  assert.equal(seasonTag('2027-04-10', 'de'), '#Frühlingsurlaub');
+  assert.equal(seasonTag('2027-07-10', 'de'), '#Sommerurlaub');
+  assert.equal(seasonTag('2027-10-10', 'de'), '#Herbsturlaub');
+  assert.equal(seasonTag('2027-10-10', 'ar'), null);
+});

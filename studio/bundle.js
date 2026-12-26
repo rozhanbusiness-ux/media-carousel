@@ -10,7 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const { cardFor, countryName, offerKey } = require('./packages');
-const { formatDate, formatPrice, cityName, BASE_TAGS, FIXED } = require('./captions');
+const { formatDate, formatPrice, cityName, BASE_TAGS, FIXED, seasonTag } = require('./captions');
 const { renderSlide, PACKAGE_STYLES } = require('./render');
 const sources = require('./photo-sources');
 const bank = require('./bank');
@@ -116,7 +116,7 @@ function offerLine(o, lang) {
 
 function bundleCaption(offers, lang, title = '') {
   const f = FIXED[lang];
-  const tags = [...(BASE_TAGS[lang] || [])];
+  const tags = [...(BASE_TAGS[lang] || []), seasonTag((offers[0] || {}).departureDate || (offers[0] || {}).startDate, lang)].filter(Boolean);
   return [...(title ? [title.replace(/\s*…$/, ''), ''] : []), CAPTION_HEAD[lang], '', ...offers.map((o) => offerLine(o, lang)), '', f.cta, '', f.notice, '', tags.join(' ')].join('\n');
 }
 
