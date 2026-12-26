@@ -143,6 +143,7 @@ nav .logo{display:none}
 .msg.a{align-self:flex-end;background:var(--card);border-bottom-right-radius:4px}
 .dcard{align-self:flex-end;width:86%;background:var(--card);border-radius:16px;padding:10px;display:flex;flex-direction:column;gap:8px}.dcard img{width:100%;border-radius:10px;aspect-ratio:4/5;object-fit:cover;background:#0006}.dcard .s{font-size:13px;color:var(--mute)}.dcard .big{margin:0}
 .cands{align-self:flex-end;display:grid;grid-template-columns:1fr 1fr;gap:8px;width:92%}.cands .dcard{width:auto}
+.dcard.rule{border:1px solid #8b6be0;background:#2a1f4d}
 .chatin{position:sticky;bottom:0;display:flex;gap:8px;padding:10px 0;background:var(--bg,#0a1430)}
 .chatin textarea{flex:1;resize:none;border-radius:20px;border:1px solid #2c3d7a;background:var(--card);color:inherit;padding:11px 15px;font:15px system-ui,sans-serif;max-height:140px}
 .chatin button{width:48px;height:48px;border-radius:50%;border:0;background:var(--gold);color:#111;font-size:19px;cursor:pointer}
@@ -650,6 +651,11 @@ async function renderPost(id, msg) {
       m.onclick = null; m.innerHTML = busy('Wird gelöscht …');
       return api('/api/studio/drafts/' + id, { method: 'DELETE' }).then(() => { location.hash = 'start'; }, (e2) => renderPost(id, e2.message));
     }
+    if (p === 'rejected' && d.source === 'assistant') {
+      const reason = prompt('Warum ablehnen? (der Assistent lernt daraus)', '');
+      if (reason === null) return;
+      return act('Wird gespeichert …', () => patch({ status: p, reason }));
+    }
     if (p === 'rejected' && !confirm('Beitrag ablehnen?')) return;
     act('Wird gespeichert …', () => patch({ status: p }));
   };
@@ -980,7 +986,7 @@ async function renderAssistent() {
   m.innerHTML = '<div dir="rtl"><h1>المساعد</h1><div class="chat" id="chat"></div><div class="chatin"><textarea id="chatTx" rows="1" placeholder="اكتب رسالتك…"></textarea><button id="chatGo">➤</button></div></div>';
   const box = $('#chat');
   const paint = (list) => {
-    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ اختيار الصورة ${i + 1}</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('')).join('')
+    box.innerHTML = list.length ? list.map((x) => `<div class="msg ${x.role === 'user' ? 'u' : 'a'}">${md(x.text)}</div>` + (x.cands && x.cands.length ? `<div class="cands">${x.cands.map((c, i) => `<div class="dcard" data-c="${esc(c)}"><img loading="lazy" src="/api/studio/assistant/candidates/${esc(c)}.jpg" alt=""><button class="big">✓ اختيار الصورة ${i + 1}</button><button class="sec" data-rej="1">✕ رفض مع السبب</button></div>`).join('')}</div>` : '') + (x.drafts || []).map(draftCard).join('') + (x.rules || []).map((r) => `<div class="dcard rule" data-r="${esc(r.id || r)}"><div class="s">💡 اقتراح قاعدة جديدة:</div><div><b>${esc(r.text || '')}</b></div><div class="s">هل أحفظها؟ لا تُطبَّق إلا بموافقتك.</div><div class="row2"><button class="big" data-ok="1">نعم، احفظها</button><button class="sec" data-ok="0">لا</button></div></div>`).join('')).join('')
       : '<div class="msg a">أهلًا، أنا مساعد الاستوديو. أكتب لك الأفكار والنصوص والخطط. صنع الصور والمنشورات يأتي في الخطوة التالية.</div>';
     window.scrollTo(0, document.body.scrollHeight);
     fillCards();
@@ -1001,6 +1007,18 @@ async function renderAssistent() {
   box.onclick = async (e) => {
     const c = e.target.closest('.dcard button'); if (!c) return;
     const card = c.closest('.dcard');
+    if (card.dataset.r) {
+      try { const r = await api('/api/studio/assistant/rules/' + card.dataset.r, { method: 'POST', body: JSON.stringify({ approve: c.dataset.ok === '1' }) });
+        card.innerHTML = `<div class="s">${r.status === 'approved' ? '✓ حُفظت القاعدة، ويعمل بها المساعد من الآن.' : 'لم تُحفظ القاعدة.'}</div>`; }
+      catch (err) { card.innerHTML = `<div class="s">${esc(err.message)}</div>`; }
+      return;
+    }
+    if (card.dataset.c && c.dataset.rej) {
+      const reason = prompt('لماذا ترفض هذه الصورة؟ (يتعلم المساعد من ذلك)', ''); if (reason === null) return;
+      try { await api('/api/studio/assistant/candidates/' + card.dataset.c + '/reject', { method: 'POST', body: JSON.stringify({ reason }) }); card.innerHTML = '<div class="s">✕ رُفضت الصورة وحُفظ السبب.</div>'; }
+      catch (err) { c.textContent = 'خطأ: ' + err.message; }
+      return;
+    }
     if (card.dataset.d) { location.hash = 'post/' + card.dataset.d; return; }
     if (go.disabled) return;
     c.disabled = true; c.textContent = '…';

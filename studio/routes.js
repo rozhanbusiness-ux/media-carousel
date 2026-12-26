@@ -298,6 +298,7 @@ module.exports = function mountStudio(app) {
       if (!['pending', 'approved', 'rejected'].includes(status)) return res.status(400).json({ error: 'bad status' });
       draft.status = status;
       draft.decidedAt = new Date().toISOString();
+      if (draft.source === 'assistant' && status !== 'pending') require('./assistant-memory').record(status, { draftId: draft.id, title: draft.assistant && draft.assistant.title, reason: (req.body || {}).reason });
       if (status !== 'approved') schedule.cancel(draft); // only approved posts stay planned
       if (status === 'approved') {
         try { saveToLibrary(draft); } catch (err) { console.error('studio library:', err.message); }
@@ -307,6 +308,7 @@ module.exports = function mountStudio(app) {
       const v = draft.versions.find((x) => x.lang === lang);
       if (!v || typeof caption !== 'string' || caption.length > 2200) return res.status(400).json({ error: 'bad caption' });
       if (v.caption !== caption) schedule.cancel(draft, lang); // changed text: plan again after review
+      if (v.caption !== caption && draft.source === 'assistant') require('./assistant-memory').record('text_corrected', { draftId: draft.id, title: draft.assistant && draft.assistant.title, reason: 'client edited the caption in the preview', from: v.caption, to: caption });
       v.caption = caption;
       if (draft.texts && draft.texts[lang]) draft.texts[lang].caption = caption;
     }
@@ -445,6 +447,15 @@ module.exports = function mountStudio(app) {
   });
   router.post('/assistant/candidates/:id/keep', (req, res) => {
     try { res.json(require('./assistant-tools').keepCandidate(req.params.id)); }
+    catch (e) { res.status(e.message === 'not found' ? 404 : 400).json({ error: e.message }); }
+  });
+  router.post('/assistant/candidates/:id/reject', (req, res) => {
+    try { res.json(require('./assistant-tools').rejectCandidate(req.params.id, (req.body || {}).reason)); }
+    catch (e) { res.status(e.message === 'not found' ? 404 : 400).json({ error: e.message }); }
+  });
+  router.get('/assistant/memory', (req, res) => res.json(require('./assistant-memory').list()));
+  router.post('/assistant/rules/:id', (req, res) => {
+    try { res.json(require('./assistant-memory').decideRule(req.params.id, (req.body || {}).approve === true)); }
     catch (e) { res.status(e.message === 'not found' ? 404 : 400).json({ error: e.message }); }
   });
   router.delete('/assistant/messages', (req, res) => { assistant.clear(); res.json({ ok: true }); });

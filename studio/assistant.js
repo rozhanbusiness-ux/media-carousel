@@ -9,6 +9,7 @@ const fs = require('fs');
 const path = require('path');
 const config = require('../config');
 const tools = require('./assistant-tools');
+const memory = require('./assistant-memory');
 
 const MODEL = process.env.STUDIO_ASSISTANT_MODEL || 'gemini-3.8-flash';
 const CONSTITUTION = path.join(__dirname, 'assistant', 'CONSTITUTION.md');
@@ -17,7 +18,7 @@ const MAX_MSG = 4000;          // characters per client message
 const HISTORY = 40;            // messages sent to the model
 
 const stepNote = () => [
-  'CURRENT APP STATE (step 4): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status.',
+  'CURRENT APP STATE (step 5): tools list_photos, generate_images, create_draft, edit_draft, propose_time, draft_status, propose_rule.',
   `Today is ${new Date().toISOString().slice(0, 10)}. After create_draft, propose a time with propose_time (constitution section 5).`,
   'Use draft_status before editing a draft or saying anything about its state. TikTok is never published from the app.',
   'Photos: library first (list_photos). For a completely NEW image follow constitution 9a exactly:',
@@ -54,9 +55,10 @@ async function send(text, fetchImpl = fetch) {
   const list = load();
   list.push({ role: 'user', text, at: new Date().toISOString() });
   const contents = list.slice(-HISTORY).map((m) => ({ role: m.role === 'user' ? 'user' : 'model', parts: [{ text: m.text + (m.drafts && m.drafts.length ? `\n[drafts: ${m.drafts.map((d) => d.draftId).join(', ')}]` : '') }] }));
-  const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + stepNote() }] };
+  const system = { parts: [{ text: fs.readFileSync(CONSTITUTION, 'utf8') + '\n\n' + stepNote() + '\n\n' + memory.promptText() }] };
   const drafts = [];
   const cands = [];
+  const rules = [];
   let reply = '';
   for (let round = 0; round < 5; round++) {
     const res = await fetchImpl(`https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`, {
@@ -79,6 +81,7 @@ async function send(text, fetchImpl = fetch) {
       catch (e) { response = { error: e.message }; }
       if (response && response.draftId) drafts.push({ draftId: response.draftId, changed: response.changed || null });
       if (response && response.candidates) cands.push(...response.candidates);
+      if (response && response.ruleId) rules.push({ id: response.ruleId, text: response.ruleText });
       answers.push({ functionResponse: { name: p.functionCall.name, response } });
     }
     contents.push({ role: 'user', parts: answers });
@@ -87,7 +90,7 @@ async function send(text, fetchImpl = fetch) {
   if (!reply && cands.length) reply = 'هذه الصور المقترحة. اختر واحدة.';
   if (!reply && drafts.length) reply = 'جهّزت المسودة. افتح المعاينة لتراها.';
   if (!reply) throw Object.assign(new Error('Leere KI-Antwort'), { status: 502 });
-  list.push({ role: 'assistant', text: reply, drafts, cands, at: new Date().toISOString() });
+  list.push({ role: 'assistant', text: reply, drafts, cands, rules, at: new Date().toISOString() });
   save(list);
   return { reply, messages: list };
 }

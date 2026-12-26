@@ -28,3 +28,4 @@ diag-extract2.js
 cache/assistant-chat.json
 cache/assistant-candidates/
 cache/studio-ailib/
+cache/assistant-memory.json

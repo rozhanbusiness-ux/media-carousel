@@ -84,3 +84,20 @@ test('assistant tools: propose_time writes only a proposal, checks range; draft_
     assert.equal(tools.draftStatus({ draftId: 'aaaaaaaaaaaa' }).drafts[0].status, 'pending');
   } finally { fs.writeFileSync(sp, backup); }
 });
+
+test('assistant memory: rules apply only after approval; decisions recorded', () => {
+  const mem = require('./assistant-memory');
+  const backup = fs.existsSync(mem.FILE) ? fs.readFileSync(mem.FILE) : null;
+  try {
+    fs.rmSync(mem.FILE, { force: true });
+    mem.record('rejected', { draftId: 'x', title: 'سنة', reason: 'الجملة طويلة' });
+    assert.match(mem.promptText(), /الجملة طويلة/);
+    const r = mem.proposeRule('جمل التهاني 5 كلمات على الأكثر', 'رفضان');
+    assert.doesNotMatch(mem.promptText(), /5 كلمات/);
+    mem.decideRule(r.id, true);
+    assert.match(mem.promptText(), /Client-approved learned rules:\n- جمل التهاني 5 كلمات/);
+    assert.throws(() => mem.decideRule(r.id, false), /already decided/);
+    assert.throws(() => mem.proposeRule('جمل التهاني 5 كلمات على الأكثر', ''), /exists/);
+    assert.throws(() => mem.record('hack', {}), /bad kind/);
+  } finally { if (backup) fs.writeFileSync(mem.FILE, backup); else fs.rmSync(mem.FILE, { force: true }); }
+});

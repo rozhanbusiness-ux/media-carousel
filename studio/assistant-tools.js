@@ -13,6 +13,7 @@ const campaigns = require('./campaigns');
 const lib = require('./ai-library');
 const { renderPhotoSlide } = require('./campaign-render');
 const config = require('../config');
+const memory = require('./assistant-memory');
 
 // New images (step 3). Strongest stable image model at build time; preview models are not used.
 const IMAGE_MODEL = process.env.STUDIO_ASSISTANT_IMAGE_MODEL || 'gemini-3-pro-image';
@@ -107,6 +108,7 @@ async function editDraft(a) {
   if (changed.some((c) => c.field !== 'caption')) {
     d.versions[0].files = await renderFiles(d.id, lang, { lang, photo: photoData(d.assistant.photo), title: after.title, sub: after.sub });
   }
+  for (const c of changed) memory.record('text_corrected', { draftId: d.id, title: before.title, reason: 'asked in chat: ' + c.field, from: c.from, to: c.to });
   d.assistant = { ...d.assistant, title: after.title, sub: after.sub };
   d.versions[0].caption = after.caption;
   d.updatedAt = new Date().toISOString();
@@ -151,6 +153,15 @@ async function generateImages(a, fetchImpl = fetch) {
   return { candidates: ids, note: 'shown to the client as cards; he picks one, it is then saved to the library and you get its photo id' };
 }
 
+/** The client rejects a candidate image (with his reason). */
+function rejectCandidate(id, reason) {
+  const f = candFile(id); if (!f || !fs.existsSync(f)) throw new Error('not found');
+  let meta = {}; try { meta = JSON.parse(fs.readFileSync(f.replace(/\.jpg$/, '.json'), 'utf8')); } catch {}
+  memory.record('image_rejected', { reason, image: meta.scene });
+  fs.rmSync(f, { force: true }); fs.rmSync(f.replace(/\.jpg$/, '.json'), { force: true });
+  return { ok: true };
+}
+
 const candFile = (id) => (CAND.test(id || '') ? path.join(CAND_DIR, id + '.jpg') : null);
 
 /** The client's click "keep this one": save to the library, return the photo id for create_draft. */
@@ -159,6 +170,7 @@ function keepCandidate(id) {
   let meta = {}; try { meta = JSON.parse(fs.readFileSync(f.replace(/\.jpg$/, '.json'), 'utf8')); } catch {}
   const key = (lib.keyOf({ name: meta.topic }) || 'ASSISTENT').slice(0, 40);
   const file = lib.save(key, 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64'), 'assistant', String(meta.scene || '').slice(0, 120));
+  memory.record('image_kept', { image: String(meta.scene || '').slice(0, 300) });
   return { photo: 'l:' + file };
 }
 
@@ -187,6 +199,7 @@ function draftStatus(a) {
 }
 
 const DECLS = [
+  { name: 'propose_rule', description: 'Propose ONE short learned rule from repeated client corrections or rejections. It is shown to the client with yes/no; it applies only after he approves. Never for red lines or constitution changes.', parameters: { type: 'object', properties: { text: { type: 'string', description: 'the rule, short, in Arabic' }, why: { type: 'string', description: 'which repeated decisions it comes from, in Arabic' } }, required: ['text', 'why'] } },
   { name: 'propose_time', description: 'Write a PROPOSED publishing time into a draft (Germany local time, YYYY-MM-DDTHH:MM, constitution section 5). It is pre-filled in the preview; only the client schedules. Max 6 months ahead.', parameters: { type: 'object', properties: { draftId: { type: 'string' }, at: { type: 'string' } }, required: ['draftId', 'at'] } },
   { name: 'draft_status', description: 'Read the state of your drafts: pending / approved / rejected, scheduled and published platforms. Check before editing or talking about a draft.', parameters: { type: 'object', properties: { draftId: { type: 'string' } } } },
   { name: 'generate_images', description: 'Make 1-2 NEW photorealistic candidate images. Only after: (1) you proposed 3 scene ideas, (2) the client chose one, (3) you wrote him in Arabic exactly what will and will NOT appear, and (4) he approved that description in his last message. The app adds the fixed photo rules (realism, dark empty top/bottom, no headscarves, no religious symbols, no text). The client then picks one candidate in the app.', parameters: { type: 'object', properties: {
@@ -204,6 +217,7 @@ const DECLS = [
 ];
 
 async function call(name, args) {
+  if (name === 'propose_rule') { const r = memory.proposeRule(args && args.text, args && args.why); return { ruleId: r.id, ruleText: r.text, status: 'proposed - waits for the client (he sees a yes/no card with the rule text)' }; }
   if (name === 'propose_time') return proposeTime(args || {});
   if (name === 'draft_status') return draftStatus(args || {});
   if (name === 'generate_images') return generateImages(args || {});
@@ -213,4 +227,4 @@ async function call(name, args) {
   throw new Error('unknown tool');
 }
 
-module.exports = { proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
+module.exports = { rejectCandidate, proposeTime, draftStatus, DECLS, call, photos, createDraft, editDraft, generateImages, keepCandidate, candFile, IMAGE_RULES };
