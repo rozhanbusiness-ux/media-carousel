@@ -17,10 +17,10 @@ const L = { badge: 24, hook: 70, title: 60, hotel: 40, airport: 24, board: 24, l
 const NOTICE = {
   de: 'Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.',
   ar: 'الأسعار للشخص الواحد، غير ملزمة، وحسب التوفر.',
-  ckb: 'نرخەکان بۆ هەر کەسێکن، پابەندکەر نین، بەپێی بەردەستبوون.',
+  ckb: 'بها بۆ هەر کەسەکێ نە، نە یێن نەگۆڕن، و ل دیڤ هەبوونا جهان.', // Badini, client-corrected 2026-12-26; native check pending
 };
-const FROM = { de: 'ab', ar: 'ابتداءً من', ckb: 'لە' };
-const NIGHTS = { de: 'Nächte', ar: 'ليالٍ', ckb: 'شەو' };
+const FROM = { de: 'ab', ar: 'ابتداءً من', ckb: 'ژ' };
+const NIGHTS = { de: 'Nächte', ar: 'ليالٍ', ckb: 'شەڤ' };
 function chk(v, key, name, req) {
   const s = String(v == null ? '' : v).trim();
   if (req && !s) throw new Error(`${name} missing`);
