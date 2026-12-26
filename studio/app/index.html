@@ -303,7 +303,7 @@ const MAX_PICK = 6;
 const fmtDate = (iso) => (/^\d{4}-\d{2}-\d{2}$/.test(iso || '') ? `${iso.slice(8, 10)}.${iso.slice(5, 7)}.${iso.slice(0, 4)}` : '');
 const fmtPrice = (p) => { const n = Number(p); if (p === '' || p == null || Number.isNaN(n)) return String(p == null ? '' : p); return (Number.isInteger(n) ? String(n) : n.toFixed(2)).replace('.', ','); };
 const MONTHS = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-const partner = { kind: 'flight', month: '', list: [], pick: [], own: false };
+const partner = { kind: 'flight', month: '', list: [], pick: [], own: false, langs: [] };
 
 // Partner offers, or (own = true) only the saved own offers / Erbil prices: same list, same creation.
 function renderPartner(own = partner.own) {
@@ -317,11 +317,17 @@ function renderPartner(own = partner.own) {
   $('#main').innerHTML = `<button class="back" data-act="back">‹ Zurück</button><h1>${partner.own ? 'Gespeichert' : 'Partner-Angebote'} · ${partner.kind === 'package' ? 'Pauschalreisen' : 'Flüge'}</h1>
     <select class="f" id="pMonth" aria-label="Monat">${opts.join('')}</select>
     <div id="pList"></div>
-    <div class="bar"><button class="big" id="pGo" disabled>Angebot wählen</button>
+    <div class="bar">${partner.kind === 'package' ? '' : `<div class="ltabs" id="pLangs">${['de', 'ar', 'ckb'].map((l) => `<button data-plang="${l}" class="${(partner.langs || []).includes(l) ? 'on' : ''}">${LANG[l]}</button>`).join('')}</div>`}<button class="big" id="pGo" disabled>Angebot wählen</button>
     <p class="legal">Preise pro Person, freibleibend, Verfügbarkeit vorbehalten.</p></div>`;
   $('#pMonth').value = partner.month;
   $('#main').onclick = (e) => {
     if (e.target.closest('[data-act="back"]')) return renderKind(partner.kind);
+    const pl = e.target.closest('[data-plang]');
+    if (pl) { // languages are chosen BEFORE the carousel is made (client 2026-12-26)
+      const l = pl.dataset.plang, ls = partner.langs || [];
+      partner.langs = ls.includes(l) ? ls.filter((x) => x !== l) : ls.concat(l);
+      pl.classList.toggle('on', partner.langs.includes(l)); return updatePickBar();
+    }
     const o = e.target.closest('[data-key]');
     if (o) togglePick(o.dataset.key);
     if (e.target.closest('#pGo')) createFromPartner();
@@ -367,13 +373,15 @@ function togglePick(key) {
 function updatePickBar() {
   const n = partner.pick.length, b = $('#pGo');
   if (!b) return;
-  b.disabled = !n;
-  b.textContent = !n ? 'Angebot wählen' : n === 1 ? 'Beitrag erstellen (1 Angebot)' : `Karussell erstellen (${n} Angebote)`;
+  const noLang = partner.kind !== 'package' && !(partner.langs || []).length;
+  b.disabled = !n || noLang;
+  b.textContent = !n ? 'Angebot wählen' : noLang ? 'Sprache wählen' : n === 1 ? 'Beitrag erstellen (1 Angebot)' : `Karussell erstellen (${n} Angebote)`;
 }
 function toast(t) { const b = $('#pGo'); if (b) { b.textContent = t; setTimeout(updatePickBar, 1800); } }
 
-// Packages German only (content strategy); flights keep the server's language rotation.
-const langsFor = (kind) => (kind === 'package' ? { langs: ['de'] } : {});
+// Packages German only (content strategy); flights: the languages the client chose.
+const LANG_ORDER = ['de', 'ar', 'ckb'];
+const langsFor = (kind) => (kind === 'package' ? { langs: ['de'] } : { langs: LANG_ORDER.filter((l) => (partner.langs || []).includes(l)) });
 
 async function createFromPartner() {
   const keys = partner.pick.slice(), kind = partner.kind, month = partner.month;
@@ -618,12 +626,7 @@ async function renderPost(id, msg) {
   };
   const patch = (body) => api('/api/studio/drafts/' + id, { method: 'PATCH', body: JSON.stringify(body) });
   const regen = (what, value) => api('/api/studio/drafts/' + id + '/regenerate', { method: 'POST', body: JSON.stringify({ what, value }) });
-  $('#pFile').onchange = async () => {
-    const f = $('#pFile').files[0]; if (!f) return;
-    if (f.size > 10e6) return renderPost(id, 'Bild ist größer als 10 MB.');
-    const uri = await fileToDataUri(f);
-    act('Foto wird eingesetzt …', () => regen('photo-upload', uri));
-  };
+
   m.onclick = (e) => {
     const l = e.target.closest('[data-lang]');
     if (l) { post.lang = l.dataset.lang; return renderPost(id); }
@@ -641,7 +644,6 @@ async function renderPost(id, msg) {
     if (p === 'pdel') { if (!confirm(`Planung für ${PLATFORM[b.dataset.pf]} löschen?`)) return; return act('Wird gelöscht …', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}`, { method: 'DELETE' })); }
     if (cap.value !== v.caption && !confirm('Ungespeicherter Text geht verloren. Weiter?')) return;
     if (p === 'text') return act('Neuer Text wird geschrieben …', () => regen(d.bundle ? 'bundle-hook-ai' : 'text'));
-    if (p === 'photo') return $('#pFile').click();
     if (p === 'delete') {
       if (!confirm('Beitrag endgültig löschen?')) return;
       m.onclick = null; m.innerHTML = busy('Wird gelöscht …');
