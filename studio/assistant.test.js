@@ -35,7 +35,7 @@ test('assistant tools: edit changes only the asked field, keeps photo, refuses a
     const photo = tools.photos()[0].id;
     const r = await tools.createDraft({ lang: 'ar', photo, title: 'سنة جديدة', sub: 'كل عام', caption: 'نص\n\n#MediaTravel' });
     const d = store.getDraft(r.draftId); made.push(d);
-    assert.equal(d.status, 'pending'); assert.equal(d.source, 'assistant'); assert.equal(d.versions[0].files.length, 3);
+    assert.equal(d.status, 'pending'); assert.equal(d.source, 'assistant'); assert.equal(d.versions[0].files.length, 2);
     const e = await tools.editDraft({ draftId: d.id, sub: 'كل عام وأنتم بخير' });
     assert.deepEqual(e.changed.map((c) => c.field), ['sub']);
     const d2 = store.getDraft(d.id); made.push(d2);

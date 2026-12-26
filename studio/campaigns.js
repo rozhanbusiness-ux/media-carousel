@@ -15,7 +15,7 @@ const OUTPUT = path.join(__dirname, '..', 'output');
 const CID = /^[a-z0-9-]{3,40}$/;
 const PHOTO = /^\d{2}\.jpg$/;
 const LANGS = ['de', 'ar', 'ckb'];
-const SIZES = ['portrait', 'square', 'story'];
+const SIZES = ['portrait', 'story']; // no square (client 2026-12-26): 4:5 serves Facebook, Instagram and Google
 
 function load(id) {
   if (!CID.test(String(id || ''))) return null;

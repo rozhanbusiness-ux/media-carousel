@@ -160,5 +160,18 @@
     .k-cover .s1 [data-only="12"], .k-flight .cov, .k-package .cov, .k-cover .s1 .foot { display: none !important; }
     .ewa:has(span:empty) { display: none; }
   </style>
+<script>
+// Cover lines never run under the gold bar (client 2026-12-26: the 5th offer was hidden):
+// start right below the masthead, then shrink the list until it ends above the headline block.
+document.fonts.ready.then(() => {
+  const c = document.querySelector('.k-cover .clines'), m = document.querySelector('.k-cover .main'), t = document.querySelector('.k-cover .mag-mast');
+  if (!c || !m || !t) return;
+  const top = t.getBoundingClientRect().bottom + 40;
+  if (c.getBoundingClientRect().top > top) c.style.top = top + 'px';
+  const limit = m.getBoundingClientRect().top - 30;
+  c.style.transformOrigin = document.body.classList.contains('rtl') || document.querySelector('.rtl') ? 'top right' : 'top left';
+  for (let z = 1; z > 0.55 && c.getBoundingClientRect().bottom > limit; z -= 0.05) c.style.transform = `scale(${z.toFixed(2)})`;
+});
+</script>
 </body>
 </html>

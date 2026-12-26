@@ -30,7 +30,7 @@ const IMAGE_RULES = 'Ultra-realistic professional photograph, real camera and le
 
 const OUTPUT = path.join(__dirname, '..', 'output');
 const LANGS = ['de', 'ar', 'ckb'];
-const SIZES = ['portrait', 'square', 'story'];
+const SIZES = ['portrait', 'story']; // no square (client 2026-12-26): 4:5 serves Facebook, Instagram and Google
 const LIM = { title: 60, sub: 80, caption: 1500 };
 
 /** Photos the assistant may use: campaign photos + the client's library. */
