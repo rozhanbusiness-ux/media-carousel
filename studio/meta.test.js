@@ -102,3 +102,22 @@ test('public links: one file, random, expire after one hour', () => {
   pub.revoke([t2]);
   assert.strictEqual(pub.resolve(t2), null);
 });
+
+test('instagram story: one STORIES container per slide, each published', async () => {
+  let n = 0, p = 0;
+  const g = fakeGraph([accounts, [/^222\/media_publish/, () => ({ id: 's' + ++p })], [/^222\/media$/, () => ({ id: 'c' + ++n })], [/status_code/, { status_code: 'FINISHED' }]]);
+  const urls = FILES.map(() => `https://carousel.media-travels.com/pub/${'b'.repeat(64)}.jpg`);
+  const r = await meta.publishInstagramStory(FILES, urls, { fetchFn: g.fetchFn, wait: async () => {} });
+  assert.deepStrictEqual(r, { id: 's2', url: '', stories: 2 });
+  assert.deepStrictEqual(g.calls.filter((c) => /\/222\/media$/.test(new URL(c.url).pathname)).map((c) => c.opts.body.get('media_type')), ['STORIES', 'STORIES']);
+  await assert.rejects(meta.publishInstagramStory(FILES, ['https://evil.example/x.jpg', 'https://evil.example/y.jpg'], { fetchFn: g.fetchFn }), /bad public links/);
+});
+
+test('facebook story: unpublished photo, then photo_stories per slide', async () => {
+  let n = 0;
+  const g = fakeGraph([accounts, [/^111\/photos/, () => ({ id: 'ph' + ++n })], [/^111\/photo_stories/, (o) => ({ success: true, post_id: 'st_' + o.body.get('photo_id') })]]);
+  const r = await meta.publishFacebookStory(FILES, { fetchFn: g.fetchFn });
+  assert.deepStrictEqual(r, { id: 'st_ph2', url: '', stories: 2 });
+  assert.ok(g.calls.filter((c) => c.url.includes('/photos')).every((c) => c.opts.body.get('published') === 'false'));
+  assert.ok(g.calls.every((c) => !c.url.includes('access_token=')));
+});

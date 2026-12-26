@@ -353,7 +353,7 @@ module.exports = function mountStudio(app) {
   });
   // One publish, used by the button ("now") and by the schedule timer. Throws with a
   // status code on refusals; checks approval, readiness and "never twice" every time.
-  const PLATFORM_NAME = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google' };
+  const PLATFORM_NAME = { facebook: 'Facebook', instagram: 'Instagram', igstory: 'Instagram-Story', fbstory: 'Facebook-Story', tiktok: 'TikTok', google: 'Google' };
   const platformReady = (p) => (p === 'tiktok' ? tiktok.status().connected : p === 'google' ? google.status().connected : meta.configured());
   const publicBase = () => (process.env.STUDIO_PUBLIC_URL || 'https://carousel.media-travels.com').replace(/\/+$/, '');
   // Google: the post text without hashtags (they have no use there).
@@ -375,15 +375,17 @@ module.exports = function mountStudio(app) {
     if (!v) throw refuse(404, 'not found');
     const done = ((draft.published || {})[lang] || {})[platform];
     if (done) throw refuse(409, 'Schon veröffentlicht', done);
-    const size = v.files.some((f) => f.size === 'square') ? 'square' : 'portrait';
+    const isStory = platform === 'igstory' || platform === 'fbstory';
+    const size = isStory ? 'story' : v.files.some((f) => f.size === 'square') ? 'square' : 'portrait';
     const files = v.files.filter((f) => f.size === size).sort((a, b) => a.slide - b.slide).map((f) => path.basename(f.url));
-    if (!files.length) throw refuse(400, 'Kein Beitragsbild (nur Story)');
+    if (!files.length) throw refuse(400, isStory ? 'Keine Story-Bilder' : 'Kein Beitragsbild (nur Story)');
     if (publishing) throw refuse(429, 'busy');
     publishing = true;
     const tokens = [];
     try {
       let result;
       if (platform === 'facebook') result = await meta.publishFacebook(files, caption);
+      else if (platform === 'fbstory') result = await meta.publishFacebookStory(files);
       else if (platform === 'google') { // one image only (the first slide) until its own template exists
         tokens.push(pub.create(files[0]));
         result = await google.publishPost(`${publicBase()}/pub/${tokens[0]}.jpg`, text);
@@ -396,6 +398,7 @@ module.exports = function mountStudio(app) {
         for (const f of sent) tokens.push(pub.create(f));
         const urls = tokens.map((t) => `${base}/pub/${t}.jpg`);
         if (platform === 'instagram') result = await meta.publishInstagram(files, urls, caption);
+        else if (platform === 'igstory') result = await meta.publishInstagramStory(files, urls);
         else {
           result = await tiktok.publishPhotos(sent, urls, {
             title: String(tt.title || '').slice(0, tiktok.TITLE_MAX), description: caption, privacy: tt.privacy,

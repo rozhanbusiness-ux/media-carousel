@@ -140,7 +140,7 @@ nav .logo{display:none}
 }
 .chat{display:flex;flex-direction:column;gap:10px;padding-bottom:84px}
 [hidden]{display:none!important}
-.pcard{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:10px}.pcard>i{font-style:normal;font-size:24px}.pcard .x{flex:1}.pcard b{display:block}.pcard small{color:var(--mute)}.pcard button{width:auto;margin:0;padding:10px 14px}.pcard .sec{border:1px solid var(--mute)}.lk{color:var(--mute);font-size:13px}
+.pcard{background:var(--card);border-radius:14px;padding:12px 14px;display:flex;align-items:center;gap:12px;margin-top:10px}.pcard>i{font-style:normal;font-size:24px}.pcard .x{flex:1}.pcard b{display:block}.pcard small{color:var(--mute)}.pcard button{width:auto;margin:0;padding:10px 14px}.pcard .sec{border:1px solid var(--mute)}.pbtns{display:flex;gap:6px}.lk{color:var(--mute);font-size:13px}
 .msg{max-width:85%;padding:10px 13px;border-radius:16px;font-size:15px;line-height:1.6;white-space:pre-wrap;word-wrap:break-word}
 .msg.u{align-self:flex-end;background:var(--gold);color:#111;border-bottom-right-radius:4px}
 .msg.a{align-self:flex-start;background:var(--card);border-bottom-left-radius:4px}
@@ -174,7 +174,7 @@ document.querySelector('.app').prepend(document.querySelector('header'));
 
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', tiktok: 'TikTok', google: 'Google' };
+const PLATFORM = { facebook: 'Facebook', instagram: 'Instagram', igstory: 'Instagram-Story', fbstory: 'Facebook-Story', tiktok: 'TikTok', google: 'Google' };
 const LANG = { de: 'Deutsch', ar: 'Arabisch', ckb: 'Kurdisch' };
 
 async function api(url, opts = {}) {
@@ -637,9 +637,11 @@ async function renderPost(id, msg) {
     if (p === 'assistent') { location.hash = 'assistent'; return; }
     if (p === 'copy') return copyText(cap.value, b);
     if (p === 'dl') { if (b.dataset.kind === 'story') localStorage.setItem('shared|' + d.id + '|' + v.lang, new Date().toISOString()); return shareFiles(d, v, b); }
-    if (['plan', 'pchange', 'dl'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
+    if (['plan', 'pchange', 'splan', 'schange', 'dl'].includes(p) && cap.value !== v.caption) return alert('Bitte zuerst den Text speichern.');
     if (p === 'plan') return publishFlow(d, v).then((r) => r && act(r.text, r.job));
     if (p === 'pchange') return changePlan(d, v).then((r) => r && act(r.text, r.job));
+    if (p === 'splan') return publishFlow(d, v, STORY_P.filter((x) => ready.includes(x))).then((r) => r && act(r.text, r.job));
+    if (p === 'schange') return changePlan(d, v, STORY_P).then((r) => r && act(r.text, r.job));
     if (p === 'pnow') { if (!confirm(`Jetzt auf ${PLATFORM[b.dataset.pf]} veröffentlichen? Das ist sofort sichtbar.`)) return; return act('Wird veröffentlicht … (bis zu 2 Minuten)', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}/now`, { method: 'POST' })); }
     if (p === 'pdel') { if (!confirm(`Planung für ${PLATFORM[b.dataset.pf]} löschen?`)) return; return act('Wird gelöscht …', () => api(`/api/studio/drafts/${id}/schedule/${v.lang}/${b.dataset.pf}`, { method: 'DELETE' })); }
     if (cap.value !== v.caption && !confirm('Ungespeicherter Text geht verloren. Weiter?')) return;
@@ -664,13 +666,14 @@ let ready = null; // which platforms the server can publish to
 async function loadReady() {
   if (ready) return;
   const [m, t, g] = await Promise.all(['meta-status', 'tiktok/status', 'google/status'].map((u) => api('/api/studio/' + u).catch(() => ({}))));
-  ready = ['facebook', 'instagram', 'tiktok', 'google'].filter((p) => (p === 'tiktok' ? t.connected : p === 'google' ? g.connected : m.configured));
+  ready = ['facebook', 'instagram', 'igstory', 'fbstory', 'tiktok', 'google'].filter((p) => (p === 'tiktok' ? t.connected : p === 'google' ? g.connected : m.configured));
 }
 // Google posts are German only (one photo, text without hashtags).
 // TikTok is never published by the app (client 2026-12-24): its button opens TikTok's own web
 // scheduler (TikTok Studio), where the client uploads the downloaded images and the copied text.
 const TIKTOK_STUDIO = 'https://www.tiktok.com/tiktokstudio/upload';
-const platformsFor = (v) => ready.filter((p) => p !== 'tiktok' && (p !== 'google' || v.lang === 'de'));
+const STORY_P = ['igstory', 'fbstory'];
+const platformsFor = (v) => ready.filter((p) => p !== 'tiktok' && !STORY_P.includes(p) && (p !== 'google' || v.lang === 'de'));
 // After approval: three cards, one button each (client 2026-12-26: simple screen).
 function publishHtml(d, v, feedSize) {
   const card = (icon, title, sub, btn) => `<div class="pcard"><i>${icon}</i><div class="x"><b>${title}</b><small>${sub}</small></div>${btn}</div>`;
@@ -688,8 +691,14 @@ function publishHtml(d, v, feedSize) {
     h += card('📰', 'Beitrag', sub, btn);
   }
   if (v.files.some((f) => f.size === 'story')) {
+    // Instagram and Facebook stories: planned and published by the app; WhatsApp status: shared by hand.
     const at = localStorage.getItem('shared|' + d.id + '|' + v.lang);
-    h += card('📲', 'Story', at ? '✓ geteilt ' + esc(dayTime(at)) : 'WhatsApp · Instagram · Facebook', '<button class="big" data-p="dl" data-kind="story">Teilen</button>');
+    const sp = STORY_P.filter((p) => ready.includes(p)), pubd = (d.published || {})[v.lang] || {}, pl = (d.schedule || {})[v.lang] || {};
+    const lines = sp.map((p) => (pubd[p] ? `✓ ${PLATFORM[p]} ${esc(dayTime(pubd[p].at))}` : pl[p] ? (pl[p].state === 'failed' ? `⚠ ${PLATFORM[p]} fehlgeschlagen` : `⏰ ${PLATFORM[p]} ${esc(dayTime(pl[p].at))}`) : '')).filter(Boolean);
+    const sub = [...lines, at ? '✓ geteilt ' + esc(dayTime(at)) : 'WhatsApp: teilen'].join('<br>');
+    const open = sp.filter((p) => !pubd[p] && !pl[p]), planned = sp.filter((p) => pl[p]);
+    const btn = (open.length ? '<button class="big" data-p="splan">📅 Planen</button>' : '') + (planned.length ? '<button class="sec" data-p="schange">Ändern</button>' : '');
+    h += card('📲', 'Story', sub, `<div class="pbtns">${btn}<button class="big" data-p="dl" data-kind="story">Teilen</button></div>`);
   }
   const ttKind = v.files.some((f) => f.size === 'story') ? 'story' : feedSize;
   if (ttKind) h += card('🎵', 'TikTok', 'in TikTok planen', `<button class="big" data-p="dl" data-tt="1" data-kind="${ttKind}">Teilen</button>`);
@@ -740,12 +749,12 @@ async function tiktokOptions(caption) {
     <p class="note">Mit dem Veröffentlichen stimmst du der <a href="https://www.tiktok.com/legal/page/global/music-usage-confirmation/en" target="_blank" rel="noopener">Music Usage Confirmation</a> von TikTok zu.</p>`, read);
 }
 // Returns { text, job } for the busy screen, or null when cancelled.
-async function publishFlow(d, v) {
+async function publishFlow(d, v, only) {
   const pubd = (d.published || {})[v.lang] || {}, plans = (d.schedule || {})[v.lang] || {};
-  const open = platformsFor(v).filter((p) => !pubd[p] && !plans[p]);
+  const open = (only || platformsFor(v)).filter((p) => !pubd[p] && !plans[p]);
   let t = new Date(); t.setDate(t.getDate() + 1); t.setHours(19, 0, 0, 0);
   if (d.planAt && new Date(d.planAt) > new Date()) t = new Date(d.planAt); // campaign posts and assistant proposals: their planned time
-  const choice = await dialog(`<h2>Beitrag planen (${esc(LANG[v.lang] || v.lang)})</h2>
+  const choice = await dialog(`<h2>${only ? 'Story' : 'Beitrag'} planen (${esc(LANG[v.lang] || v.lang)})</h2>
     <label><input type="radio" name="w" value="plan" checked> Zum Zeitpunkt planen</label>
     <label>Datum und Uhrzeit<input type="datetime-local" name="at" value="${localInput(t)}"></label>
     <label><input type="radio" name="w" value="now"> Jetzt veröffentlichen</label>
@@ -770,9 +779,9 @@ async function publishFlow(d, v) {
   };
 }
 // A planned post: publish now (also "try again" after a failure) or delete the plan.
-async function changePlan(d, v) {
+async function changePlan(d, v, only) {
   const plans = (d.schedule || {})[v.lang] || {};
-  const ps = Object.keys(plans);
+  const ps = Object.keys(plans).filter((p) => (only ? only.includes(p) : !STORY_P.includes(p)));
   const choice = await dialog(`<h2>Planung ändern</h2>${ps.map((p) => `<p class="note">${PLATFORM[p]}: ${esc(dayTime(plans[p].at))}${plans[p].state === 'failed' ? ' · fehlgeschlagen: ' + esc(plans[p].error || '') : ''}</p>`).join('')}
     <label><input type="radio" name="w" value="now" checked> Jetzt veröffentlichen</label>
     <label><input type="radio" name="w" value="del"> Planung löschen (danach neu planen)</label>`,
@@ -819,7 +828,7 @@ async function shareFiles(d, v, b) {
 }
 
 // ---------------- Kalender (Tag / Woche / Monat) ----------------
-const PCOLOR = { facebook: '#4a7dff', instagram: '#b45cff', tiktok: '#25f4ee', google: '#34a853' };
+const PCOLOR = { facebook: '#4a7dff', instagram: '#b45cff', igstory: '#e05cff', fbstory: '#7aa0ff', tiktok: '#25f4ee', google: '#34a853' };
 const STATE_ICON = { planned: '⏰', published: '✓', failed: '⚠' };
 const STATE_TXT = { planned: 'geplant', published: 'veröffentlicht', failed: 'fehlgeschlagen' };
 const dayStart = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate());

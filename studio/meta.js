@@ -116,4 +116,45 @@ async function publishInstagram(files, urls, caption, { fetchFn = fetch, wait = 
   return { id: media.id, url };
 }
 
-module.exports = { configured, pageContext, publishFacebook, publishInstagram, graphError, CAPTION_MAX, MAX_IMAGES, _reset: () => { pageCache = null; } };
+// Stories carry no caption; every 9:16 slide becomes one story, in order.
+function checkStory(files) {
+  if (!Array.isArray(files) || !files.length || files.length > MAX_IMAGES) throw new Error('bad images');
+  for (const f of files) if (!/^[\w.-]+\.jpe?g$/i.test(f) || !fs.existsSync(path.join(OUTPUT, f))) throw new Error('image not found');
+}
+
+/** Instagram story: one STORIES container per slide, each published. */
+async function publishInstagramStory(files, urls, { fetchFn = fetch, wait = sleep } = {}) {
+  checkStory(files);
+  if (!Array.isArray(urls) || urls.length !== files.length || !urls.every((u) => /^https:\/\/[\w.-]+\/pub\/[a-f0-9]{64}\.jpg$/.test(u))) throw new Error('bad public links');
+  const page = await pageContext({ fetchFn });
+  if (!page.igId) throw new Error('Meta: no Instagram account linked to the page');
+  const auth = page.token;
+  const form = (fields) => { const f = new FormData(); for (const [k, v] of Object.entries(fields)) f.append(k, v); return f; };
+  let id = '';
+  for (const u of urls) {
+    const creation = (await call('POST', `${page.igId}/media`, { auth, fetchFn, form: form({ image_url: u, media_type: 'STORIES' }) })).id;
+    await waitReady(creation, auth, fetchFn, wait);
+    id = (await call('POST', `${page.igId}/media_publish`, { auth, fetchFn, form: form({ creation_id: creation }) })).id;
+  }
+  return { id, url: '', stories: urls.length };
+}
+
+/** Facebook Page story: upload each slide unpublished, then POST page/photo_stories with its id. */
+async function publishFacebookStory(files, { fetchFn = fetch } = {}) {
+  checkStory(files);
+  const page = await pageContext({ fetchFn });
+  let id = '';
+  for (const f of files) {
+    const up = new FormData();
+    up.append('published', 'false');
+    up.append('source', new Blob([fs.readFileSync(path.join(OUTPUT, f))], { type: 'image/jpeg' }), f);
+    const photo = (await call('POST', `${page.id}/photos`, { auth: page.token, form: up, fetchFn })).id;
+    const st = new FormData();
+    st.append('photo_id', photo);
+    const r = await call('POST', `${page.id}/photo_stories`, { auth: page.token, form: st, fetchFn });
+    id = r.post_id || r.id || photo;
+  }
+  return { id, url: '', stories: files.length };
+}
+
+module.exports = { configured, pageContext, publishFacebook, publishInstagram, publishInstagramStory, publishFacebookStory, graphError, CAPTION_MAX, MAX_IMAGES, _reset: () => { pageCache = null; } };
